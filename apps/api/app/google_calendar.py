@@ -225,6 +225,22 @@ class GoogleCalendarClient:
         data = response.json()
         return CalendarEvent(event_id=str(data.get("id") or event_id), meet_url=meet_url_from(data))
 
+    def update_event_times(
+        self, access_token: str, *, event_id: str, start: dict[str, str], end: dict[str, str]
+    ) -> CalendarEvent:
+        """Move o evento existente (reagendamento). Mantém o mesmo Meet e não notifica."""
+        response = self._calendar(
+            "PATCH",
+            f"{EVENTS_URL}/{event_id}",
+            access_token,
+            params={"sendUpdates": "none", "conferenceDataVersion": "1"},
+            json={"start": start, "end": end},
+        )
+        if response.status_code != 200:
+            raise GoogleRequestError(response.status_code, _error_reason(response))
+        data = response.json()
+        return CalendarEvent(event_id=str(data.get("id") or event_id), meet_url=meet_url_from(data))
+
     def get_event(self, access_token: str, *, event_id: str) -> CalendarEvent:
         response = self._calendar("GET", f"{EVENTS_URL}/{event_id}", access_token)
         if response.status_code != 200:

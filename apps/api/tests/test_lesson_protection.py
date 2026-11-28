@@ -1,9 +1,16 @@
 """Proteção de Aula sem banco: contratos de entrada e tradução de erros do banco."""
 
-import pytest
-from pydantic import ValidationError
+from collections.abc import Iterator
+from contextlib import contextmanager
 
+import pytest
+from fastapi.testclient import TestClient
+from pydantic import SecretStr, ValidationError
+
+from app.config import Settings
 from app.errors import ApiError
+from app.main import create_app
+from app.notifications import TEMPLATE_VARIABLES
 from app.schemas.lesson_protection import (
     AdminLessonResolutionIn,
     CompletionReportIn,
@@ -67,3 +74,68 @@ def test_database_errors_become_stable_codes(sqlstate, message, status, code) ->
 def test_contest_window_message_preserves_consumer_rights() -> None:
     _, message = lp._ERRORS["contest_window_closed"]
     assert "direitos" in message and "suporte" in message
+
+
+# ------------------------------------------------------------------ varredura agendada
+
+
+class _SweepDatabase:
+    def __init__(self) -> None:
+        self.calls: list[tuple] = []
+
+    @contextmanager
+    def service_transaction(self) -> Iterator["_SweepDatabase"]:
+        yield self
+
+    def execute(self, sql: str, params: tuple) -> "_SweepDatabase":
+        self.calls.append((sql, params))
+        return self
+
+    def fetchone(self) -> dict:
+        return {"data": {"checked": 3, "changed": 2, "completed": 1}}
+
+
+SWEEP_SECRET = "v" * 40
+
+
+def test_sweep_endpoint_requires_its_own_secret(settings: Settings) -> None:
+    settings.lesson_protection_sweep_secret = SecretStr(SWEEP_SECRET)
+    settings.trust_dispatch_secret = SecretStr("t" * 40)
+    db = _SweepDatabase()
+    client = TestClient(create_app(settings, database=db, check_connection_role=False))
+    url = "/v1/internal/lessons/protection-sweep"
+    assert client.post(url).status_code == 401
+    assert client.post(url, headers={"X-Lesson-Sweep-Secret": "x"}).status_code == 401
+    # O segredo do Trust Engine não abre a varredura.
+    assert client.post(url, headers={"X-Trust-Dispatch-Secret": "t" * 40}).status_code == 401
+    assert db.calls == []
+    ok = client.post(url, headers={"X-Lesson-Sweep-Secret": SWEEP_SECRET})
+    assert ok.status_code == 200 and ok.json() == {"checked": 3, "changed": 2, "completed": 1}
+    assert db.calls == [("select private.lesson_protection_sweep(%s) as data", (100,))]
+
+
+def test_sweep_endpoint_is_closed_without_configured_secret(settings: Settings) -> None:
+    client = TestClient(
+        create_app(settings, database=_SweepDatabase(), check_connection_role=False)
+    )
+    response = client.post(
+        "/v1/internal/lessons/protection-sweep", headers={"X-Lesson-Sweep-Secret": ""}
+    )
+    assert response.status_code == 401
+
+
+def test_sweep_secret_must_be_long_and_distinct() -> None:
+    with pytest.raises(ValidationError):
+        Settings(_env_file=None, lesson_protection_sweep_secret=SecretStr("curto"))
+    with pytest.raises(ValidationError):
+        Settings(
+            _env_file=None,
+            lesson_protection_sweep_secret=SecretStr("x" * 40),
+            trust_dispatch_secret=SecretStr("x" * 40),
+        )
+
+
+def test_lesson_templates_have_stable_contracts() -> None:
+    assert TEMPLATE_VARIABLES["edusearch-aula-confirmar-v1"] == {"NOME", "DISCIPLINA"}
+    assert TEMPLATE_VARIABLES["edusearch-aula-contestada-v1"] == {"NOME", "DISCIPLINA"}
+    assert TEMPLATE_VARIABLES["edusearch-aula-resolvida-v1"] == {"NOME", "DISCIPLINA", "RESULTADO"}

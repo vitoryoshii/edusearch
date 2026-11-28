@@ -82,6 +82,12 @@ class FakeGoogle:
                 return httpx.Response(200 if ev else 404, json=ev or {})
             if request.method == "DELETE":
                 return httpx.Response(204 if self.events.pop(event_id, None) else 410)
+            if request.method == "PATCH":
+                ev = self.events.get(event_id)
+                if ev is None:
+                    return httpx.Response(404, json={})
+                ev.update(json.loads(request.content))
+                return httpx.Response(200, json=ev)
         return httpx.Response(404)
 
 

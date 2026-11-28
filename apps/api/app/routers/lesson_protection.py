@@ -1,11 +1,14 @@
 """Proteção de Aula EduSearch (participantes autenticados; regras no banco)."""
 
+import hmac
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Header, Request
 
-from app.auth.dependencies import CurrentUser
+from app.auth.dependencies import CurrentUser, get_database
+from app.db import BaseDatabase
+from app.errors import unauthorized
 from app.schemas.common import ErrorResponse
 from app.schemas.lesson_protection import (
     CompletionReportIn,
@@ -18,6 +21,7 @@ from app.schemas.lesson_protection import (
 from app.services.lesson_protection import (
     LessonProtectionService,
     get_lesson_protection_service,
+    sweep,
 )
 
 router = APIRouter(tags=["proteção de aula"])
@@ -92,3 +96,17 @@ def answer_reschedule(
 def lesson_earnings(user: CurrentUser, service: Service) -> dict:
     """Parcela do professor por estado. Saldo da subconta não é saldo disponível para saque."""
     return service.earnings(user)
+
+
+@router.post("/v1/internal/lessons/protection-sweep", tags=["internal"])
+def protection_sweep(
+    request: Request,
+    database: Annotated[BaseDatabase, Depends(get_database)],
+    secret: Annotated[str | None, Header(alias="X-Lesson-Sweep-Secret")] = None,
+) -> dict[str, int]:
+    """Máquina-a-máquina (Cron): aplica transições por tempo. Só contadores, nenhum dado de aula."""
+    settings = request.app.state.settings
+    expected = settings.lesson_protection_sweep_secret
+    if expected is None or not hmac.compare_digest(secret or "", expected.get_secret_value()):
+        raise unauthorized("invalid_sweep_credentials", "Credencial de serviço inválida.")
+    return sweep(database, settings.lesson_protection_sweep_batch)
