@@ -8,9 +8,7 @@ export default function Footer() {
         <div>
           <Logo className="h-8" />
           <p className="mt-4 max-w-xs text-fg">Encontre o professor certo para você.</p>
-          <p className="mt-4 text-sm text-fg-muted">
-            Projeto independente · HackBrasil 2026 · Trilha 03 — Acesso à Educação
-          </p>
+          <p className="mt-4 text-sm text-fg-muted">Uma plataforma que aproxima estudantes e professores.</p>
           <p className="mt-3 max-w-md text-xs leading-relaxed text-fg-muted">Dados do responsável legal e canais oficiais de atendimento ainda precisam ser definidos antes da vigência dos documentos legais.</p>
         </div>
         <div className={`grid grid-cols-1 gap-8 ${LEGAL_LINKS.length ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}>

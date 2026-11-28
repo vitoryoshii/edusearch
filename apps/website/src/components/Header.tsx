@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { CloseIcon, GithubIcon, Logo, MenuIcon, buttonClasses, cn } from "@edusearch/ui";
-import { GITHUB_URL, NAV_LINKS, STUDENT_SIGNUP_URL, TEACHER_SIGNUP_URL, trackConversion } from "../constants";
+import { CloseIcon, Logo, MenuIcon, buttonClasses, cn } from "@edusearch/ui";
+import { NAV_LINKS, STUDENT_SIGNUP_URL, TEACHER_SIGNUP_URL, trackConversion } from "../constants";
 
 export default function Header() {
   const [open, setOpen] = useState(false);
@@ -93,16 +93,6 @@ export default function Header() {
             ))}
           </ul>
           <div className="mt-5 flex flex-col gap-3 sm:flex-row">
-            <a
-              href={GITHUB_URL}
-              target="_blank"
-              rel="noreferrer"
-              className={buttonClasses({ variant: "secondary", fullWidth: true })}
-            >
-              <GithubIcon className="h-5 w-5" />
-              GitHub
-              <span className="sr-only"> (abre em nova aba)</span>
-            </a>
             <a href={STUDENT_SIGNUP_URL} onClick={() => { setOpen(false); trackConversion("commercial_journey"); }} className={buttonClasses({ fullWidth: true })}>Quero aprender</a>
             <a href={TEACHER_SIGNUP_URL} onClick={() => { setOpen(false); trackConversion("commercial_journey"); }} className={buttonClasses({ variant: "secondary", fullWidth: true })}>Quero ensinar</a>
           </div>

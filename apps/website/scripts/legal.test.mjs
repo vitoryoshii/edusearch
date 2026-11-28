@@ -122,15 +122,19 @@ describe("documentos-fonte (docs/legal)", () => {
   });
   test("comissão padrão de 15% e nenhuma regra de benefício inventada", () => {
     const html = terms.html;
-    assert.match(html, /comissão padrão de 15% \(quinze por cento\)/);
+    assert.match(html, /comissão padrão prevista é de <strong[^>]*>15% \(quinze por cento\) sobre o valor de cada aula<\/strong>/);
     assert.ok(!/\b(10|12|12,5|13|14)%/.test(html), "percentuais de desconto não aprovados");
     assert.match(html, /ainda não têm regras definitivas/);
-    assert.match(html, /Os pagamentos ainda não estão ativos/);
+    assert.match(html, /A homologação comercial dos pagamentos está pendente/);
+    assert.match(html, /pagamentos de produção/);
   });
-  test("Política distingue tratamentos atuais e planejados e não inventa prazos", () => {
+  test("Política descreve os tratamentos implementados e não inventa prazos", () => {
     const all = privacy.toc.map((t) => t.text).join(" | ");
     assert.match(all, /Dados que tratamos hoje/);
-    assert.match(all, /\(planejad[oa]s\)/);
+    assert.match(all, /Dados de alunos e professores/);
+    assert.doesNotMatch(all, /planejad[oa]s/);
+    assert.match(privacy.html, /homologação comercial está pendente/);
+    assert.match(privacy.html, /sem IA generativa/);
     assert.match(privacy.html, /não são aceitas contas reais de menores de 18 anos/);
     assert.ok(!/\b\d+\s*(dias|meses|anos)\b/.test(privacy.html.replace(/até 15 dias|(?:menor|menores|maior|maiores) de 18 anos/g, "")), "prazo de retenção não aprovado (só são aceitos idade e o prazo legal do art. 19 da LGPD)");
   });

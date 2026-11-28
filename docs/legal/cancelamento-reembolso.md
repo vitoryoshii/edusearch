@@ -7,11 +7,11 @@ updated: 2026-11-28
 description: Regras preliminares de cancelamento, remarcação e reembolso no EduSearch.
 ---
 
-> **Versão preliminar para revisão jurídica.** Não está vigente. A operação comercial de aulas e pagamentos reais não está ativa no piloto.
+> **Versão preliminar para revisão jurídica.** Não está vigente. A integração de pagamentos de produção está configurada, mas a homologação comercial está pendente e a contratação paga ainda não está disponível.
 
 ## 1. Estado atual
 
-Neste piloto não há contratação de aulas reais nem cobrança real pelo website. Por isso, esta página não anuncia prazo, taxa, penalidade ou promessa de reembolso. Uma tela de demonstração ou ambiente de teste não representa transação financeira.
+No momento, os agendamentos habilitados são de teste e não geram cobrança comercial. Esta página não anuncia prazo, taxa, penalidade ou promessa de reembolso. Ambientes de teste não representam transação financeira.
 
 ## 2. Antes de uma contratação futura
 
@@ -27,11 +27,11 @@ Regras de antecedência, ausência, falha técnica, indisponibilidade do profess
 
 ## 5. Reembolso e pagamentos
 
-AbacatePay está integrada à API, mas pagamentos reais estão sujeitos a flags de operação e não devem ser considerados disponíveis. Antes de ativar cobrança, será necessário definir o fluxo de estorno, o prazo praticado pelo provedor, taxas, responsabilidades e comunicação ao consumidor. A Política de Proteção de Aula descreve apenas controles operacionais do produto e não garante reembolso.
+AbacatePay está integrada à API e a configuração de produção está preparada, mas a homologação comercial permanece pendente. Pagamentos não devem ser considerados disponíveis até a liberação comercial. Antes da abertura, será necessário definir o fluxo de estorno, o prazo praticado pelo provedor, taxas, responsabilidades e comunicação ao consumidor. A Política de Proteção de Aula descreve apenas controles operacionais do produto e não garante reembolso.
 
 ## 6. Proteção de Aula e contestação
 
-Se os recursos estiverem disponíveis em uma versão futura, os participantes poderão registrar presença, informar conclusão ou ausência, propor remarcação e abrir contestação conforme as regras apresentadas no aplicativo. A análise de uma contestação não limita direitos legais do consumidor. Consulte a [Política de Proteção de Aula](protecao-de-aula.md).
+Quando habilitados para uma aula elegível, os participantes podem registrar presença, informar conclusão ou ausência, propor remarcação e abrir contestação conforme as regras apresentadas no aplicativo. A análise de uma contestação não limita direitos legais do consumidor. Consulte a [Política de Proteção de Aula](protecao-de-aula.md).
 
 ## 7. Solicitação de suporte
 

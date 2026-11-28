@@ -1,9 +1,9 @@
 import Section from "./Section";
 
 const facts = [
-  { label: "Evento", value: "HackBrasil 2026" },
-  { label: "Trilha", value: "03 — Acesso à Educação" },
-  { label: "Status", value: "Em desenvolvimento" },
+  { label: "Busca", value: "Perfis e filtros" },
+  { label: "Para quem", value: "Alunos e professores" },
+  { label: "Pagamentos", value: "Homologação comercial pendente" },
 ];
 
 export default function About() {
@@ -12,17 +12,14 @@ export default function About() {
       <div className="grid grid-cols-1 gap-10 lg:grid-cols-[1.4fr_1fr]">
         <div className="space-y-5 text-lg leading-relaxed text-pretty text-fg">
           <p>
-            O <strong className="font-semibold text-fg-strong">EduSearch</strong> é um marketplace
-            educacional em desenvolvimento para aproximar estudantes e professores por meio de
-            recomendações transparentes. A proposta considera objetivos de aprendizagem,
-            disponibilidade, orçamento e metodologia de ensino.
+            O <strong className="font-semibold text-fg-strong">EduSearch</strong> é uma plataforma
+            educacional que aproxima estudantes e professores. A busca oferece filtros para comparar
+            perfis por critérios como disciplina, disponibilidade, orçamento e modalidade.
           </p>
           <p>
-            O projeto está sendo desenvolvido para o{" "}
-            <strong className="font-semibold text-fg-strong">HackBrasil 2026</strong>, na{" "}
-            <strong className="font-semibold text-fg-strong">Trilha 03 — Acesso à Educação</strong>.
-            O piloto está em evolução. A disponibilidade de perfis, contratação e recursos pode
-            variar; pagamentos de aulas reais ainda não estão ativos.
+            Cadastro, busca, agenda e credenciamento têm etapas próprias de liberação e podem variar
+            conforme a conta. A integração de pagamentos de produção está configurada, mas a
+            homologação comercial ainda está pendente; por isso, a contratação paga não está aberta.
           </p>
         </div>
         <dl className="grid grid-cols-1 gap-3 self-start">

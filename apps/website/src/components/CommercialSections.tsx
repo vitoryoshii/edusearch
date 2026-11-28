@@ -11,13 +11,13 @@ export function Areas() {
 }
 
 export function Protection() {
-  return <Section id="protecao" eyebrow="Cuidado em cada etapa" title="Proteção de Aula" description="O produto prevê recursos para dar mais clareza ao acompanhamento das aulas. A disponibilidade depende da versão ativa da plataforma.">
+  return <Section id="protecao" eyebrow="Cuidado em cada etapa" title="Proteção de Aula" description="Registros de check-in, confirmação, ausência, contestação e remarcação ajudam a acompanhar aulas elegíveis, conforme os recursos liberados para a conta.">
     <div className="grid grid-cols-1 gap-5 md:grid-cols-3">{[
-      ["Registro da jornada", "Acompanhe informações da aula dentro da sua conta quando os recursos estiverem habilitados."],
-      ["Regras transparentes", "Consulte as condições apresentadas antes de confirmar uma aula ou pagamento."],
-      ["Suporte responsável", "Em caso de dúvida, utilize os canais de atendimento informados na plataforma."],
+      ["Registro da aula", "Consulte os registros e ações disponíveis na página da aula."],
+      ["Acompanhamento", "Veja confirmações, ocorrências e solicitações registradas pelos participantes."],
+      ["Limites claros", "A Proteção de Aula não é seguro nem garante resultado acadêmico ou reembolso."],
     ].map(([title, text]) => <article key={title} className="rounded-card border border-line bg-surface p-6"><h3 className="font-semibold text-fg-strong">{title}</h3><p className="mt-2 text-sm leading-relaxed text-fg">{text}</p></article>)}</div>
-    <p className="mt-6 rounded-card bg-soft p-4 text-sm leading-relaxed text-fg">Pagamentos e contratação de aulas reais não estão ativos no piloto atual. A Proteção de Aula não representa garantia de resultado acadêmico ou de reembolso.</p>
+    <p className="mt-6 rounded-card bg-soft p-4 text-sm leading-relaxed text-fg">Os recursos dependem da elegibilidade da aula e da liberação na conta. Agendamentos atuais são de teste e não têm cobrança; pagamentos aguardam homologação comercial.</p>
   </Section>;
 }
 
@@ -32,11 +32,11 @@ export function Partners() {
 
 const questions: Array<[string, string]> = [
   ["Como começo?", "Acesse a plataforma pelo botão Quero aprender ou Quero ensinar. Depois da autenticação, escolha como deseja usar sua conta."],
-  ["Já existem professores disponíveis?", "A disponibilidade pode variar. Se você não encontrar perfis publicados, conclua seu cadastro e manifeste seu interesse pela jornada do aplicativo."],
-  ["Posso me cadastrar como professor?", "Sim. A jornada de entrada permite selecionar o perfil de professor e iniciar o cadastro. A publicação do perfil depende das etapas de credenciamento disponíveis."],
-  ["Posso contratar e pagar uma aula agora?", "Não no piloto atual. Pagamentos e contratação de aulas reais não estão ativos. Esta página não oferece nem confirma uma contratação."],
-  ["O que é Proteção de Aula?", "É o nome dos recursos de registro e acompanhamento de aulas previstos no produto. Veja a política correspondente para conhecer limites e disponibilidade."],
-  ["A plataforma atende menores de idade?", "As contas reais do piloto são restritas a maiores de 18 anos. O atendimento a menores depende da implementação de salvaguardas e da revisão jurídica."],
+  ["Já existem professores disponíveis?", "A quantidade de perfis publicados pode variar. Entre na plataforma para consultar os perfis disponíveis para sua busca."],
+  ["Posso me cadastrar como professor?", "Sim. Você pode iniciar o cadastro, preencher seu perfil e acompanhar as etapas de credenciamento. Aprovação e publicação dependem da análise e dos requisitos aplicáveis."],
+  ["Posso contratar e pagar uma aula agora?", "Ainda não. A integração de pagamentos de produção está configurada, mas a homologação comercial está pendente. Os agendamentos disponíveis são de teste e não confirmam uma contratação paga."],
+  ["O que é Proteção de Aula?", "São recursos de registro e acompanhamento de aulas elegíveis, como check-in, confirmação, ausência, contestação e remarcação. Não é seguro nem garantia de reembolso."],
+  ["A plataforma atende menores de idade?", "No momento, contas reais são destinadas a maiores de 18 anos. O atendimento a menores depende de salvaguardas verificáveis e revisão jurídica."],
 ];
 
 export function FAQ() {

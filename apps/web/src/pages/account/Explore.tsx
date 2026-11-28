@@ -59,7 +59,7 @@ function ExplorePage() {
 
   return (
     <>
-      <PageHeader title="Explorar professores" description="Professores aprovados no piloto. Veja o perfil e os próximos horários livres." />
+      <PageHeader title="Explorar professores" description="Professores credenciados e publicados. Veja o perfil e os próximos horários livres." />
       <Card className="mb-6" data-testid="catalog-filters">
         <form role="search" onSubmit={submit} className="flex flex-col gap-3 sm:flex-row sm:items-end">
           <Input
@@ -134,7 +134,7 @@ function ExplorePage() {
       {catalog.data && items.length === 0 && (
         <Card tone="muted" className="text-center" data-testid="catalog-empty">
           <p className="font-semibold text-fg-strong">Nenhum professor encontrado</p>
-          <p className="mt-1 text-sm text-fg-muted">{count ? "Tente remover algum filtro." : "Ainda não há professores aprovados no piloto."}</p>
+          <p className="mt-1 text-sm text-fg-muted">{count ? "Tente remover algum filtro." : "Ainda não há professores credenciados disponíveis. Volte em breve."}</p>
         </Card>
       )}
       {catalog.data && items.length > 0 && (

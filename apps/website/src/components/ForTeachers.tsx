@@ -6,7 +6,7 @@ const benefits = [
   "Perfil profissional com suas informações, credenciais e metodologia.",
   "Apresente suas especialidades e sua experiência profissional.",
   "Informe como você ensina e quais objetivos pode apoiar.",
-  "Conclua as etapas de cadastro e credenciamento disponíveis no piloto.",
+  "Preencha o cadastro e acompanhe as etapas de credenciamento disponíveis.",
 ];
 
 export default function ForTeachers() {
@@ -15,7 +15,7 @@ export default function ForTeachers() {
       id="professores"
       eyebrow="Para professores"
       title="Mais tempo ensinando, menos tempo procurando alunos"
-      description="O EduSearch está sendo pensado para que professores encontrem estudantes que realmente combinam com sua forma de ensinar."
+      description="Apresente seu perfil e acompanhe as etapas disponíveis para oferecer aulas pela plataforma."
       dark
     >
       <div className="grid grid-cols-1 gap-10 lg:grid-cols-[1.4fr_1fr] lg:items-start">
@@ -30,7 +30,7 @@ export default function ForTeachers() {
         <div className="rounded-panel border border-white/10 bg-white/5 p-6 sm:p-8">
           <h3 className="text-lg font-semibold text-white">Comece seu cadastro</h3>
           <p className="mt-3 leading-relaxed text-slate-300">
-            Perfis públicos e contratação de aulas dependem das etapas de credenciamento e dos recursos liberados. O cadastro não garante publicação, alunos ou remuneração.
+            O credenciamento permite enviar informações e documentos para análise. O cadastro não garante aprovação, publicação do perfil, alunos ou remuneração. A contratação paga aguarda homologação comercial.
           </p>
           <a href={TEACHER_SIGNUP_URL} onClick={() => trackConversion("teacher_signup")} className={`${buttonClasses({ size: "lg" })} mt-6`}>Quero ensinar <ArrowRightIcon className="h-5 w-5" /></a>
         </div>

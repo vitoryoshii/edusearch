@@ -7,7 +7,7 @@ updated: 2026-11-28
 description: Escopo, limites e disponibilidade dos recursos de Proteção de Aula.
 ---
 
-> **Versão preliminar para revisão jurídica.** Não está vigente. A Proteção de Aula opera somente conforme configuração e elegibilidade do serviço; o piloto do website não oferece contratação ou pagamento real de aulas.
+> **Versão preliminar para revisão jurídica.** Não está vigente. A Proteção de Aula opera conforme elegibilidade e liberação da aula. Agendamentos atuais são de teste; pagamentos aguardam homologação comercial.
 
 ## 1. Finalidade
 
@@ -15,7 +15,7 @@ A Proteção de Aula é um fluxo de registro e acompanhamento da realização da
 
 ## 2. Disponibilidade e elegibilidade
 
-O motor aplica-se a aulas comerciais elegíveis e depende de configuração do backend. A demonstração usa dados fictícios e não cria proteção financeira real. A integração de pagamento existente não significa que pagamentos reais, split ou saques estejam habilitados.
+O fluxo registra check-in, relato e confirmação de conclusão, ausência, contestação e solicitação de remarcação para aulas elegíveis, conforme os recursos liberados na conta. Não há demonstração pública desse recurso. Agendamentos atuais são de teste e não geram cobrança comercial. A integração de pagamentos de produção está configurada, mas a homologação comercial está pendente.
 
 ## 3. Registros de presença
 

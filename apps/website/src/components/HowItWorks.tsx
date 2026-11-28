@@ -10,12 +10,12 @@ const steps = [
   {
     icon: SearchIcon,
     title: "Conheça os perfis disponíveis.",
-    text: "Consulte informações dos professores que estiverem publicados no piloto.",
+    text: "Consulte os perfis publicados e compare as informações disponíveis.",
   },
   {
     icon: CalendarIcon,
     title: "Consulte a disponibilidade.",
-    text: "As opções de agenda e contratação dependem dos recursos ativos na plataforma.",
+    text: "Consulte a disponibilidade e use os recursos de agenda liberados para sua conta. Os agendamentos atuais são de teste, sem cobrança.",
   },
   {
     icon: TrendIcon,
@@ -30,7 +30,7 @@ export default function HowItWorks() {
       id="como-funciona"
       eyebrow="Como funciona"
       title="Uma jornada que começa pelo seu objetivo"
-      description="O EduSearch está construindo uma experiência para aproximar estudantes e professores em etapas claras. A disponibilidade de cada recurso depende do estágio do piloto."
+      description="Uma jornada direta para encontrar perfis, consultar disponibilidade e acompanhar as etapas liberadas na sua conta."
       className="bg-surface"
     >
       <ol className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">

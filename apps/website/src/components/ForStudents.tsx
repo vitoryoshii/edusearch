@@ -3,9 +3,9 @@ import Section from "./Section";
 
 const benefits = [
   "Comece pelo seu objetivo: reforço escolar, vestibular, concurso ou um novo idioma.",
-  "Conheça a proposta de recomendações por compatibilidade explicada.",
-  "Consulte as informações de perfis que estejam publicados na plataforma.",
-  "Escolha sua jornada e acompanhe as etapas disponíveis no piloto.",
+  "Use os filtros de busca para comparar perfis por disciplina e disponibilidade.",
+  "Consulte as informações dos professores publicados na plataforma.",
+  "Acompanhe o cadastro e as etapas disponíveis para sua conta.",
 ];
 
 const audiences = [
@@ -23,7 +23,7 @@ export default function ForStudents() {
       id="estudantes"
       eyebrow="Para estudantes"
       title="Aprenda com quem entende o seu objetivo"
-      description="Comece pelo que você deseja aprender e conheça os recursos e perfis disponíveis no piloto."
+      description="Comece pelo que você deseja aprender e explore os perfis e recursos disponíveis na plataforma."
       className="bg-surface"
     >
       <div className="grid grid-cols-1 gap-10 lg:grid-cols-[1.4fr_1fr] lg:items-start">
@@ -47,7 +47,7 @@ export default function ForStudents() {
               </li>
             ))}
           </ul>
-          <p className="mt-5 text-sm leading-relaxed text-fg">O piloto pode ainda não ter professores publicados. Nesse caso, você pode criar uma conta e concluir o cadastro para manifestar seu interesse. Contratação e pagamentos reais ainda não estão ativos.</p>
+          <p className="mt-5 text-sm leading-relaxed text-fg">A quantidade de perfis publicados pode variar. A contratação paga ainda não está aberta: a integração de pagamentos de produção está configurada, mas aguarda homologação comercial.</p>
         </div>
       </div>
     </Section>

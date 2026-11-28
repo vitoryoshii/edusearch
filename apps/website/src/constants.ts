@@ -1,6 +1,6 @@
 export const GITHUB_URL = "https://github.com/vitoryoshii/edusearch";
 
-/** URL pública do aplicativo de demonstração (opcional). Sem valor, o link não aparece. */
+/** URL pública do aplicativo. */
 export const APP_URL = (import.meta.env.VITE_APP_URL || "https://app.edusearch.com.br").replace(/\/$/, "");
 export const STUDENT_SIGNUP_URL = `${APP_URL}/?next=${encodeURIComponent("/conta/boas-vindas?audience=student")}`;
 export const TEACHER_SIGNUP_URL = `${APP_URL}/?next=${encodeURIComponent("/conta/boas-vindas?audience=teacher")}`;

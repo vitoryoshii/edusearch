@@ -7,7 +7,7 @@ updated: 2026-11-28
 description: Padrões de convivência e conduta para a comunidade EduSearch.
 ---
 
-> **Versão preliminar para revisão jurídica.** Não está vigente. O piloto real é restrito a adultos convidados; a demonstração contém dados fictícios.
+> **Versão preliminar para revisão jurídica.** Não está vigente. Contas reais são destinadas a maiores de 18 anos. Demonstrações com dados fictícios, quando usadas, são restritas a ambientes internos de desenvolvimento e CI.
 
 ## 1. Princípios
 
@@ -27,7 +27,7 @@ Proteja suas credenciais, não compartilhe contas e não tente acessar dados de 
 
 ## 5. Crianças e adolescentes
 
-Contas reais de menores de 18 anos não são aceitas no piloto. Estas Diretrizes não autorizam contato ou atendimento a menores. Qualquer futura abertura dependerá da legislação de proteção da infância, da Lei nº 15.211/2025 (ECA Digital), de sua regulamentação e de salvaguardas verificáveis.
+Contas reais de menores de 18 anos não são aceitas no momento. Estas Diretrizes não autorizam contato ou atendimento a menores. Qualquer futura abertura dependerá da legislação de proteção da infância, da Lei nº 15.211/2025 (ECA Digital), de sua regulamentação e de salvaguardas verificáveis.
 
 ## 6. Denúncia e resposta
 

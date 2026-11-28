@@ -4,23 +4,23 @@ import Section from "./Section";
 const items = [
   {
     icon: SparkleIcon,
-    title: "Recomendações transparentes",
-    text: "A proposta considera objetivo, disponibilidade, orçamento e metodologia de ensino quando esses critérios estão disponíveis.",
+    title: "Busca por critérios claros",
+    text: "Use filtros como disciplina, disponibilidade, orçamento, experiência e modalidade para comparar os perfis publicados.",
   },
   {
     icon: ShieldIcon,
     title: "Segurança e transparência",
-    text: "Informações de perfil e credenciais passam pelas etapas de cadastro e análise disponíveis. Pagamentos reais ainda não estão ativos.",
+    text: "Professores podem preencher dados profissionais e enviar documentos pelo fluxo de credenciamento. O status depende da análise; cadastro não significa perfil verificado nem aprovação.",
   },
   {
     icon: VideoIcon,
     title: "Aulas online",
-    text: "A jornada prevê agendamento e aulas online. Consulte o aplicativo para saber quais recursos estão liberados no piloto.",
+    text: "A agenda e a integração com Google Calendar/Meet estão disponíveis conforme a etapa de liberação da conta. Os agendamentos atuais são de teste e não representam contratação comercial.",
   },
   {
     icon: UserIcon,
-    title: "Aprendizado personalizado",
-    text: "O produto está sendo desenvolvido para considerar objetivos e necessidades de aprendizagem de cada estudante.",
+    title: "Jornada na sua conta",
+    text: "Cadastre seus objetivos e acompanhe as etapas disponíveis para seu perfil na plataforma.",
   },
 ];
 
