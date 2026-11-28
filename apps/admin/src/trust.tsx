@@ -165,7 +165,7 @@ export function TrustMonitor({ request }: { request: Request }) {
   );
 }
 
-function Table({ rows, columns, render }: { rows: Row[]; columns: string[]; render?: (row: Row) => React.ReactNode }) {
+export function Table({ rows, columns, render }: { rows: Row[]; columns: string[]; render?: (row: Row) => React.ReactNode }) {
   if (!rows.length) return <Card><p>Nenhum registro.</p></Card>;
   return (
     <div className="table-wrap">
