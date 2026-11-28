@@ -69,6 +69,11 @@ _DB_ERRORS = {
     "price_not_set": (409, "Este professor ainda não definiu o valor da aula."),
     "idempotency_conflict": (409, "Esta reserva já foi usada para outro horário."),
     "withdrawal_idempotency_conflict": (409, "Esta chave já foi usada para outro valor de saque."),
+    # Lesson Protection: só a parcela de aulas concluídas (menos saques já pedidos) é sacável.
+    "withdrawal_exceeds_eligible": (
+        409,
+        "O valor excede o saldo de aulas concluídas disponível para saque.",
+    ),
     "role_required": (403, "Disponível apenas para contas de aluno."),
     "intent_not_found": (404, "Pagamento não encontrado."),
 }

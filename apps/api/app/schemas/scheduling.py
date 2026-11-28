@@ -186,6 +186,19 @@ class LessonOut(BaseModel):
     cancelled_by_role: Literal["teacher", "student"] | None
     created_at: datetime
     payment: "LessonPayment | None" = None
+    # Proteção de Aula (só aulas pagas): estado de realização, separado do status da agenda.
+    protection_status: (
+        Literal[
+            "scheduled",
+            "in_progress",
+            "awaiting_confirmation",
+            "completed",
+            "not_held",
+            "disputed",
+            "cancelled",
+        ]
+        | None
+    ) = None
 
 
 class LessonPayment(BaseModel):

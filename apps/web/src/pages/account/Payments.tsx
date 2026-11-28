@@ -1,6 +1,7 @@
 import { Link, Navigate } from "react-router";
 import { Badge, Card, WalletIcon, buttonClasses } from "@edusearch/ui";
 import { hasRole, useServerMe } from "../../app/account";
+import { LessonEarningsCard } from "../../components/account/LessonEarningsCard";
 import { TeacherFinancePanel } from "../../components/account/TeacherFinancePanel";
 import { PageHeader } from "../../components/PageHeader";
 import { QueryContent, RefreshButton } from "../../components/QueryContent";
@@ -25,6 +26,7 @@ export default function AccountPayments() {
         actions={<RefreshButton query={payments} />}
       />
       <div className="space-y-6">
+      {teacher && <LessonEarningsCard />}
       {teacher && <TeacherFinancePanel />}
       <Card>
         {teacher && <h2 className="mb-3 font-semibold text-fg-strong">Todos os pagamentos</h2>}

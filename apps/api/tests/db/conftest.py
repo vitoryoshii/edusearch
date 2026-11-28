@@ -161,6 +161,17 @@ class Users:
                     f"delete from {table} where teacher_id = any(%s)",  # noqa: S608
                     (self.created,),
                 )
+            # Proteção de Aula: resoluções humanas referenciam o administrador (RESTRICT).
+            self._admin.execute(
+                "delete from public.lesson_disputes where opened_by = any(%s) "
+                "or resolved_by = any(%s)",
+                (self.created, self.created),
+            )
+            self._admin.execute(
+                "delete from public.lesson_protection where teacher_id = any(%s) "
+                "or student_id = any(%s) or resolved_by = any(%s)",
+                (self.created, self.created, self.created),
+            )
             self._admin.execute("delete from auth.users where id = any(%s)", (self.created,))
 
 

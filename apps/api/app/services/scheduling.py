@@ -399,6 +399,7 @@ class DbSchedulingService:
             cancelled_by_role=row["cancelled_by_role"],
             created_at=row["created_at"],
             is_test=row.get("is_test", True),
+            protection_status=row.get("protection_status"),
             payment=(
                 LessonPayment(
                     id=row["payment_id"],

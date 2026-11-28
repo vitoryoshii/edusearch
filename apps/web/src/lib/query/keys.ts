@@ -32,6 +32,8 @@ export const queryKeys = {
   commissionProgress: (uid: string) => [ROOT, "user", uid, "commission-progress"] as const,
   credential: (uid: string) => [ROOT, "user", uid, "credential"] as const,
   credentialProgress: (uid: string) => [ROOT, "user", uid, "credential", "progress"] as const,
+  lessonProtection: (uid: string, lessonId: string) => [ROOT, "user", uid, "lessons", lessonId, "protection"] as const,
+  lessonEarnings: (uid: string) => [ROOT, "user", uid, "lesson-earnings"] as const,
 
   catalogAll: (uid: string) => [ROOT, "user", uid, "catalog"] as const,
   /** Sem limit/offset: a paginação fica dentro da consulta infinita. */
