@@ -224,6 +224,11 @@ jobs:
         timeout-minutes: 5
         run: node apps/web/scripts/credentialing.mjs http://localhost:5194 "$RUNNER_TEMP/auth-screens/credenciamento" 2>&1 | tee "$RUNNER_TEMP/logs/credentialing.log"
 
+      - name: Proteção de Aula (check-in sem horário do cliente, confirmação, ausência, valores bloqueados, axe, 320–1440 px)
+        if: success() || failure()
+        timeout-minutes: 5
+        run: node apps/web/scripts/lessonProtection.mjs http://localhost:5194 "$RUNNER_TEMP/auth-screens/protecao-aula" 2>&1 | tee "$RUNNER_TEMP/logs/lesson-protection.log"
+
       - name: Servidor do Admin com autenticação simulada na porta 5195
         if: success() || failure()
         env:

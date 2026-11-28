@@ -4,6 +4,7 @@
  * Nenhum token do Google passa pelo navegador: o app só recebe a URL de consentimento, repassa o
  * código de autorização à API e mostra o estado da conexão. Aulas são sempre de TESTE (sem preço).
  */
+import type { DeliveryStatus } from "./lessonProtection";
 import { apiRequest } from "./client";
 import type { AvailabilityWindow } from "../scheduling";
 
@@ -75,6 +76,8 @@ export type Lesson = {
   /** true = aula do piloto sem cobrança; false = aula paga (ver payment). */
   is_test: boolean;
   payment?: { id: string; status: string; amount_cents: number } | null;
+  /** Proteção de Aula (só aulas pagas): estado de realização, separado do status da agenda. */
+  protection_status?: DeliveryStatus | null;
   calendar_sync_status: SyncStatus;
   meet_url: string | null;
   cancelled_at: string | null;

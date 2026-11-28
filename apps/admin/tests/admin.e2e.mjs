@@ -66,6 +66,12 @@ const MOCK = `(() => {
       return Response.json({status:"submitted",resolution:"reprocess"});
     }
     if (url.includes("api.admin-e2e.test/v1/admin/trust/teachers/")) return Response.json({teacher_id:state.teacher.id,teacher_name:"Professora E2E",status:"under_review",qualification:"Licenciatura",institution:"Universidade",documents:[{kind:"identity",version:1,status:"quarantined",inspection_status:"passed",detected_content_type:"application/pdf",signature_present:false,sha256_prefix:"abcdef012345"}],jobs:[{id:"j1",status:"completed",evidence:[{requirement:"identity.verified",mandatory:true,result:"unavailable",source:"external_registry",reason_code:"identity.trusted_source_unavailable",observed_at:"2026-11-26T00:00:00Z"}]}],decisions:[{decision:"pending_external",actor_kind:"service",justification:null,decided_at:"2026-11-26T00:00:00Z"}],contestations:[]});
+    if (url.includes("api.admin-e2e.test/v1/admin/lessons/") && url.endsWith("/resolve") && init.method==="POST") {
+      state.lessonPosts=[...(state.lessonPosts||[]),JSON.parse(init.body)];
+      return Response.json({lesson_id:"l1",resolution:"refund_due"});
+    }
+    if (url.includes("api.admin-e2e.test/v1/admin/lessons/") && url.endsWith("/case")) return Response.json({lesson_id:"l1",delivery_status:"not_held",outcome_reason:"teacher_no_show",subject:"Matemática",teacher_name:"Professora E2E",student_name:"Aluno E2E",teacher_checked_in_at:null,student_checked_in_at:"2026-11-27T14:02:00Z",teacher_reported_at:null,student_confirmed_at:null,payment:{status:"paid",amount_cents:8000,teacher_share_cents:6800,environment:"sandbox"},earning:{state:"blocked",custody:"teacher_subaccount",amount_cents:6800},ledger:[{from_state:null,to_state:"pending_completion",amount_cents:6800,actor:"gateway",reason:"payment_paid",created_at:"2026-11-27T10:00:00Z"},{from_state:"pending_completion",to_state:"blocked",amount_cents:6800,actor:"service",reason:"delivery_not_held",created_at:"2026-11-27T14:20:00Z"}],disputes:[{id:"d1",status:"open",reason:"teacher_absent",opened_by_role:"student",description:"O professor não entrou na chamada.",counter_statement:null,resolution:null,resolution_justification:null,created_at:"2026-11-27T14:20:00Z",resolved_at:null}],refund_requests:[],events:[{event:"attendance.checked_in",actor_kind:"student",detail:{},created_at:"2026-11-27T14:02:00Z"},{event:"dispute.opened",actor_kind:"student",detail:{},created_at:"2026-11-27T14:20:00Z"}]});
+    if (url.includes("api.admin-e2e.test/v1/admin/lessons/protection")) return Response.json({counts:{scheduled:4,in_progress:0,awaiting_confirmation:2,completed:9,not_held:1,disputed:1,cancelled:1},open_disputes:2,needs_review:1,amounts:{pending_completion_cents:40800,blocked_cents:13600,eligible_cents:61200,refunded_cents:0,platform_exposure_cents:54400},cases:[{lesson_id:"l1",delivery_status:"not_held",outcome_reason:"teacher_no_show",starts_at:"2026-11-27T14:00:00Z",ends_at:"2026-11-27T15:00:00Z",contest_deadline:"2026-11-29T15:00:00Z",teacher_name:"Professora E2E",student_name:"Aluno E2E",subject:"Matemática",amount_cents:6800,earning_state:"blocked",teacher_checked_in:false,student_checked_in:true,teacher_reported:false,dispute_reason:"teacher_absent",dispute_opened_by:"student"}]});
     if (url.includes("api.admin-e2e.test/v1/admin/trust")) return Response.json({counts:{processing:1,failed_jobs:1,pending_external:3,under_review:1,auto_approved:0,pending_documents:4,open_contestations:1,legacy_unpublished:0},jobs:[{id:"j2",teacher_id:state.teacher.id,teacher_name:"Professora E2E",status:"failed",attempts:10,error_code:"processing_error",created_at:"2026-11-26T00:00:00Z"}],decisions:[{id:"d1",teacher_id:state.teacher.id,teacher_name:"Professora E2E",decision:"pending_external",reasons:["identity.trusted_source_unavailable"],actor_kind:"service",rules_version:"trust-rules-2026.11-v1",decided_at:"2026-11-26T00:00:00Z"}],contestations:[{id:"c1",teacher_id:state.teacher.id,teacher_name:"Professora E2E",status:"open",reason:"Meu diploma pode ser validado no portal do emissor.",resolution:null,created_at:"2026-11-26T00:00:00Z"}],validator_failures:[{validator:"identity_validator",requirement:"identity.verified",result:"unavailable",reason_code:"identity.trusted_source_unavailable",occurrences:3}]});
     if (url.includes("api.admin-e2e.test/v1/admin/teachers/") && (init.method||"GET")==="POST") {
       state.posts++;
@@ -99,7 +105,7 @@ await check(await waitForNewDocument(logOutDocument), "logout remove a sessão e
 await click("[data-e2e-google]");
 await check(await waitFor("document.querySelector('aside')?.textContent.includes('EduSearch Admin')"), "novo login após logout valida o servidor");
 
-for (const path of ["/students", "/teachers", "/trust", "/lessons", "/payments", "/payout-accounts", "/notifications", "/audit", "/administrators"]) {
+for (const path of ["/students", "/teachers", "/trust", "/protection", "/lessons", "/payments", "/payout-accounts", "/notifications", "/audit", "/administrators"]) {
   await b.go(base + path);
   await check(await waitFor("!document.querySelector('[role=status]')"), `navegação administrativa ${path}`);
 }
@@ -157,6 +163,20 @@ await b.evaluate("[...document.querySelectorAll('button')].find(x => x.textConte
 await setJustification("Reprocessar após integração");
 await b.evaluate("[...document.querySelectorAll('button')].find(x => x.textContent === 'Confirmar')?.click()");
 await check(await waitFor("window.__adminE2E.trustPosts?.[0]?.resolution === 'reprocess'"), "Trust Engine: contestação resolvida com justificativa");
+
+await b.go(base + "/protection");
+await check(await waitFor("!!document.querySelector('[data-testid=lesson-protection-monitor]')"), "Proteção de Aula: monitoramento carregado");
+await check(await b.evaluate("document.querySelector('[data-testid=lesson-protection-monitor]').textContent.includes('Exposição da plataforma')"), "Proteção de Aula: valores bloqueados e exposição exibidos");
+await check(await b.evaluate("![...document.querySelectorAll('[data-testid=lesson-protection-monitor] button')].some(x => /estornar|reembolsar agora/i.test(x.textContent))"), "Proteção de Aula: nenhuma ação de estorno automático");
+await b.evaluate("[...document.querySelectorAll('button')].find(x => x.textContent === 'Evidências')?.click()");
+await check(await waitFor("document.querySelector('[aria-label=\"Caso da aula\"]')?.textContent.includes('O professor não entrou na chamada.')"), "Proteção de Aula: evidências de presença, contestação e ledger");
+if (shots) await b.screenshot(join(shots, "admin-protecao-caso.png"));
+await b.evaluate("[...document.querySelectorAll('button')].find(x => x.textContent === 'Fechar')?.click()");
+await b.evaluate("[...document.querySelectorAll('button')].find(x => x.textContent === 'Não realizada: reembolso devido')?.click()");
+await setJustification("Professor ausente, sem check-in");
+await b.evaluate("[...document.querySelectorAll('button')].find(x => x.textContent === 'Confirmar')?.click()");
+await check(await waitFor("window.__adminE2E.lessonPosts?.[0]?.resolution === 'refund_due' && window.__adminE2E.lessonPosts[0].justification.length > 3"), "Proteção de Aula: resolução com justificativa obrigatória");
+if (shots) await b.screenshot(join(shots, "admin-protecao.png"));
 if (shots) await b.screenshot(join(shots, "admin-trust.png"));
 
 for (const [width, dark] of [[1440,false],[768,true],[390,false],[320,true]]) {

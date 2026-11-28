@@ -16,6 +16,7 @@
     "test:auth": "node scripts/auth.mjs",
     "test:agenda": "node scripts/agenda.mjs",
     "test:payments": "node scripts/payments.mjs",
+    "test:lesson-protection": "node scripts/lessonProtection.mjs",
     "screens": "node scripts/screens.mjs"
   },
   "dependencies": {

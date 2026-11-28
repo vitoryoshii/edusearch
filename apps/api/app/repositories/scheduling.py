@@ -20,12 +20,14 @@ select l.id, l.teacher_id, l.student_id, sub.slug as subject, sub.name as subjec
        l.cancelled_at, l.cancelled_by_role::text as cancelled_by_role, l.created_at, l.is_test,
        pi.id as payment_id, pi.status::text as payment_status,
        pi.amount_cents as payment_amount_cents,
-       pt.display_name as teacher_name, ps.display_name as student_name
+       pt.display_name as teacher_name, ps.display_name as student_name,
+       lp.delivery_status::text as protection_status
   from public.lessons l
   join public.subjects sub on sub.id = l.subject_id
   left join public.profiles pt on pt.id = l.teacher_id
   left join public.profiles ps on ps.id = l.student_id
   left join public.payment_intents pi on pi.lesson_id = l.id
+  left join public.lesson_protection lp on lp.lesson_id = l.id
 """
 
 
@@ -224,6 +226,11 @@ class SchedulingRepository:
         return self._conn.execute(_LESSON_SELECT + " where l.id = %s", (lesson_id,)).fetchone()
 
     def list_lessons(self, user_id: UUID) -> list[dict[str, Any]]:
+        # Transições por tempo da Proteção de Aula (andamento, aguardando confirmação) antes da
+        # leitura; a função só toca aulas do próprio usuário (claims) e roda como a API.
+        self._conn.execute("set local role none")
+        self._conn.execute("select private.lesson_protection_refresh_mine()")
+        self._conn.execute("set local role authenticated")
         return self._conn.execute(
             _LESSON_SELECT + " where %s in (l.teacher_id, l.student_id) "
             "order by l.starts_at desc limit 100",
