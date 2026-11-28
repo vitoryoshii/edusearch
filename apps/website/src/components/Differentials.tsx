@@ -4,23 +4,23 @@ import Section from "./Section";
 const items = [
   {
     icon: SparkleIcon,
-    title: "Matching pedagógico inteligente",
-    text: "Inteligência artificial para recomendar professores considerando objetivo, disponibilidade, orçamento e metodologia de ensino.",
+    title: "Recomendações transparentes",
+    text: "A proposta considera objetivo, disponibilidade, orçamento e metodologia de ensino quando esses critérios estão disponíveis.",
   },
   {
     icon: ShieldIcon,
     title: "Segurança e transparência",
-    text: "Perfis com informações e credenciais dos professores, e pagamentos via Pix com regras claras de repasse.",
+    text: "Informações de perfil e credenciais passam pelas etapas de cadastro e análise disponíveis. Pagamentos reais ainda não estão ativos.",
   },
   {
     icon: VideoIcon,
     title: "Aulas online",
-    text: "Aulas por videochamada, com agendamento integrado ao calendário, de qualquer lugar.",
+    text: "A jornada prevê agendamento e aulas online. Consulte o aplicativo para saber quais recursos estão liberados no piloto.",
   },
   {
     icon: UserIcon,
     title: "Aprendizado personalizado",
-    text: "Cada estudante tem necessidades diferentes. A experiência se adapta a elas, e não o contrário.",
+    text: "O produto está sendo desenvolvido para considerar objetivos e necessidades de aprendizagem de cada estudante.",
   },
 ];
 
@@ -32,7 +32,7 @@ export default function Differentials() {
       title="Conexões baseadas em necessidades reais"
       description="O diferencial do EduSearch é ir além da busca por disciplina e entender o contexto de cada estudante."
     >
-      <ul className="grid gap-5 md:grid-cols-2">
+      <ul className="grid grid-cols-1 gap-5 md:grid-cols-2">
         {items.map((d) => (
           <li key={d.title} className="flex gap-5 rounded-card border border-line bg-surface p-6 shadow-card sm:p-8">
             <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-control bg-primary-soft text-link">

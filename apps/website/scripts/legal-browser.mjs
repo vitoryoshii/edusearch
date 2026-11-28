@@ -63,17 +63,22 @@ const GEOMETRY = `(() => {
 })()`;
 
 const PAGES = [
-  ["termos-de-uso", "Termos de Uso"],
-  ["politica-de-privacidade", "Política de Privacidade"],
+  ["termos-de-uso", "Termos de Uso", 15],
+  ["politica-de-privacidade", "Política de Privacidade", 15],
+  ["politica-de-cookies", "Política de Cookies", 5],
+  ["termos-do-professor", "Termos do Professor", 5],
+  ["cancelamento-reembolso", "Política de Cancelamento e Reembolso", 5],
+  ["protecao-de-aula", "Política de Proteção de Aula", 5],
+  ["diretrizes-da-comunidade", "Diretrizes da Comunidade", 5],
 ];
 
-for (const [slug, title] of PAGES) {
+for (const [slug, title, minSections] of PAGES) {
   console.log(`/${slug}`);
   b.setStep(slug);
   await b.go(`${base}/${slug}`, 900);
   check(await b.evaluate(`document.querySelector('h1')?.textContent.trim() === ${JSON.stringify(title)}`), "acesso direto pela URL");
   await b.go(`${base}/${slug}`, 900);
-  check(await b.evaluate(`document.querySelector('h1')?.textContent.trim() === ${JSON.stringify(title)} && document.querySelectorAll('article h2').length >= 15`), "recarregar mantém a página e o texto completo");
+  check(await b.evaluate(`document.querySelector('h1')?.textContent.trim() === ${JSON.stringify(title)} && document.querySelectorAll('article h2').length >= ${minSections}`), "recarregar mantém a página e o texto completo");
   check(await b.evaluate(`document.querySelector('nav[aria-label="Documentos"] [aria-current="page"]')?.getAttribute('href') === '/${slug}'`), "navegação indica a página atual");
   check(await b.evaluate(`document.title.endsWith('— EduSearch') && document.querySelector('link[rel=canonical]')?.href === 'https://edusearch.com.br/${slug}'`), "título e URL canônica");
 
@@ -102,7 +107,7 @@ for (const [slug, title] of PAGES) {
       }
       const expected = w >= 440 ? "logo" : "symbol";
       if (g.logo !== expected) logoMismatch.push(`${label}: esperado ${expected}, visível ${g.logo}`);
-      if (shots) await b.screenshot(join(shots, `${slug}-${w}-${dark ? "escuro" : "claro"}.png`), { full: false });
+      if (shots && ["termos-de-uso", "politica-de-privacidade"].includes(slug) && [390, 1440].includes(w) && !dark) await b.screenshot(join(shots, `${slug}-${w}.png`), { full: false });
     }
   }
   check(overflow.length === 0, `sem rolagem horizontal nem zoom reduzido em ${WIDTHS.join("/")} px, claro e escuro${overflow.length ? "\n      geometria: " + overflow.join("\n      geometria: ") : ""}`);
@@ -121,7 +126,19 @@ check(
 );
 await axe("página 404");
 await b.go(`${base}/`, 1200);
-check(await b.evaluate(`!!document.querySelector('#root') && document.body.innerText.length > 200`), "landing page continua funcionando");
+check(await b.evaluate(`!!document.querySelector('#root') && document.body.innerText.length > 200 && !![...document.querySelectorAll('a')].find(a => a.getAttribute('href')?.includes('audience%3Dstudent')) && !![...document.querySelectorAll('a')].find(a => a.getAttribute('href')?.includes('audience%3Dteacher'))`), "landing e jornadas reais de aluno/professor carregam");
+await axe("landing page");
+const conversions = await b.evaluate(`(() => { const names=[]; window.addEventListener('edusearch:conversion', e => names.push(e.detail.name)); for (const a of [...document.querySelectorAll('a')].filter(a => /audience%3D(student|teacher)/i.test(a.getAttribute('href') ?? ''))) { a.addEventListener('click', e => e.preventDefault(), { once:true }); a.click(); } return names; })()`);
+check(conversions.filter((name) => name === "commercial_journey").length >= 2, "eventos de início de jornada comercial são emitidos pelos CTAs");
+const homeOverflow = [];
+for (const w of WIDTHS) {
+  await b.viewport(w);
+  await sleep(180);
+  const g = await b.evaluate(`({width: innerWidth, client: document.documentElement.clientWidth, scroll: document.documentElement.scrollWidth})`);
+  if (g.scroll > g.width + 1 || g.width > w + 1) homeOverflow.push(`${w}px ${JSON.stringify(g)}`);
+  if (shots && [320, 390, 768, 1440].includes(w)) await b.screenshot(join(shots, `landing-${w}.png`), { full: false });
+}
+check(homeOverflow.length === 0, `landing sem overflow horizontal em ${WIDTHS.join("/")} px${homeOverflow.length ? " — " + homeOverflow.join("; ") : ""}`);
 
 await b.close();
 const all = [...failures, ...b.errors];

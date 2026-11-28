@@ -9,6 +9,11 @@ export const SITE_URL = "https://edusearch.com.br";
 export const LEGAL_PAGES = [
   { slug: "termos-de-uso", label: "Termos de Uso", short: "Termos" },
   { slug: "politica-de-privacidade", label: "Política de Privacidade", short: "Privacidade" },
+  { slug: "politica-de-cookies", label: "Política de Cookies", short: "Cookies" },
+  { slug: "termos-do-professor", label: "Termos do Professor", short: "Professor" },
+  { slug: "cancelamento-reembolso", label: "Cancelamento e Reembolso", short: "Cancel." },
+  { slug: "protecao-de-aula", label: "Política de Proteção de Aula", short: "Proteção" },
+  { slug: "diretrizes-da-comunidade", label: "Diretrizes da Comunidade", short: "Comunidade" },
 ] as const;
 
 export type LegalSlug = (typeof LEGAL_PAGES)[number]["slug"];
@@ -35,11 +40,12 @@ const NAV_LINK = "inline-flex min-h-11 items-center rounded-full px-2.5 text-sm 
 export function renderLegalBody(doc: RenderedDoc): string {
   const approved = isApproved(doc.meta);
   const current = doc.meta.slug;
-  const other = LEGAL_PAGES.find((p) => p.slug !== current)!;
-  const nav = LEGAL_PAGES.map((p) =>
+  const primaryPages = LEGAL_PAGES.slice(0, 2);
+  const navPages = primaryPages.some((p) => p.slug === current) ? primaryPages : LEGAL_PAGES.filter((p) => p.slug === current);
+  const nav = navPages.map((p) =>
     p.slug === current
-      ? `<a href="/${p.slug}" aria-current="page" class="${NAV_LINK} bg-primary-soft text-link"><span class="sm:hidden">${p.short}</span><span class="hidden sm:inline">${p.label}</span></a>`
-      : `<a href="/${p.slug}" class="${NAV_LINK} text-fg hover:text-link"><span class="sm:hidden">${p.short}</span><span class="hidden sm:inline">${p.label}</span></a>`,
+      ? `<a href="/${p.slug}" aria-current="page" class="${NAV_LINK} bg-primary-soft text-link"><span class="lg:hidden">${p.short}</span><span class="hidden lg:inline">${p.label}</span></a>`
+      : `<a href="/${p.slug}" class="${NAV_LINK} text-fg hover:text-link"><span class="lg:hidden">${p.short}</span><span class="hidden lg:inline">${p.label}</span></a>`,
   ).join("");
   const toc = doc.toc
     .filter((t) => t.level === 2)
@@ -88,7 +94,7 @@ export function renderLegalBody(doc: RenderedDoc): string {
     <article class="mt-4">
 ${doc.html}
     </article>
-    <p class="mt-12 border-t border-line pt-6 text-sm text-fg">Leia também: <a href="/${other.slug}" class="font-medium text-link underline underline-offset-4 hover:no-underline">${other.label}</a>.</p>
+    <p class="mt-12 border-t border-line pt-6 text-sm text-fg">Todos os documentos estão em versão preliminar e dependem de validação. Consulte as políticas no rodapé.</p>
   </main>
 </div>
 <footer class="border-t border-line bg-surface">

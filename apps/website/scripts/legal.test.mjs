@@ -92,11 +92,25 @@ describe("documentos-fonte (docs/legal)", () => {
   const read = (slug) => renderMarkdown(readFileSync(new URL(`../../../docs/legal/${slug}.md`, import.meta.url), "utf8"));
   const terms = read("termos-de-uso");
   const privacy = read("politica-de-privacidade");
+  const supplemental = [
+    ["politica-de-cookies", "Cookies no site institucional"],
+    ["termos-do-professor", "Perfil e informações profissionais"],
+    ["cancelamento-reembolso", "Direito de arrependimento"],
+    ["protecao-de-aula", "Conclusão e consentimento"],
+    ["diretrizes-da-comunidade", "Respeito e segurança"],
+  ].map(([slug, heading]) => ({ doc: read(slug), heading }));
 
   test("continuam como rascunho enquanto houver pendências", () => {
-    for (const d of [terms, privacy]) {
+    for (const d of [terms, privacy, ...supplemental.map((x) => x.doc)]) {
       assert.ok(d.pending > 0);
       assert.notEqual(d.meta.status, "aprovado");
+    }
+  });
+  test("documentos adicionais são específicos e permanecem preliminares", () => {
+    for (const { doc: d, heading } of supplemental) {
+      assert.ok(d.toc.length >= 5);
+      assert.ok(d.pending > 0);
+      assert.ok(d.toc.some((item) => item.text.includes(heading)), `faltou a seção específica: ${heading}`);
     }
   });
   test("Termos cobrem os 25 temas exigidos (seções numeradas)", () => {

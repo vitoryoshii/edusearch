@@ -9,23 +9,23 @@ const facts = [
 export default function About() {
   return (
     <Section id="sobre" eyebrow="Sobre o EduSearch" title="Tornar o professor certo acessível a mais pessoas">
-      <div className="grid gap-10 lg:grid-cols-[1.4fr_1fr]">
+      <div className="grid grid-cols-1 gap-10 lg:grid-cols-[1.4fr_1fr]">
         <div className="space-y-5 text-lg leading-relaxed text-pretty text-fg">
           <p>
             O <strong className="font-semibold text-fg-strong">EduSearch</strong> é um marketplace
-            educacional que conecta estudantes a professores por meio de recomendações
-            personalizadas. Em vez de escolher apenas por disciplina ou preço, a proposta é
-            considerar a necessidade real de aprendizagem, a disponibilidade, o orçamento e a
-            metodologia de ensino.
+            educacional em desenvolvimento para aproximar estudantes e professores por meio de
+            recomendações transparentes. A proposta considera objetivos de aprendizagem,
+            disponibilidade, orçamento e metodologia de ensino.
           </p>
           <p>
             O projeto está sendo desenvolvido para o{" "}
             <strong className="font-semibold text-fg-strong">HackBrasil 2026</strong>, na{" "}
             <strong className="font-semibold text-fg-strong">Trilha 03 — Acesso à Educação</strong>.
-            Esta página apresenta a proposta; o aplicativo está em construção.
+            O piloto está em evolução. A disponibilidade de perfis, contratação e recursos pode
+            variar; pagamentos de aulas reais ainda não estão ativos.
           </p>
         </div>
-        <dl className="grid gap-3 self-start">
+        <dl className="grid grid-cols-1 gap-3 self-start">
           {facts.map((f) => (
             <div key={f.label} className="rounded-card border border-line bg-surface p-5 shadow-card">
               <dt className="text-sm text-fg-muted">{f.label}</dt>

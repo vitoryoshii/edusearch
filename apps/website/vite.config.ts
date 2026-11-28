@@ -15,6 +15,11 @@ export default defineConfig({
         main: "index.html",
         "termos-de-uso": "termos-de-uso.html",
         "politica-de-privacidade": "politica-de-privacidade.html",
+        "politica-de-cookies": "politica-de-cookies.html",
+        "termos-do-professor": "termos-do-professor.html",
+        "cancelamento-reembolso": "cancelamento-reembolso.html",
+        "protecao-de-aula": "protecao-de-aula.html",
+        "diretrizes-da-comunidade": "diretrizes-da-comunidade.html",
         // 404 real: sem ele, o Cloudflare Pages trata o site como SPA e responde 200 com a landing.
         "404": "404.html",
       },

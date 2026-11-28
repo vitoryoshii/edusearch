@@ -6,6 +6,7 @@ import Differentials from "./components/Differentials";
 import ForStudents from "./components/ForStudents";
 import ForTeachers from "./components/ForTeachers";
 import About from "./components/About";
+import { Areas, Protection, Partners, FAQ, FinalCTA } from "./components/CommercialSections";
 import Footer from "./components/Footer";
 
 export default function App() {
@@ -24,9 +25,14 @@ export default function App() {
       <main id="conteudo" tabIndex={-1} className="focus:outline-none">
         <Hero />
         <HowItWorks />
+        <Areas />
         <Differentials />
         <ForStudents />
         <ForTeachers />
+        <Protection />
+        <Partners />
+        <FAQ />
+        <FinalCTA />
         <About />
       </main>
       <Footer />

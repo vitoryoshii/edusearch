@@ -9,18 +9,18 @@ const steps = [
   },
   {
     icon: SearchIcon,
-    title: "Descubra professores compatíveis.",
-    text: "Receba recomendações de professores alinhados às suas necessidades e ao seu jeito de aprender.",
+    title: "Conheça os perfis disponíveis.",
+    text: "Consulte informações dos professores que estiverem publicados no piloto.",
   },
   {
     icon: CalendarIcon,
-    title: "Agende sua aula.",
-    text: "Escolha o melhor horário e participe da aula online, sem complicação.",
+    title: "Consulte a disponibilidade.",
+    text: "As opções de agenda e contratação dependem dos recursos ativos na plataforma.",
   },
   {
     icon: TrendIcon,
-    title: "Evolua no seu ritmo.",
-    text: "Acompanhe seu progresso e ajuste a jornada conforme você avança.",
+    title: "Acompanhe sua jornada.",
+    text: "Conheça as próximas etapas disponíveis para o seu perfil.",
   },
 ];
 
@@ -29,11 +29,11 @@ export default function HowItWorks() {
     <Section
       id="como-funciona"
       eyebrow="Como funciona"
-      title="Do objetivo à aula em quatro passos"
-      description="Uma jornada simples, pensada para quem quer aprender com o professor certo."
+      title="Uma jornada que começa pelo seu objetivo"
+      description="O EduSearch está construindo uma experiência para aproximar estudantes e professores em etapas claras. A disponibilidade de cada recurso depende do estágio do piloto."
       className="bg-surface"
     >
-      <ol className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+      <ol className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
         {steps.map((s, i) => (
           <li key={s.title} className="rounded-card border border-line bg-bg p-6">
             <div className="flex items-center justify-between">

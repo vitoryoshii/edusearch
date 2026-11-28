@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router";
+import { useNavigate, useSearchParams } from "react-router";
 import { AlertIcon, CheckIcon, ChevronRightIcon, GraduationIcon, Spinner, UsersIcon } from "@edusearch/ui";
 import { useAccount, useDisplayProfile } from "../../app/account";
 import { writeRoleIntent } from "../../app/auth";
@@ -23,6 +23,12 @@ export default function AccountWelcome() {
   const profile = useDisplayProfile();
   const account = useAccount();
   const navigate = useNavigate();
+  const [search] = useSearchParams();
+  const audience = search.get("audience");
+  const preferredRole = audience === "student" || audience === "teacher" ? audience : null;
+  const options = preferredRole
+    ? [...OPTIONS].sort((a, b) => Number(b.role === preferredRole) - Number(a.role === preferredRole))
+    : OPTIONS;
   const [saving, setSaving] = useState<AccountRole | null>(null);
   const [error, setError] = useState<{ role: AccountRole; message: string } | null>(null);
   if (!profile) return null;
@@ -40,6 +46,7 @@ export default function AccountWelcome() {
     try {
       const me = await accountApi.selectRole(role);
       account.setMe(me);
+      window.dispatchEvent(new CustomEvent("edusearch:conversion", { detail: { name: role === "student" ? "student_signup" : "teacher_signup", source: "website" } }));
       navigate(ONBOARDING_PATH[role]);
     } catch (e) {
       setError({ role, message: describeError(e) });
@@ -54,8 +61,9 @@ export default function AccountWelcome() {
       </h1>
       <p className="mt-2 text-fg-muted">Você pode mudar essa escolha depois.</p>
 
+      {preferredRole && <p className="mt-3 text-sm text-fg-muted">Você veio da jornada {preferredRole === "student" ? "Quero aprender" : "Quero ensinar"}. Confirme ou escolha outro perfil para continuar.</p>}
       <ul className="mt-8 grid gap-4 sm:grid-cols-2">
-        {OPTIONS.map((o) => (
+        {options.map((o) => (
           <li key={o.role}>
             <button
               type="button"
