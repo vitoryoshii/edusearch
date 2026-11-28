@@ -55,7 +55,9 @@ function AgendaPage() {
         description={
           <>
             Conecte a Google Agenda e defina quando você pode dar aulas. Horários de Brasília.{" "}
-            <span data-testid="scheduling-test-notice">Aulas do piloto, sem cobrança.</span>
+            {FEATURES.payments === "off" && (
+              <span data-testid="scheduling-test-notice">Aulas do piloto, sem cobrança.</span>
+            )}
           </>
         }
       />

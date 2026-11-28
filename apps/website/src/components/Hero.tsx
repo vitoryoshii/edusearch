@@ -18,7 +18,7 @@ export default function Hero() {
       <div className="mx-auto grid max-w-6xl items-center gap-12 px-5 pt-12 pb-20 sm:px-8 sm:pt-20 sm:pb-28 lg:grid-cols-[1.15fr_1fr] lg:gap-16">
         <div>
           <Badge tone="primary" dot className="border border-primary/15 bg-surface">
-            Em desenvolvimento · HackBrasil 2026
+            HackBrasil 2026
           </Badge>
           <h1
             id="hero-titulo"
@@ -27,8 +27,8 @@ export default function Hero() {
             Encontre o professor certo para você.
           </h1>
           <p className="mt-6 max-w-xl text-lg leading-relaxed text-pretty text-fg">
-            Uma nova forma de conectar estudantes e professores, utilizando inteligência artificial
-            para tornar o aprendizado mais acessível e personalizado.
+            Uma nova forma de conectar estudantes e professores credenciados, com recomendações
+            transparentes, pagamento protegido e acompanhamento real dos estudos.
           </p>
           <div className="mt-10 flex flex-col gap-3 sm:flex-row">
             <a href="#como-funciona" className={buttonClasses({ size: "lg" })}>
