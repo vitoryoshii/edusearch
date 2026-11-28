@@ -18,6 +18,7 @@ import {
 import { STANDARD_COMMISSION_BPS, commissionOf, formatBps, splitLessonAmount } from "../src/lib/commission.ts";
 import { addDays, addMonths, conflictReason, dateKey, monthGrid, startOfWeek, weekDays } from "../src/lib/calendar.ts";
 import { isTrustedMeetUrl, onlineLessonState } from "../src/lib/meeting.ts";
+import { DELIVERY_META, EARNING_META, disputeReasons, hoursLeft, parseTopics, protectionSteps } from "../src/lib/lessonProtection.ts";
 
 describe("comissão padrão de 15%", () => {
   test("a regra oficial é 15% (1500 basis points)", () => {
@@ -799,5 +800,40 @@ describe("credenciamento (Trust Engine)", () => {
     assert.equal(reasonText(null), "");
     assert.equal(requirementLabel("identity.verified"), "Identidade confirmada em fonte oficial");
     assert.equal(requirementLabel("desconhecido.x"), "desconhecido.x");
+  });
+});
+
+describe("Proteção de Aula (apresentação)", () => {
+  const base = { delivery_status: "scheduled", teacher_checked_in_at: null, student_checked_in_at: null, teacher_reported_at: null, completed_at: null };
+  test("etapas só aparecem concluídas quando o servidor registrou o fato", () => {
+    const steps = protectionSteps(base);
+    assert.deepEqual(steps.map((s) => s.done), [true, false, false, false, false]);
+    assert.equal(steps.find((s) => s.current)?.key, "teacher");
+    const done = protectionSteps({ ...base, delivery_status: "completed", teacher_checked_in_at: "x", student_checked_in_at: "x", teacher_reported_at: "x", completed_at: "x" });
+    assert.ok(done.every((s) => s.done));
+  });
+  test("aula não realizada ou contestada não tem etapa atual", () => {
+    assert.ok(protectionSteps({ ...base, delivery_status: "not_held" }).every((s) => !s.current));
+    assert.ok(protectionSteps({ ...base, delivery_status: "disputed" }).every((s) => !s.current));
+  });
+  test("ausência é sempre da outra parte", () => {
+    assert.deepEqual(disputeReasons("student", true), ["teacher_absent"]);
+    assert.deepEqual(disputeReasons("teacher", true), ["student_absent"]);
+    assert.ok(!disputeReasons("student", false).includes("teacher_absent"));
+  });
+  test("todos os estados têm rótulo; elegível é o único estado sacável", () => {
+    for (const k of ["scheduled", "in_progress", "awaiting_confirmation", "completed", "not_held", "disputed", "cancelled"]) assert.ok(DELIVERY_META[k].label);
+    assert.equal(EARNING_META.eligible.label, "Elegível para saque");
+    assert.ok(!/saque/i.test(EARNING_META.pending_completion.label));
+  });
+  test("prazo restante nunca é arredondado para cima nem negativo", () => {
+    const now = Date.parse("2026-11-28T12:00:00Z");
+    assert.equal(hoursLeft("2026-11-28T13:59:00Z", now), 1);
+    assert.equal(hoursLeft("2026-11-27T00:00:00Z", now), 0);
+  });
+  test("tópicos: um por linha, sem vazios, até 20 e 120 caracteres", () => {
+    assert.deepEqual(parseTopics(" Frações \n\n Equações; Gráficos "), ["Frações", "Equações", "Gráficos"]);
+    assert.equal(parseTopics(Array.from({ length: 30 }, (_, i) => `t${i}`).join("\n")).length, 20);
+    assert.equal(parseTopics("x".repeat(200))[0].length, 120);
   });
 });

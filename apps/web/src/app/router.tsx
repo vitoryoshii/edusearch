@@ -30,6 +30,7 @@ const AccountLessons = lazy(() => import("../pages/account/Lessons"));
 const AccountPayment = lazy(() => import("../pages/account/Payment"));
 const AccountPayments = lazy(() => import("../pages/account/Payments"));
 const AccountCredentialing = lazy(() => import("../pages/account/Credentialing"));
+const AccountLessonProtection = lazy(() => import("../pages/account/LessonProtection"));
 const GoogleCalendarReturn = lazy(() => import("../pages/account/GoogleCalendarReturn"));
 
 const StudentHome = lazy(() => import("../pages/student/Home"));
@@ -158,6 +159,7 @@ const routes: RouteObject[] = [
           { path: "explorar", element: <AccountExplore /> },
           { path: "professores/:id", element: <AccountTeacherDetails /> },
           { path: "aulas", element: <AccountLessons /> },
+          { path: "aulas/:id", element: <AccountLessonProtection /> },
           { path: "pagamentos", element: <AccountPayments /> },
           { path: "pagamentos/:id", element: <AccountPayment /> },
           { path: "perfil-profissional", element: <AccountProfessionalProfile /> },

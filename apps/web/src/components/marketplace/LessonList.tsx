@@ -6,6 +6,7 @@ import { describeError } from "../../lib/api/client";
 import type { Lesson } from "../../lib/api/scheduling";
 import { useCancelLessonMutation, useLessonsQuery, useResyncLessonMutation, useSubjectsQuery } from "../../lib/query/hooks";
 import { isTrustedMeetUrl } from "../../lib/meeting";
+import { DELIVERY_META } from "../../lib/lessonProtection";
 import { lessonWhen } from "../../lib/scheduling";
 import { DateBlock } from "../account/DateBlock";
 
@@ -128,10 +129,14 @@ export function LessonRow({ lesson, subjectName }: { lesson: Lesson; subjectName
             <Badge tone="warning">Aguardando Pix</Badge>
           ) : lesson.status === "expired" || lesson.status === "awaiting_payment" ? (
             <Badge tone="neutral">Pix expirado</Badge>
+          ) : lesson.protection_status ? (
+            <Badge tone={DELIVERY_META[lesson.protection_status].tone} data-testid="lesson-protection-status">
+              {DELIVERY_META[lesson.protection_status].label}
+            </Badge>
           ) : upcoming ? (
             <Badge tone={lesson.calendar_sync_status === "synced" ? "success" : "neutral"}>{SYNC_LABEL[lesson.calendar_sync_status]}</Badge>
           ) : (
-            <Badge tone="neutral">Realizada</Badge>
+            <Badge tone="neutral">Encerrada</Badge>
           )}
         </p>
         <p className="mt-1 text-sm text-fg first-letter:uppercase">{lessonWhen(lesson.starts_at, lesson.ends_at)}</p>
@@ -141,6 +146,11 @@ export function LessonRow({ lesson, subjectName }: { lesson: Lesson; subjectName
         </div>
       </div>
       <div className="flex shrink-0 flex-wrap gap-2 sm:justify-end">
+        {lesson.protection_status && (
+          <Link to={`/conta/aulas/${lesson.id}`} className={buttonClasses({ variant: "secondary", size: "sm" })} data-testid="lesson-protection-link">
+            Acompanhar aula
+          </Link>
+        )}
         {lesson.payment && (
           <Link
             to={`/conta/pagamentos/${lesson.payment.id}`}
