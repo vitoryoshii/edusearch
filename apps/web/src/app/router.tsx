@@ -31,7 +31,7 @@ const AccountPayment = lazy(() => import("../pages/account/Payment"));
 const AccountPayments = lazy(() => import("../pages/account/Payments"));
 const AccountCredentialing = lazy(() => import("../pages/account/Credentialing"));
 const AccountLessonProtection = lazy(() => import("../pages/account/LessonProtection"));
-const AccountRecommendations = lazy(() => import("../pages/account/Recommendations"));
+const AccountRecommendations = lazy(() => import("../pages/account/SmartMatch"));
 const GoogleCalendarReturn = lazy(() => import("../pages/account/GoogleCalendarReturn"));
 
 

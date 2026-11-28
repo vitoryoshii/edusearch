@@ -45,7 +45,7 @@ const when = new Intl.DateTimeFormat("pt-BR", { weekday: "short", day: "2-digit"
 type Draft = { subject: string; level: string; budget: string; modality: string; weekdays: MatchWeekday[]; periods: MatchPeriod[]; useProfile: boolean };
 
 /** Recomendação determinística (Smart Match V1): nota 0–100 explicada, só professores elegíveis. */
-export default function Recommendations() {
+export default function SmartMatch() {
   const me = useServerMe();
   const uid = useAccountUid();
   const subjects = useSubjectsQuery();
