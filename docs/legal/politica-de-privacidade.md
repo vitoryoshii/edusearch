@@ -13,7 +13,7 @@ description: Como o EduSearch trata dados pessoais de alunos, professores e visi
 
 Esta Política explica como o EduSearch trata dados pessoais no site edusearch.com.br e no aplicativo app.edusearch.com.br, em conformidade com a Lei Geral de Proteção de Dados Pessoais (LGPD — Lei nº 13.709/2018) e o Marco Civil da Internet (Lei nº 12.965/2014).
 
-Ela descreve **o que acontece hoje**, na fase de testes, e indica separadamente os **tratamentos planejados**, que só começarão depois que esta Política for atualizada.
+Ela descreve os tratamentos atuais da conta, do perfil, da busca, do credenciamento e dos recursos de agenda, quando habilitados, e distingue esses recursos da contratação comercial de aulas, que aguarda homologação.
 
 ## 2. Controlador e contatos
 
@@ -24,10 +24,12 @@ O controlador dos dados pessoais é [[REVISAR: razão social ou nome completo do
 
 ## 3. Situação atual da Plataforma
 
-- **Site institucional:** apresenta o projeto. Não exige cadastro e não usa cookies de publicidade ou de análise de audiência.
-- **Demonstração do aplicativo:** usa somente dados fictícios. O que você faz nela fica salvo apenas no seu navegador e não é enviado ao EduSearch.
-- **Conta real:** disponível somente para pessoas convidadas para os testes, por meio da conta Google e, quando liberado, por e-mail e senha.
-- **Não estão ativos:** pagamentos, repasses, verificação de documentos, integração com agenda e videoconferência, e recomendações por inteligência artificial com dados reais.
+- **Site institucional:** apresenta a plataforma e não exige cadastro. Não adicionamos cookies de publicidade ou de análise de audiência.
+- **Conta e perfil:** a aplicação oferece autenticação e cadastro reais. Os dados enviados nos formulários de perfil e onboarding são persistidos na conta quando o recurso está habilitado.
+- **Busca e credenciamento:** a busca consulta perfis elegíveis e publicados; professores podem enviar dados e documentos pelo fluxo de credenciamento e acompanhar o status da análise.
+- **Agenda:** disponibilidade, agendamentos de teste e integração com Google Calendar/Meet estão sujeitos à habilitação da conta. Os agendamentos atuais não têm cobrança e não constituem contratação comercial.
+- **Pagamentos:** a integração de produção está configurada, mas a homologação comercial está pendente. Não há contratação paga ou repasses comerciais disponíveis até a conclusão dessa etapa.
+- **Demonstração interna:** builds de desenvolvimento e CI podem conter uma demonstração isolada com dados fictícios. Não há demonstração pública na aplicação de produção.
 
 ## 4. Dados que tratamos hoje
 
@@ -38,9 +40,9 @@ O controlador dos dados pessoais é [[REVISAR: razão social ou nome completo do
 | Conta e sessão | Identificador interno da conta, e-mail, nome, endereço da foto, método de login, datas de criação e de último acesso e tokens de sessão | Gerados pelo serviço de autenticação (Supabase) |
 | Segurança da autenticação | Registros técnicos de acesso, que podem incluir endereço IP e navegador | Serviço de autenticação [[REVISAR: confirmar os registros mantidos pelo Supabase no plano e na configuração do projeto]] |
 | Login por e-mail e senha (quando liberado) | E-mail, senha protegida por hash, status de confirmação do e-mail | Informados por você |
-| Preferência de perfil (aluno ou professor) | Escolha entre "Quero aprender" e "Quero ensinar" | Informada por você e guardada **apenas no seu navegador** |
+| Preferência de perfil (aluno ou professor) | Escolha entre "Quero aprender" e "Quero ensinar" | Informada por você e associada à sua conta quando o recurso está habilitado; algumas preferências de interface ficam no navegador |
 
-**O que não coletamos hoje:** as respostas do cadastro em etapas (objetivos, disciplinas, disponibilidade, biografia, valores e formação) são uma **prévia**. Elas ficam apenas na tela enquanto você preenche, não são enviadas nem salvas e são descartadas ao sair.
+Os dados que você envia nos formulários de onboarding e perfil — como objetivos, disciplinas, disponibilidade, biografia, valores e formação — são tratados para manter seu perfil e oferecer busca e recursos da conta quando habilitados. Documentos de credenciamento são enviados para armazenamento privado e análise do processo.
 
 Não pedimos ao Google acesso à sua agenda, ao Gmail, ao Drive ou a contatos. Pedimos apenas os dados básicos de login: identificação, e-mail e perfil.
 
@@ -57,29 +59,29 @@ Não pedimos ao Google acesso à sua agenda, ao Gmail, ao Drive ou a contatos. P
 
 Entrar com o Google **não significa consentimento** para todo e qualquer uso dos seus dados. Cada tratamento tem finalidade e base legal próprias, descritas nesta Política. Quando o consentimento for a base legal, ele será pedido de forma específica e poderá ser revogado.
 
-## 6. Dados de alunos e professores (planejados)
+## 6. Dados de alunos e professores
 
-Quando o cadastro completo for liberado, poderemos tratar:
+Quando informados no cadastro e nos recursos habilitados, tratamos:
 
 - **Alunos:** objetivo de aprendizagem, disciplinas de interesse, nível, dificuldades, disponibilidade, modalidade preferida e faixa de valor por aula, para recomendar professores e organizar as aulas.
 - **Professores:** biografia, disciplinas, especialidades, formação, experiência, metodologia, valores, duração das aulas, modalidade e disponibilidade, para montar o perfil público e permitir agendamentos.
-- **Verificação de professores:** documentos de formação, com armazenamento privado, acesso restrito e análise humana.
+- **Credenciamento de professores:** dados profissionais e documentos de formação, com armazenamento privado, acesso restrito e análise do processo.
 
-Esses tratamentos só começarão após a atualização desta Política, com as finalidades, bases legais, prazos e medidas de segurança correspondentes.
+Esses dados são tratados para operar a conta, o perfil, a busca e o credenciamento. Prazos e canais de exercício de direitos dependem dos dados empresariais pendentes deste documento.
 
-## 7. Dados financeiros (planejados)
+## 7. Dados financeiros e pagamentos
 
-Os pagamentos ainda não estão ativos. Quando forem ativados, os dados de pagamento serão tratados por um processador de pagamentos, que será identificado nesta Política. O EduSearch não pretende armazenar dados completos de cartões ou contas bancárias de alunos. Para os repasses, serão tratados os dados necessários ao recebimento pelos professores e ao cumprimento de obrigações legais e fiscais.
+Embora a integração de pagamentos de produção esteja configurada, sua homologação comercial está pendente e a contratação paga não está disponível. Se os pagamentos forem abertos, serão tratados os dados necessários à transação por meio da AbacatePay e os dados necessários a eventuais repasses e obrigações fiscais, com os detalhes e bases legais revisados antes da ativação. O EduSearch não deve receber dados completos de cartão ou credenciais bancárias.
 
 [[REVISAR: processador de pagamentos, dados compartilhados, bases legais e prazos de guarda de dados fiscais]]
 
-## 8. Agenda e reuniões (planejados)
+## 8. Agenda e reuniões
 
-A integração com agenda e videoconferência (por exemplo, criação de eventos e links de aula) dependerá de uma **autorização separada e específica**, solicitada apenas quando você optar por usar esse recurso. Ela não faz parte do login com Google.
+Os recursos de disponibilidade e agendamento podem usar Google Calendar e Meet quando habilitados. Conectar a agenda depende de uma **autorização separada e específica**, solicitada apenas quando você optar por usar esse recurso. Ela não faz parte do login com Google. Os agendamentos atuais são de teste e não têm cobrança.
 
-## 9. Recomendações com inteligência artificial (planejadas)
+## 9. Recomendações
 
-A Plataforma poderá usar recursos de inteligência artificial para sugerir professores compatíveis. Antes de usar dados reais com esse fim, informaremos o fornecedor, os dados envolvidos e a forma de solicitar a revisão de decisões automatizadas, nos termos do art. 20 da LGPD.
+O catálogo permite filtrar perfis por critérios como disciplina, disponibilidade, orçamento, experiência e modalidade. A API também contém um serviço determinístico de compatibilidade, sem IA generativa; ele só processa os dados da consulta quando chamado por um fluxo habilitado.
 
 ## 10. Serviços de terceiros que usamos hoje
 
@@ -105,7 +107,6 @@ O site institucional não usa cookies próprios. O aplicativo não usa cookies p
 | `edusearch-auth` | Armazenamento local | Manter sua sessão (tokens de acesso e de renovação e dados básicos da conta) | Ao sair da conta ou limpar os dados do navegador |
 | `edusearch-account-role:<identificador>` | Armazenamento local | Lembrar se você escolheu aprender ou ensinar | Ao sair da conta |
 | `edusearch-theme` | Armazenamento local | Lembrar o tema claro ou escuro | Ao limpar os dados do navegador |
-| `edusearch-demo-session`, `edusearch-demo-data`, `edusearch-match-request` | Armazenamento da sessão da aba | Funcionamento da demonstração (dados fictícios) | Ao fechar a aba ou sair da demonstração |
 | Cache do aplicativo | Cache do navegador | Abrir o aplicativo mais rápido e sem conexão (apenas arquivos do aplicativo, sem dados pessoais) | Nas atualizações do aplicativo ou ao limpar o navegador |
 
 O botão de login do Google é carregado a partir dos servidores do Google, que podem usar cookies próprios conforme a política de privacidade do Google.
@@ -180,13 +181,13 @@ Quando o tratamento depender do seu consentimento, você poderá revogá-lo a qu
 
 O EduSearch é um produto educacional e poderá atender menores de 18 anos no futuro. Por isso:
 
-- **durante a fase de testes, não são aceitas contas reais de menores de 18 anos;**
+- **no momento, não são aceitas contas reais de menores de 18 anos;**
 - quando esse atendimento for liberado, os dados de crianças e adolescentes serão tratados no seu melhor interesse, conforme o art. 14 da LGPD, o Estatuto da Criança e do Adolescente e a Lei nº 15.211/2025 (ECA Digital) e sua regulamentação;
 - o tratamento de dados de crianças dependerá do consentimento específico de pelo menos um dos pais ou responsável legal, nos termos da lei;
 - serão adotados mecanismos confiáveis de aferição de idade (a simples autodeclaração não será considerada suficiente), ferramentas para os responsáveis, configurações de privacidade mais protetivas por padrão, coleta mínima de dados e regras de comunicação e de segurança nas aulas;
 - os dados de crianças e adolescentes não serão usados para publicidade direcionada ou para criação de perfis comerciais.
 
-Se identificarmos uma conta real de menor de 18 anos criada durante a fase de testes, ela será suspensa e os dados serão tratados conforme a lei.
+Se identificarmos uma conta real de menor de 18 anos, ela será suspensa e os dados serão tratados conforme a lei.
 
 [[REVISAR: regras definitivas para crianças e adolescentes, conforme o checklist de publicação]]
 

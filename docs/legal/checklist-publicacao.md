@@ -43,7 +43,7 @@ Não publicar condições definitivas antes da validação comercial e jurídica
 - [ ] Descontos progressivos de comissão: **sem regras definitivas** — não publicar percentuais nem metas
 - [ ] Programa de indicações qualificadas: **sem regulamento** — não publicar recompensas
 - [ ] Premiações: **sem regulamento**
-- [ ] Processador de pagamentos e funcionamento do split (**não está ativo**; não afirmar que funciona)
+- [ ] Homologação comercial da AbacatePay e funcionamento do split (integração de produção configurada, mas não oferecer cobrança antes da conclusão)
 - [ ] Quem suporta os custos de processamento
 - [ ] Política de cancelamento, remarcação, não comparecimento e reembolso (inclusive falhas em aulas online)
 - [ ] Prazo, forma e condições dos repasses; retenções; documentos fiscais
@@ -60,14 +60,22 @@ Não publicar condições definitivas antes da validação comercial e jurídica
 - [ ] Provedor de e-mail transacional (SMTP) e seus termos
 - [ ] Procedimento interno de resposta a incidentes (art. 48 LGPD)
 - [ ] Procedimento de atendimento aos direitos do titular (art. 18 e 19 LGPD)
+- [ ] Confirmar onde cada app/worker está implantado e os respectivos contratos, regiões, suboperadores e prazos de logs. O website institucional usa Cloudflare Pages; não há configuração Vercel identificada neste repositório.
+- [ ] Confirmar o serviço SMTP efetivamente configurado. Resend não está identificado como integração ativa no código revisado; se for adotado, atualizar fornecedores e contrato de operador.
+- [ ] AbacatePay existe na integração da API e a configuração de produção está preparada; homologação comercial pendente. Confirmar contrato, ambiente, dados enviados, split, atendimento a titulares e tratamento de chargebacks antes de liberar cobrança.
+- [ ] Registrar a região Supabase contratada e revisar o DPA e a lista atual de suboperadores; a região não pode ser inferida do código.
+- [ ] Separar consentimento OAuth básico do Google (openid, email, profile) da autorização Google Calendar, que solicita acesso próprio quando a função é usada. Revisar a Google API Services User Data Policy e, se aplicável, verificação do app.
+- [ ] Revisar a Lei nº 15.211/2025 (ECA Digital), em vigor desde 17/03/2026, e o Decreto nº 12.880/2026 antes de qualquer atendimento a menores.
+
+Referências legais primárias para a revisão: [LGPD](https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709compilado.htm), [CDC](https://www.planalto.gov.br/ccivil_03/leis/l8078compilado.htm), [Decreto do Comércio Eletrônico](https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2013/decreto/d7962.htm), [ECA Digital](https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2025/lei/l15211.htm) e [Decreto nº 12.880/2026](https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2026/decreto/d12880.htm).
 
 ## 4. Proteção de crianças e adolescentes — decisões necessárias
 
-Situação atual: **não há contas reais de menores de 18 anos**. A fase de testes é restrita a pessoas convidadas. Um campo de idade apenas declarado não é proteção suficiente e não deve ser criado como solução.
+Situação atual: **não há contas reais de menores de 18 anos**. Um campo de idade apenas declarado não é proteção suficiente e não deve ser criado como solução.
 
 Decidir e documentar antes de liberar qualquer atendimento a menores:
 
-- [ ] **Público elegível do piloto:** somente maiores de 18 anos? Adolescentes com responsável? Crianças?
+- [ ] **Público elegível:** manter somente maiores de 18 anos ou abrir a adolescentes com responsável/crianças?
 - [ ] **Aferição de idade:** mecanismo confiável compatível com o ECA Digital (sem autodeclaração isolada); fornecedor, custo e dados tratados
 - [ ] **Responsáveis legais:** criação da conta pelo responsável, vínculo verificável, consentimento específico (art. 14 LGPD) e painel de supervisão
 - [ ] **Proteção de dados de estudantes:** coleta mínima, privacidade máxima por padrão, sem perfilamento comercial nem publicidade direcionada
@@ -101,6 +109,8 @@ O login por e-mail (`VITE_STAGE_EMAIL_AUTH`) e o cadastro por e-mail (`VITE_STAG
 
 - [ ] Revisão jurídica concluída e registrada
 - [ ] Todos os `[[REVISAR]]` resolvidos
+- [ ] Definir uma PR independente para aceite versionado dos documentos legais e evidência de aceite na API, se a operação exigir aceite contratual. As páginas atuais são somente rascunhos; não há aceite geral registrado pelo website.
+- [ ] Definir endpoint seguro de interesse institucional com persistência, validação, rate limit, proteção contra spam, consentimento e canal de resposta antes de exibir formulário. Nenhuma solicitação é coletada no website atual.
 - [ ] `status: aprovado`, `version` e `updated` atualizados nos dois arquivos
 - [ ] Build do website sem erros (a trava de marcadores pendentes passa)
 - [ ] Páginas conferidas no preview do Cloudflare Pages

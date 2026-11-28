@@ -2,11 +2,10 @@ import { CheckIcon, GraduationIcon } from "@edusearch/ui";
 import Section from "./Section";
 
 const benefits = [
-  "Conte seu objetivo com as suas palavras: ENEM, concurso, reforço escolar ou um novo idioma.",
-  "Receba recomendações explicadas, com os motivos de cada professor combinar com você.",
-  "Compare perfis, metodologias, disponibilidade e valores antes de decidir.",
-  "Agende em poucos passos e participe da aula online, de onde estiver.",
-  "Acompanhe sua evolução ao longo das aulas.",
+  "Comece pelo seu objetivo: reforço escolar, vestibular, concurso ou um novo idioma.",
+  "Use os filtros de busca para comparar perfis por disciplina e disponibilidade.",
+  "Consulte as informações dos professores publicados na plataforma.",
+  "Acompanhe o cadastro e as etapas disponíveis para sua conta.",
 ];
 
 const audiences = [
@@ -24,11 +23,11 @@ export default function ForStudents() {
       id="estudantes"
       eyebrow="Para estudantes"
       title="Aprenda com quem entende o seu objetivo"
-      description="Em vez de escolher só pela disciplina ou pelo preço, você encontra quem ensina do jeito que você aprende."
+      description="Comece pelo que você deseja aprender e explore os perfis e recursos disponíveis na plataforma."
       className="bg-surface"
     >
-      <div className="grid gap-10 lg:grid-cols-[1.4fr_1fr] lg:items-start">
-        <ul className="grid gap-3">
+      <div className="grid grid-cols-1 gap-10 lg:grid-cols-[1.4fr_1fr] lg:items-start">
+        <ul className="grid grid-cols-1 gap-3">
           {benefits.map((b) => (
             <li key={b} className="flex items-start gap-3 rounded-card border border-line bg-bg p-5 text-fg-strong">
               <CheckIcon className="mt-0.5 h-5 w-5 shrink-0 text-success-text" />
@@ -48,9 +47,7 @@ export default function ForStudents() {
               </li>
             ))}
           </ul>
-          <p className="mt-5 text-sm leading-relaxed text-fg">
-            Os recursos descritos fazem parte do escopo planejado e ainda estão em desenvolvimento.
-          </p>
+          <p className="mt-5 text-sm leading-relaxed text-fg">A quantidade de perfis publicados pode variar. A contratação paga ainda não está aberta: a integração de pagamentos de produção está configurada, mas aguarda homologação comercial.</p>
         </div>
       </div>
     </Section>

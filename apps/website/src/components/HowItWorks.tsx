@@ -9,18 +9,18 @@ const steps = [
   },
   {
     icon: SearchIcon,
-    title: "Descubra professores compatíveis.",
-    text: "Receba recomendações de professores alinhados às suas necessidades e ao seu jeito de aprender.",
+    title: "Conheça os perfis disponíveis.",
+    text: "Consulte os perfis publicados e compare as informações disponíveis.",
   },
   {
     icon: CalendarIcon,
-    title: "Agende sua aula.",
-    text: "Escolha o melhor horário e participe da aula online, sem complicação.",
+    title: "Consulte a disponibilidade.",
+    text: "Consulte a disponibilidade e use os recursos de agenda liberados para sua conta. Os agendamentos atuais são de teste, sem cobrança.",
   },
   {
     icon: TrendIcon,
-    title: "Evolua no seu ritmo.",
-    text: "Acompanhe seu progresso e ajuste a jornada conforme você avança.",
+    title: "Acompanhe sua jornada.",
+    text: "Conheça as próximas etapas disponíveis para o seu perfil.",
   },
 ];
 
@@ -29,11 +29,11 @@ export default function HowItWorks() {
     <Section
       id="como-funciona"
       eyebrow="Como funciona"
-      title="Do objetivo à aula em quatro passos"
-      description="Uma jornada simples, pensada para quem quer aprender com o professor certo."
+      title="Uma jornada que começa pelo seu objetivo"
+      description="Uma jornada direta para encontrar perfis, consultar disponibilidade e acompanhar as etapas liberadas na sua conta."
       className="bg-surface"
     >
-      <ol className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+      <ol className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
         {steps.map((s, i) => (
           <li key={s.title} className="rounded-card border border-line bg-bg p-6">
             <div className="flex items-center justify-between">

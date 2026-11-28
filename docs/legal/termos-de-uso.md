@@ -30,15 +30,13 @@ A finalidade do EduSearch é facilitar o encontro entre quem quer aprender e que
 
 O EduSearch não é escola, curso livre nem instituição de ensino, e não emite certificados. As aulas são prestadas pelos professores.
 
-### 2.1 Fase atual da Plataforma
+### 2.1 Disponibilidade atual
 
-A Plataforma está em fase de testes. Neste momento:
+O site público não oferece uma demonstração com dados fictícios. A aplicação possui fluxos reais de conta, cadastro, perfil, busca, credenciamento, agenda e acompanhamento de aulas; cada recurso depende das etapas de liberação, elegibilidade da conta e disponibilidade de perfis.
 
-- a **demonstração** usa somente dados fictícios, não exige login e não cria contas, aulas ou pagamentos reais;
-- o **acesso com conta real** está restrito a pessoas convidadas para os testes;
-- **pagamentos reais, repasses e contratação de aulas reais não estão ativos**.
+Os agendamentos atualmente habilitados são de teste e não constituem contratação comercial nem geram cobrança. A integração de pagamentos de produção está configurada, mas a homologação comercial ainda está pendente. Portanto, pagamentos e repasses comerciais ainda não estão disponíveis. Nenhuma condição de pagamento, comissão ou reembolso se aplica até que o fluxo comercial e as regras correspondentes sejam apresentados antes da contratação.
 
-Funcionalidades futuras só passarão a valer quando forem efetivamente disponibilizadas e comunicadas, com a atualização destes Termos quando necessário.
+Ambientes internos de desenvolvimento e CI podem conter demonstrações isoladas com dados fictícios. Eles não fazem parte da aplicação pública nem criam contas, aulas ou pagamentos reais.
 
 ## 3. Definições
 
@@ -53,18 +51,16 @@ Funcionalidades futuras só passarão a valer quando forem efetivamente disponib
 - **Comissão:** remuneração do EduSearch pela intermediação, descontada do valor da aula.
 - **Repasse:** valor transferido ao professor após a dedução da comissão e de eventuais custos informados.
 - **Processador de pagamentos:** empresa terceirizada responsável por receber e transferir valores, quando os pagamentos forem ativados.
-- **Demonstração:** ambiente com dados fictícios, disponível sem login, para conhecer a Plataforma.
 
 ## 4. Aceitação, elegibilidade e cadastro
 
-Ao criar uma conta ou usar as áreas reservadas, você declara que leu e concorda com estes Termos e com a Política de Privacidade. A navegação no site institucional e na demonstração não exige cadastro.
+Ao criar uma conta ou usar as áreas reservadas, você declara que leu e concorda com estes Termos e com a Política de Privacidade. A navegação no site institucional não exige cadastro.
 
 Para criar conta própria, é necessário:
 
 - ter capacidade civil para contratar, nos termos da lei;
 - fornecer informações verdadeiras, completas e atualizadas;
-- utilizar um método de acesso disponível (conta Google ou e-mail e senha, quando liberado);
-- durante a fase de testes, ter sido convidado pela equipe do EduSearch.
+- utilizar um método de acesso disponível na tela de entrada (por exemplo, conta Google ou e-mail, quando habilitado).
 
 O EduSearch pode recusar ou cancelar cadastros que violem estes Termos ou a legislação, mediante justificativa.
 
@@ -72,11 +68,11 @@ O EduSearch pode recusar ou cancelar cadastros que violem estes Termos ou a legi
 
 O EduSearch é um produto educacional e poderá atender alunos menores de 18 anos no futuro. Por isso:
 
-- **durante a fase de testes, não são aceitas contas reais de menores de 18 anos;**
+- **no momento, não são aceitas contas reais de menores de 18 anos;**
 - o atendimento a crianças e adolescentes só será liberado depois da implementação e aprovação de medidas de proteção adequadas, incluindo mecanismos confiáveis de aferição de idade, participação dos responsáveis legais e configurações de privacidade reforçadas, conforme o Estatuto da Criança e do Adolescente, a LGPD e a Lei nº 15.211/2025 (ECA Digital) e sua regulamentação;
 - quando liberado, o uso por menores dependerá da participação e da autorização do responsável legal, nos termos que forem publicados.
 
-[[REVISAR: público elegível do piloto, regras para adolescentes e crianças e forma de participação dos responsáveis — ver checklist de publicação]]
+[[REVISAR: regras para adolescentes e crianças e forma de participação dos responsáveis — ver checklist de publicação]]
 
 ## 6. Segurança da conta
 
@@ -121,21 +117,15 @@ As informações do perfil do professor (formação, experiência, especialidade
 
 A foto de perfil serve apenas para identificação visual e não comprova formação ou credenciais.
 
-## 10. Verificação de credenciais
+## 10. Credenciamento de professores
 
-O EduSearch poderá oferecer um processo de verificação de formação e documentos profissionais. Até que esse processo exista:
-
-- nenhum perfil exibirá selo de "professor verificado";
-- o envio de documentos não será solicitado pela Plataforma;
-- não há aprovação automática de diplomas ou certificados.
-
-Quando implementada, a verificação seguirá regras próprias, com análise humana, armazenamento privado e tratamento de dados informado na Política de Privacidade. A verificação, quando existir, indicará apenas a conferência dos documentos apresentados e não garante a qualidade das aulas ou resultados de aprendizagem.
+A Plataforma oferece um fluxo de credenciamento no qual o professor pode informar dados profissionais e enviar documentos para análise. O status do processo é exibido na conta. A busca pública inclui somente perfis elegíveis e publicados. Enviar documentos não garante aprovação, publicação, qualidade das aulas nem resultados de aprendizagem. A análise não equivale a certificação por órgão público ou instituição de ensino.
 
 ## 11. Intermediação e agendamento
 
 O EduSearch aproxima alunos e professores e oferece ferramentas de busca, recomendação, agendamento e comunicação. A aula é um serviço prestado pelo professor ao aluno.
 
-Ao agendar uma aula, o aluno escolhe o professor, a data, o horário e a modalidade disponíveis. O agendamento será confirmado conforme as regras exibidas na Plataforma no momento da contratação, incluindo a confirmação do pagamento quando os pagamentos estiverem ativos.
+Os recursos de disponibilidade, agenda e integração com Google Calendar/Meet podem ser liberados por conta. Os agendamentos atualmente habilitados são de teste e não constituem contratação comercial nem geram cobrança. A integração de pagamentos de produção está configurada, mas depende de homologação comercial antes de qualquer contratação paga.
 
 As recomendações de professores são sugestões baseadas nas informações fornecidas e não substituem a escolha do aluno.
 
@@ -149,17 +139,17 @@ As recomendações de professores são sugestões baseadas nas informações for
 
 ## 13. Comissão do EduSearch
 
-Pela intermediação, o EduSearch cobra do professor uma **comissão padrão de 15% (quinze por cento) sobre o valor de cada aula**, descontada do valor a ser repassado.
+Quando a contratação comercial for aberta, a comissão padrão prevista é de **15% (quinze por cento) sobre o valor de cada aula**, descontada do valor a ser repassado. Ela não é cobrada enquanto os pagamentos aguardam homologação comercial.
 
 Exemplo: em uma aula de R$ 80,00, a comissão é de R$ 12,00 e o valor bruto do professor é de R$ 68,00, antes de eventuais custos de processamento informados.
 
-O EduSearch poderá oferecer, no futuro, descontos progressivos na comissão, benefícios ou premiações, que **só valerão quando forem publicados em regulamento próprio**. Até lá, aplica-se a comissão padrão de 15%.
+O EduSearch poderá oferecer, no futuro, descontos progressivos na comissão, benefícios ou premiações, que **só valerão quando forem publicados em regulamento próprio**. Nenhuma comissão é cobrada enquanto a contratação comercial aguarda homologação.
 
 Alterações na comissão serão comunicadas aos professores com antecedência, sem efeito sobre aulas já contratadas. [[REVISAR: prazo mínimo de aviso prévio]]
 
 ## 14. Processamento de pagamentos e custos operacionais
 
-**Os pagamentos ainda não estão ativos.** Na demonstração, a cobrança via Pix é apenas simulada e nenhum valor é cobrado.
+**A homologação comercial dos pagamentos está pendente e não há cobrança comercial habilitada.** A configuração técnica de produção não significa que seja possível contratar ou pagar uma aula pela Plataforma.
 
 Quando forem ativados, os pagamentos serão processados por um processador de pagamentos terceirizado, sujeito aos seus próprios termos. O EduSearch não armazena dados completos de meios de pagamento.
 
@@ -225,7 +215,7 @@ Os materiais de aula continuam pertencendo aos professores ou a seus autores. Ao
 
 ## 21. Limitações de responsabilidade
 
-O EduSearch se empenha para manter a Plataforma disponível, segura e correta, mas não garante funcionamento ininterrupto, especialmente durante a fase de testes. O EduSearch não garante resultados de aprendizagem, aprovação em exames ou avaliações.
+O EduSearch se empenha para manter a Plataforma disponível, segura e correta, mas não garante funcionamento ininterrupto. O EduSearch não garante resultados de aprendizagem, aprovação em exames ou avaliações.
 
 O EduSearch não responde por serviços de terceiros acessados por meio da Plataforma, nos termos da lei.
 

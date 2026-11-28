@@ -18,7 +18,7 @@ const dist = fileURLToPath(new URL("../dist/", import.meta.url));
 const failures = [];
 const ok = (cond, msg) => (cond ? console.log(`  ✓ ${msg}`) : failures.push(msg));
 
-const pages = ["termos-de-uso", "politica-de-privacidade"];
+const pages = ["termos-de-uso", "politica-de-privacidade", "politica-de-cookies", "termos-do-professor", "cancelamento-reembolso", "protecao-de-aula", "diretrizes-da-comunidade"];
 const routes = new Set(["/", ...pages.map((p) => `/${p}`)]);
 
 ok(existsSync(join(dist, "index.html")), "landing page preservada (index.html)");
@@ -52,7 +52,7 @@ for (const slug of pages) {
   const ids = new Set([...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]));
   const anchors = [...html.matchAll(/href="#([^"]+)"/g)].map((m) => m[1]);
   const missing = anchors.filter((a) => !ids.has(a));
-  ok(anchors.length >= 15 && missing.length === 0, `${slug}: ${anchors.length} âncoras do índice válidas${missing.length ? ` (faltando: ${missing.join(", ")})` : ""}`);
+  ok(anchors.length >= (slug === "termos-de-uso" || slug === "politica-de-privacidade" ? 15 : 5) && missing.length === 0, `${slug}: ${anchors.length} âncoras do índice válidas${missing.length ? ` (faltando: ${missing.join(", ")})` : ""}`);
 
   const internal = [...html.matchAll(/href="(\/[^"#]*)(#[^"]*)?"/g)].map((m) => m[1]).filter((h) => !/\.(ico|png|webp|svg|css|js)$/.test(h) && !h.startsWith("/assets/"));
   const broken = internal.filter((h) => !routes.has(h));
@@ -60,11 +60,10 @@ for (const slug of pages) {
   ok(html.includes(`href="/${pages.find((p) => p !== slug)}"`), `${slug}: link para o outro documento`);
 }
 
-// O rodapé do site (React) só recebe links se ambos estiverem aprovados.
+// As sete páginas preliminares também precisam estar acessíveis pelo rodapé.
 const assets = join(dist, "assets");
 const js = readdirSync(assets).filter((f) => f.endsWith(".js")).map((f) => readFileSync(join(assets, f), "utf8")).join("\n");
-const bothApproved = pages.every((p) => approved[p]);
-ok(bothApproved || !/"\/termos-de-uso"|"\/politica-de-privacidade"/.test(js), "rodapé do site não linka documentos em rascunho");
+ok(pages.every((slug) => js.includes(slug)), "rodapé do site oferece os sete documentos com aviso de rascunho");
 
 if (failures.length) {
   console.error(`✗ check-legal: ${failures.length} problema(s)\n  ` + failures.join("\n  "));

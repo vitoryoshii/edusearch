@@ -92,11 +92,25 @@ describe("documentos-fonte (docs/legal)", () => {
   const read = (slug) => renderMarkdown(readFileSync(new URL(`../../../docs/legal/${slug}.md`, import.meta.url), "utf8"));
   const terms = read("termos-de-uso");
   const privacy = read("politica-de-privacidade");
+  const supplemental = [
+    ["politica-de-cookies", "Cookies no site institucional"],
+    ["termos-do-professor", "Perfil e informações profissionais"],
+    ["cancelamento-reembolso", "Direito de arrependimento"],
+    ["protecao-de-aula", "Conclusão e consentimento"],
+    ["diretrizes-da-comunidade", "Respeito e segurança"],
+  ].map(([slug, heading]) => ({ doc: read(slug), heading }));
 
   test("continuam como rascunho enquanto houver pendências", () => {
-    for (const d of [terms, privacy]) {
+    for (const d of [terms, privacy, ...supplemental.map((x) => x.doc)]) {
       assert.ok(d.pending > 0);
       assert.notEqual(d.meta.status, "aprovado");
+    }
+  });
+  test("documentos adicionais são específicos e permanecem preliminares", () => {
+    for (const { doc: d, heading } of supplemental) {
+      assert.ok(d.toc.length >= 5);
+      assert.ok(d.pending > 0);
+      assert.ok(d.toc.some((item) => item.text.includes(heading)), `faltou a seção específica: ${heading}`);
     }
   });
   test("Termos cobrem os 25 temas exigidos (seções numeradas)", () => {
@@ -108,15 +122,19 @@ describe("documentos-fonte (docs/legal)", () => {
   });
   test("comissão padrão de 15% e nenhuma regra de benefício inventada", () => {
     const html = terms.html;
-    assert.match(html, /comissão padrão de 15% \(quinze por cento\)/);
+    assert.match(html, /comissão padrão prevista é de <strong[^>]*>15% \(quinze por cento\) sobre o valor de cada aula<\/strong>/);
     assert.ok(!/\b(10|12|12,5|13|14)%/.test(html), "percentuais de desconto não aprovados");
     assert.match(html, /ainda não têm regras definitivas/);
-    assert.match(html, /Os pagamentos ainda não estão ativos/);
+    assert.match(html, /A homologação comercial dos pagamentos está pendente/);
+    assert.match(html, /pagamentos de produção/);
   });
-  test("Política distingue tratamentos atuais e planejados e não inventa prazos", () => {
+  test("Política descreve os tratamentos implementados e não inventa prazos", () => {
     const all = privacy.toc.map((t) => t.text).join(" | ");
     assert.match(all, /Dados que tratamos hoje/);
-    assert.match(all, /\(planejad[oa]s\)/);
+    assert.match(all, /Dados de alunos e professores/);
+    assert.doesNotMatch(all, /planejad[oa]s/);
+    assert.match(privacy.html, /homologação comercial está pendente/);
+    assert.match(privacy.html, /sem IA generativa/);
     assert.match(privacy.html, /não são aceitas contas reais de menores de 18 anos/);
     assert.ok(!/\b\d+\s*(dias|meses|anos)\b/.test(privacy.html.replace(/até 15 dias|(?:menor|menores|maior|maiores) de 18 anos/g, "")), "prazo de retenção não aprovado (só são aceitos idade e o prazo legal do art. 19 da LGPD)");
   });

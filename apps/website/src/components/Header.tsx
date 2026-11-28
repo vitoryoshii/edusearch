@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { CloseIcon, GithubIcon, Logo, MenuIcon, buttonClasses, cn } from "@edusearch/ui";
-import { APP_URL, GITHUB_URL, NAV_LINKS } from "../constants";
+import { CloseIcon, Logo, MenuIcon, buttonClasses, cn } from "@edusearch/ui";
+import { NAV_LINKS, STUDENT_SIGNUP_URL, TEACHER_SIGNUP_URL, trackConversion } from "../constants";
 
 export default function Header() {
   const [open, setOpen] = useState(false);
@@ -45,8 +45,8 @@ export default function Header() {
           <Logo className="h-8 sm:h-9" />
         </a>
 
-        <nav aria-label="Navegação principal" className="hidden items-center gap-7 lg:flex">
-          {NAV_LINKS.map((l) => (
+        <nav aria-label="Navegação principal" className="hidden items-center gap-3 xl:gap-4 lg:flex">
+          {NAV_LINKS.filter((l) => ["#como-funciona", "#estudantes", "#professores", "#protecao", "#parcerias", "#duvidas"].includes(l.href)).map((l) => (
             <a
               key={l.href}
               href={l.href}
@@ -55,27 +55,14 @@ export default function Header() {
               {l.label}
             </a>
           ))}
-          <a
-            href={GITHUB_URL}
-            target="_blank"
-            rel="noreferrer"
-            className={buttonClasses({ variant: "secondary", size: "sm" })}
-          >
-            <GithubIcon className="h-4 w-4" />
-            GitHub
-            <span className="sr-only"> (abre em nova aba)</span>
-          </a>
-          {APP_URL && (
-            <a href={APP_URL} className={buttonClasses({ size: "sm" })}>
-              Acessar o EduSearch
-            </a>
-          )}
+          <a href={STUDENT_SIGNUP_URL} onClick={() => trackConversion("commercial_journey")} className={buttonClasses({ size: "sm" })}>Quero aprender</a>
+          <a href={TEACHER_SIGNUP_URL} onClick={() => trackConversion("commercial_journey")} className={buttonClasses({ variant: "secondary", size: "sm" })}>Quero ensinar</a>
         </nav>
 
         <button
           ref={toggleRef}
           type="button"
-          className="-mr-2 inline-flex h-11 w-11 items-center justify-center rounded-control text-fg-strong hover:bg-surface-muted lg:hidden"
+          className="-mr-2 ml-auto inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-control text-fg-strong hover:bg-surface-muted lg:hidden"
           aria-expanded={open}
           aria-controls="menu-mobile"
           aria-label={open ? "Fechar menu" : "Abrir menu"}
@@ -106,21 +93,8 @@ export default function Header() {
             ))}
           </ul>
           <div className="mt-5 flex flex-col gap-3 sm:flex-row">
-            <a
-              href={GITHUB_URL}
-              target="_blank"
-              rel="noreferrer"
-              className={buttonClasses({ variant: "secondary", fullWidth: true })}
-            >
-              <GithubIcon className="h-5 w-5" />
-              GitHub
-              <span className="sr-only"> (abre em nova aba)</span>
-            </a>
-            {APP_URL && (
-              <a href={APP_URL} className={buttonClasses({ fullWidth: true })}>
-                Acessar o EduSearch
-              </a>
-            )}
+            <a href={STUDENT_SIGNUP_URL} onClick={() => { setOpen(false); trackConversion("commercial_journey"); }} className={buttonClasses({ fullWidth: true })}>Quero aprender</a>
+            <a href={TEACHER_SIGNUP_URL} onClick={() => { setOpen(false); trackConversion("commercial_journey"); }} className={buttonClasses({ variant: "secondary", fullWidth: true })}>Quero ensinar</a>
           </div>
         </nav>
       )}
