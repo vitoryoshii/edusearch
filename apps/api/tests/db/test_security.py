@@ -29,6 +29,7 @@ APP_TABLES = [
     "lesson_reschedule_requests",
     "lesson_learning_notes",
     "lesson_earnings",
+    "student_study_items",
 ]
 
 
@@ -293,6 +294,9 @@ EXPECTED_TABLE_GRANTS = {
     ("authenticated", "lesson_reschedule_requests", "SELECT"),
     ("authenticated", "lesson_learning_notes", "SELECT"),
     ("authenticated", "lesson_earnings", "SELECT"),
+    ("authenticated", "student_study_items", "SELECT"),
+    ("authenticated", "student_study_items", "INSERT"),
+    ("authenticated", "student_study_items", "DELETE"),
 }
 
 EXPECTED_POLICIES = {
@@ -333,6 +337,10 @@ EXPECTED_POLICIES = {
     ("lesson_reschedule_requests", "lesson_reschedule_select_participant", "SELECT"),
     ("lesson_learning_notes", "lesson_learning_notes_select_participant", "SELECT"),
     ("lesson_earnings", "lesson_earnings_select_teacher", "SELECT"),
+    ("student_study_items", "student_study_items_select_own", "SELECT"),
+    ("student_study_items", "student_study_items_insert_own", "INSERT"),
+    ("student_study_items", "student_study_items_update_own", "UPDATE"),
+    ("student_study_items", "student_study_items_delete_own", "DELETE"),
 }
 
 
