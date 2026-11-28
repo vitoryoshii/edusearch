@@ -6,6 +6,8 @@ interface ImportMetaEnv {
   /** "mock" (padrão, dados de demonstração) ou "api". */
   /** Sem efeito desde a Fase 4B: a demonstração usa sempre dados fictícios. */
   readonly VITE_DATA_SOURCE?: "mock" | "api";
+  /** "on" só em desenvolvimento/CI: habilita a demonstração com dados fictícios. */
+  readonly VITE_DEMO_MODE?: string;
   /** URL do projeto Supabase (ex.: https://<ref>.supabase.co). Pública. */
   readonly VITE_SUPABASE_URL?: string;
   /** Chave PUBLICÁVEL do Supabase (sb_publishable_… ou anon). Nunca a service_role. */

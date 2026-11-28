@@ -12,7 +12,7 @@ import { FEATURES } from "../../lib/features";
 const LESSONS_NOTICE: Record<typeof FEATURES.payments, string> = {
   off: "Aulas do piloto, sem cobrança.",
   sandbox: "Aulas do piloto são gratuitas; aulas reservadas com Pix usam o ambiente de testes, sem dinheiro real.",
-  production: "Aulas do piloto são gratuitas; aulas reservadas com Pix mostram o pagamento em cada aula.",
+  production: "O pagamento e a Proteção de Aula aparecem em cada aula.",
 };
 
 /** Minhas aulas (aluno e/ou professor): próximas com link do Meet, anteriores e canceladas. */

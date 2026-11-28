@@ -5,7 +5,7 @@ const items = [
   {
     icon: SparkleIcon,
     title: "Matching pedagógico inteligente",
-    text: "Inteligência artificial para recomendar professores considerando objetivo, disponibilidade, orçamento e metodologia de ensino.",
+    text: "Recomendação de professores por compatibilidade explicada: disciplina, disponibilidade, orçamento, experiência e modalidade.",
   },
   {
     icon: ShieldIcon,

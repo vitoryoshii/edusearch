@@ -104,10 +104,25 @@ jobs:
             echo "Segredo encontrado no bundle"; exit 1
           fi
 
+      - name: Produção sem demonstração (build sem VITE_DEMO_MODE não contém dados fictícios)
+        run: |
+          if grep -rElq "Explorar demonstração|Continuar demonstração" apps/web/dist; then
+            echo "Entrada da demonstração no build de produção"; exit 1
+          fi
+          if ls apps/web/dist/assets | grep -Eq "^(Matching|Recommendations|ChooseRole|BookingSummary|Benefits|Specialties)-"; then
+            echo "Páginas da demonstração no build de produção"; exit 1
+          fi
+          if grep -Eq "inteligência artificial" apps/website/dist/index.html; then
+            echo "Website promete IA que não está implementada"; exit 1
+          fi
+
       - name: Páginas jurídicas no build do website (Cloudflare Pages, 404, SEO, âncoras, links)
         run: pnpm --filter @edusearch/website check:legal
 
       - name: Servidor de desenvolvimento (StrictMode) na porta 5190
+        # Demonstração com dados fictícios SÓ neste servidor de testes (produção não a contém).
+        env:
+          VITE_DEMO_MODE: "on"
         run: |
           pnpm --filter @edusearch/web exec vite --port 5190 --strictPort > "$RUNNER_TEMP/logs/vite.log" 2>&1 &
           for i in $(seq 1 60); do curl -sf http://localhost:5190 > /dev/null && break; sleep 1; done
@@ -135,6 +150,7 @@ jobs:
           VITE_GOOGLE_CLIENT_ID: 1234567890-edusearchci.apps.googleusercontent.com
           VITE_STAGE_EMAIL_AUTH: testing
           VITE_STAGE_EMAIL_SIGNUP: testing
+          VITE_DEMO_MODE: "on"
         run: |
           pnpm --filter @edusearch/web exec vite --port 5191 --strictPort > "$RUNNER_TEMP/logs/vite-auth.log" 2>&1 &
           for i in $(seq 1 60); do curl -sf http://localhost:5191 > /dev/null && break; sleep 1; done
@@ -228,6 +244,11 @@ jobs:
         if: success() || failure()
         timeout-minutes: 5
         run: node apps/web/scripts/lessonProtection.mjs http://localhost:5194 "$RUNNER_TEMP/auth-screens/protecao-aula" 2>&1 | tee "$RUNNER_TEMP/logs/lesson-protection.log"
+
+      - name: Produção sem demonstração no navegador (rotas antigas → fluxos reais, sem dados fictícios)
+        if: success() || failure()
+        timeout-minutes: 4
+        run: node apps/web/scripts/no-demo.mjs http://localhost:5194 2>&1 | tee "$RUNNER_TEMP/logs/no-demo.log"
 
       - name: Servidor do Admin com autenticação simulada na porta 5195
         if: success() || failure()
@@ -328,6 +349,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
 
       - name: Servidor de desenvolvimento na porta 5190
+        env:
+          VITE_DEMO_MODE: "on"
         run: |
           mkdir -p "$RUNNER_TEMP/logs"
           pnpm --filter @edusearch/web exec vite --port 5190 --strictPort > "$RUNNER_TEMP/logs/vite.log" 2>&1 &

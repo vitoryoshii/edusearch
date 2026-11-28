@@ -67,7 +67,7 @@ export default function Header() {
           </a>
           {APP_URL && (
             <a href={APP_URL} className={buttonClasses({ size: "sm" })}>
-              Ver demonstração
+              Acessar o EduSearch
             </a>
           )}
         </nav>
@@ -118,7 +118,7 @@ export default function Header() {
             </a>
             {APP_URL && (
               <a href={APP_URL} className={buttonClasses({ fullWidth: true })}>
-                Ver demonstração
+                Acessar o EduSearch
               </a>
             )}
           </div>

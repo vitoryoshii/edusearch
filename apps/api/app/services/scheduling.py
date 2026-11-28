@@ -604,12 +604,15 @@ class DbSchedulingService:
         parts = urlsplit(redirect)
         app_url = f"{parts.scheme}://{parts.netloc}/conta/agenda" if parts.netloc else ""
         tz = "America/Sao_Paulo"
+        # Aula paga ≠ aula do piloto: o evento nunca chama de "teste" uma aula cobrada.
+        kind = (
+            "Aula do piloto EduSearch (sem cobrança)."
+            if row.get("is_test", True)
+            else "Aula EduSearch. Faça o check-in no app para registrar sua presença."
+        )
         return {
-            "summary": f"Aula de teste EduSearch — {row['subject_name']}",
-            "description": (
-                "Aula de TESTE agendada pelo EduSearch (sem cobrança)."
-                + (f"\nDetalhes no app: {app_url}" if app_url else "")
-            ),
+            "summary": f"Aula EduSearch — {row['subject_name']}",
+            "description": kind + (f"\nDetalhes no app: {app_url}" if app_url else ""),
             "start": {"dateTime": row["starts_at"].isoformat(), "timeZone": tz},
             "end": {"dateTime": row["ends_at"].isoformat(), "timeZone": tz},
             "visibility": "private",

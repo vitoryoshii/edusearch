@@ -44,7 +44,7 @@ export default function Entry() {
         )}
       </div>
 
-      {!emailOpen && (
+      {import.meta.env.VITE_DEMO_MODE === "on" && !emailOpen && (
         <p className="mt-8 text-center">
           <Link
             to={session ? homeFor(session.role) : "/perfil-de-acesso"}
