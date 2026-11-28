@@ -2,7 +2,12 @@
 
 O motor protege o aluno que pagou e impede que a parcela do professor fique disponível para saque antes de a aula ser comprovadamente realizada. Todas as regras ficam no banco, em funções `private.lesson_*` com `SECURITY DEFINER`, bloqueio de linha e claims verificadas do JWT. A API só autentica, valida o formato e traduz os erros.
 
-Migration: `supabase/migrations/20261128120000_lesson_protection_engine.sql`. Ainda não foi aplicada em nenhum ambiente hospedado.
+Migrations (nenhuma aplicada em ambiente hospedado):
+
+- `20261128120000_lesson_protection_engine.sql`: motor, estados, ledger, Admin e backfill (PR #38).
+- `20261128130000_lesson_protection_sweep_and_results.sql`: varredura agendada e `RESULTADO` legível (incremental; a anterior não é editada).
+
+Ambas vêm **depois** da reconciliação do Trust Engine (`20261128090000` e `20261128093000`, PR #39).
 
 ## Estados separados
 
@@ -152,7 +157,7 @@ Sem o segredo da varredura, o endpoint responde 401 e a conclusão por evidênci
 
 1. A PR #37 precisa estar integrada e o **hotfix de reconciliação** aplicado (`20261128090000` e `20261128093000`, PR #39). A Proteção de Aula é aplicada depois da reconciliação.
 2. Fazer backup do banco hospedado.
-3. Aplicar `20261128120000_lesson_protection_engine.sql`. O backfill cria a proteção para as aulas pagas existentes como `pending_completion`: nenhuma aula é concluída retroativamente sem evidência.
+3. Aplicar `20261128120000_lesson_protection_engine.sql` e `20261128130000_lesson_protection_sweep_and_results.sql`, nesta ordem e depois do hotfix. O backfill cria a proteção para as aulas pagas existentes como `pending_completion`: nenhuma aula é concluída retroativamente sem evidência.
 4. Criar os três templates no Resend.
 5. Deploy da API e do web.
 6. Configurar o segredo e fazer o deploy de `edusearch-lesson-protection-cron` (`workers/lesson-protection-cron/README.md`).
