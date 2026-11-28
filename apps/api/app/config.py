@@ -91,6 +91,10 @@ class Settings(BaseSettings):
     # Trust Engine do credenciamento: sem segredo, o endpoint interno recusa toda chamada.
     trust_dispatch_secret: SecretStr | None = None
     trust_batch_size: int = Field(default=10, ge=1, le=25)
+    # Proteção de Aula: varredura agendada (Cron → API) das transições por tempo. Segredo
+    # PRÓPRIO, distinto do Trust Engine e das notificações.
+    lesson_protection_sweep_secret: SecretStr | None = None
+    lesson_protection_sweep_batch: int = Field(default=100, ge=1, le=500)
     # Orçamento por chamada do dispatcher: abaixo do maxDuration da função (Vercel Hobby = 10 s).
     trust_dispatch_budget_seconds: float = Field(default=8.0, ge=1, le=55)
     # Fontes externas de verificação. Somente "none" está implementado: sem integração homologada,
@@ -154,6 +158,19 @@ class Settings(BaseSettings):
         trust_secret = self.trust_dispatch_secret
         if trust_secret is not None and len(trust_secret.get_secret_value()) < 32:
             raise ValueError("API_TRUST_DISPATCH_SECRET precisa ter ao menos 32 caracteres")
+        sweep_secret = self.lesson_protection_sweep_secret
+        if sweep_secret is not None and len(sweep_secret.get_secret_value()) < 32:
+            raise ValueError(
+                "API_LESSON_PROTECTION_SWEEP_SECRET precisa ter ao menos 32 caracteres"
+            )
+        if (
+            sweep_secret is not None
+            and self.trust_dispatch_secret is not None
+            and sweep_secret.get_secret_value() == self.trust_dispatch_secret.get_secret_value()
+        ):
+            raise ValueError(
+                "API_LESSON_PROTECTION_SWEEP_SECRET deve ser diferente do segredo do Trust Engine"
+            )
         return self
 
     @property

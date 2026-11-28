@@ -509,6 +509,45 @@ class DbSchedulingService:
         if row["status"] == "scheduled" and row["calendar_sync_status"] != "synced":
             self._sync_create(user, row)
 
+    def reschedule_calendar(self, user: AuthenticatedUser, lesson_id: UUID) -> None:
+        """Após um reagendamento aceito: move o evento do Google (mesmo ID e Meet).
+
+        Sem evento ainda, cria. Falhas deixam a aula com sincronização ``failed`` e o professor
+        vê "Sincronizar agenda"; o reagendamento em si já foi gravado no banco.
+        """
+        row = self._load(user, lesson_id)
+        if row["status"] != "scheduled":
+            return
+        if not row["google_event_id"]:
+            self._sync_create(user, row)
+            return
+        try:
+            access = self._access_token(user, row["teacher_id"])
+            if access is None:
+                self._set_calendar(user, row["id"], status="failed", keep_event=True)
+                return
+            assert self._google is not None  # noqa: S101
+            tz = "America/Sao_Paulo"
+            event = self._google.update_event_times(
+                access,
+                event_id=row["google_event_id"],
+                start={"dateTime": row["starts_at"].isoformat(), "timeZone": tz},
+                end={"dateTime": row["ends_at"].isoformat(), "timeZone": tz},
+            )
+            self._set_calendar(
+                user,
+                row["id"],
+                status="synced",
+                event_id=event.event_id,
+                meet_url=event.meet_url or row["meet_url"],
+            )
+        except CredentialRevokedError:
+            self._mark_revoked(user, row["teacher_id"])
+            self._set_calendar(user, row["id"], status="failed", keep_event=True)
+        except (GoogleUnavailableError, GoogleRequestError) as exc:
+            logger.warning("falha ao mover evento no Google: %s", exc.__class__.__name__)
+            self._set_calendar(user, row["id"], status="failed", keep_event=True)
+
     def resync(self, user: AuthenticatedUser, lesson_id: UUID) -> LessonOut:
         self._enabled()
         row = self._load(user, lesson_id)
@@ -519,7 +558,13 @@ class DbSchedulingService:
             "failed",
             "not_connected",
         }:
-            row = self._sync_create(user, row)
+            if row["google_event_id"]:
+                # Evento já existe (ex.: reagendamento que falhou no Google): move para o horário
+                # atual em vez de reler o evento antigo.
+                self.reschedule_calendar(user, lesson_id)
+                row = self._load(user, lesson_id)
+            else:
+                row = self._sync_create(user, row)
         return self._lesson_out(row, user)
 
     # ------------------------------------------------------------------ sincronização com o Google

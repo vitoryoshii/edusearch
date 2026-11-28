@@ -5,6 +5,7 @@ parcela do professor) vive no banco, em funções ``private.lesson_*`` executada
 com as claims verificadas do JWT. A API só autentica, valida o formato e traduz os erros.
 """
 
+from collections.abc import Callable
 from typing import Annotated, Any
 from uuid import UUID, uuid4
 
@@ -61,9 +62,16 @@ def _translate(exc: psycopg.Error) -> ApiError:
 
 
 class LessonProtectionService:
-    def __init__(self, database: BaseDatabase, settings: Settings) -> None:
+    def __init__(
+        self,
+        database: BaseDatabase,
+        settings: Settings,
+        *,
+        on_rescheduled: Callable[[AuthenticatedUser, UUID], None] | None = None,
+    ) -> None:
         self._db = database
         self._settings = settings
+        self._on_rescheduled = on_rescheduled
 
     @property
     def _env(self) -> str:
@@ -134,19 +142,23 @@ class LessonProtectionService:
     def answer_reschedule(
         self, user: AuthenticatedUser, lesson_id: UUID, request_id: UUID, accept: bool
     ) -> dict[str, Any]:
-        return self._act(
+        result = self._call(
             user,
-            lesson_id,
             "select private.lesson_answer_reschedule(%s, %s, %s) as data",
-            request_id,
-            accept,
+            (lesson_id, request_id, accept),
         )
+        if result.get("accepted") and self._on_rescheduled is not None:
+            # O novo horário já está gravado; a agenda é sincronizada em seguida (sem rollback).
+            self._on_rescheduled(user, lesson_id)
+        return self.view(user, lesson_id)
 
     def earnings(self, user: AuthenticatedUser) -> dict[str, Any]:
         with self._db.user_transaction(user) as conn:
             if "teacher" not in ProfileRepository(conn).list_roles(user.id):
                 raise forbidden("role_required", "Disponível apenas para contas de professor.")
             with as_connection_role(conn):
+                # Aulas vencidas do próprio professor antes de somar (mesmas regras da varredura).
+                conn.execute("select private.lesson_protection_refresh_mine()")
                 row = conn.execute(
                     "select private.lesson_earnings_summary("
                     "%s::public.payment_environment) as data",
@@ -202,4 +214,22 @@ class AdminLessonProtection:
 def get_lesson_protection_service(
     request: Request, database: Annotated[BaseDatabase, Depends(get_database)]
 ) -> LessonProtectionService:
-    return LessonProtectionService(database, request.app.state.settings)
+    from app.services.scheduling import get_scheduling_service  # noqa: PLC0415 — evita ciclo
+
+    scheduling = get_scheduling_service(request, database)
+
+    def on_rescheduled(user: AuthenticatedUser, lesson_id: UUID) -> None:
+        scheduling.reschedule_calendar(user, lesson_id)  # type: ignore[attr-defined]
+
+    return LessonProtectionService(
+        database, request.app.state.settings, on_rescheduled=on_rescheduled
+    )
+
+
+def sweep(database: BaseDatabase, batch: int) -> dict[str, int]:
+    """Varredura agendada (sem usuário): transições por tempo e conclusão por evidência."""
+    with database.service_transaction() as conn:
+        row = conn.execute(
+            "select private.lesson_protection_sweep(%s) as data", (batch,)
+        ).fetchone()
+    return dict(row["data"])

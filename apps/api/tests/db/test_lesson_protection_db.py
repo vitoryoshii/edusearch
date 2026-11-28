@@ -502,3 +502,135 @@ def test_public_roles_cannot_execute_protection_functions(admin) -> None:
         "or has_function_privilege('anon', p.oid, 'execute'))"
     ).fetchall()
     assert rows == []
+
+
+# --------------------------------------------------------------------------- varredura agendada
+
+
+def _full_evidence(admin, lesson_id: str) -> None:
+    admin.execute(
+        "update public.lesson_protection set teacher_checked_in_at = now() - interval '2 days', "
+        "student_checked_in_at = now() - interval '2 days', teacher_reported_at = now() - interval '2 days', "
+        "delivery_status = 'awaiting_confirmation' where lesson_id = %s",
+        (lesson_id,),
+    )
+
+
+def test_scheduled_sweep_is_idempotent_and_requires_full_evidence(
+    client, people, abacate, admin
+) -> None:
+    full, full_intent = paid_lesson(client, people, abacate)
+    partial, partial_intent = paid_lesson(client, people, abacate, skip=3)
+    shift(admin, full, 4000)
+    shift(admin, partial, 3000)
+    _full_evidence(admin, full)
+    admin.execute(
+        "update public.lesson_protection set teacher_checked_in_at = now() - interval '2 days', "
+        "teacher_reported_at = now() - interval '2 days' where lesson_id = %s",
+        (partial,),
+    )
+    for lesson in (full, partial):
+        close_window(admin, lesson)
+    first = admin.execute("select private.lesson_protection_sweep(500) as data").fetchone()["data"]
+    assert first["completed"] >= 1
+    status = {
+        r["lesson_id"]: r["delivery_status"]
+        for r in admin.execute(
+            "select lesson_id::text, delivery_status::text from public.lesson_protection "
+            "where lesson_id = any(%s::uuid[])",
+            ([full, partial],),
+        )
+    }
+    assert status == {full: "completed", partial: "awaiting_confirmation"}
+    assert earning_state(admin, full_intent) == "eligible"
+    assert earning_state(admin, partial_intent) == "pending_completion"
+    admin.execute("select private.lesson_protection_sweep(500)")
+    # Reexecução não gera nova transição nem duplica o ledger.
+    assert ledger(admin, full_intent) == [
+        (None, "pending_completion"),
+        ("pending_completion", "eligible"),
+    ]
+    assert ledger(admin, partial_intent) == [(None, "pending_completion")]
+
+
+# ------------------------------------------------------------- notificações (contrato do Resend)
+
+
+def test_lesson_notifications_match_template_contracts(
+    client, people, abacate, admin, users, make_token
+) -> None:
+    from app.notifications import TEMPLATE_VARIABLES
+
+    admin.execute(
+        "update auth.users set email_confirmed_at = now() where id = any(%s)",
+        ([people["teacher"], people["s1"]],),
+    )
+    lesson, _ = paid_lesson(client, people, abacate)
+    shift(admin, lesson, 2)
+    assert post(client, people, lesson, "check-in", "teacher").status_code == 200
+    shift(admin, lesson, 61)
+    assert (
+        post(
+            client, people, lesson, "completion-report", "teacher", {"topics": ["Frações"]}
+        ).status_code
+        == 200
+    )
+    body = {"reason": "lesson_incomplete", "description": "A aula terminou antes do combinado."}
+    assert post(client, people, lesson, "disputes", "s1", body).status_code == 200
+    close_window(admin, lesson)
+    ops = users.create("Operações Notificações")
+    grant_admin(admin, ops, "operations_admin")
+    resolved = client.post(
+        f"/v1/admin/lessons/{lesson}/resolve",
+        json={"resolution": "refund_due", "justification": "Aula interrompida."},
+        headers=auth(make_token(ops)),
+    )
+    assert resolved.status_code == 200, resolved.text
+    rows = admin.execute(
+        "select event_type, template_alias, template_variables from private.notification_outbox "
+        "where source_id = %s order by created_at",
+        (lesson,),
+    ).fetchall()
+    events = {r["event_type"] for r in rows}
+    assert {"lesson.confirmation_requested", "lesson.dispute_opened", "lesson.resolved"} <= events
+    for r in rows:
+        assert set(r["template_variables"]) == TEMPLATE_VARIABLES[r["template_alias"]], r
+    results = {
+        r["template_variables"]["RESULTADO"] for r in rows if r["event_type"] == "lesson.resolved"
+    }
+    assert len(results) == 1
+    text = results.pop()
+    # Texto compreensível, nunca o código interno da resolução.
+    assert "refund_due" not in text and "reembolso" in text.lower()
+    assert sum(1 for r in rows if r["event_type"] == "lesson.resolved") == 2  # aluno e professor
+
+
+# --------------------------------------------------------------- Google Agenda no reagendamento
+
+
+def test_accepted_reschedule_moves_the_google_event(client, people, abacate, admin, google) -> None:
+    from tests.db.test_scheduling_db import connect
+
+    connect(client, google, people["tokens"][people["teacher"]])
+    lesson, _ = paid_lesson(client, people, abacate)
+    event_id = admin.execute(
+        "select google_event_id from public.lessons where id = %s", (lesson,)
+    ).fetchone()["google_event_id"]
+    assert event_id in google.events
+    new_start = slot(client, people, skip=5)
+    proposed = post(client, people, lesson, "reschedule", "s1", {"starts_at": new_start})
+    assert proposed.status_code == 200, proposed.text
+    request_id = proposed.json()["reschedule"]["id"]
+    accepted = post(client, people, lesson, f"reschedule/{request_id}", "teacher", {"accept": True})
+    assert accepted.status_code == 200, accepted.text
+    row = admin.execute(
+        "select starts_at, ends_at, calendar_sync_status::text, google_event_id, meet_url "
+        "from public.lessons where id = %s",
+        (lesson,),
+    ).fetchone()
+    assert row["calendar_sync_status"] == "synced" and row["google_event_id"] == event_id
+    assert row["meet_url"] is not None  # mesmo Meet, sem novo evento
+    event = google.events[event_id]
+    assert datetime.fromisoformat(event["start"]["dateTime"]) == row["starts_at"]
+    assert datetime.fromisoformat(event["end"]["dateTime"]) == row["ends_at"]
+    assert len(google.events) == 1
