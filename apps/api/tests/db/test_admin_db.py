@@ -31,7 +31,8 @@ def auth(token: str) -> dict[str, str]:
 
 
 def grant_admin(admin, user_id, role: str) -> None:
-    admin.execute("update public.profiles set status = 'active' where id = %s", (user_id,))
+    # Sem forçar profiles.status: o perfil fica como o cadastro deixou ('onboarding'), igual a
+    # um administrador provisionado de verdade.
     admin.execute(
         "insert into private.admin_memberships (user_id, role) values (%s, %s::private.admin_role)",
         (user_id, role),
@@ -310,3 +311,41 @@ def test_admin_private_grants_and_rls_are_closed_to_public_roles(admin) -> None:
         "notification_outbox",
     }
     assert all(row["relrowsecurity"] for row in policies)
+
+
+def test_provisioned_admin_with_onboarding_profile_can_sign_in(
+    client, users, make_token, admin
+) -> None:
+    uid = users.create("Admin Provisionado")
+    status = admin.execute(
+        "select status::text as s from public.profiles where id = %s", (uid,)
+    ).fetchone()
+    assert status is None or status["s"] != "active"  # perfil real nunca vira 'active' sozinho
+    grant_admin(admin, uid, "support_admin")
+    h = {"Authorization": f"Bearer {make_token(uid)}"}
+    me = client.get("/v1/admin/me", headers=h)
+    assert me.status_code == 200 and me.json()["role"] == "support_admin"
+    assert client.get("/v1/admin/dashboard", headers=h).status_code == 200
+    # Permissões continuam por papel: suporte não administra outros administradores.
+    assert client.get("/v1/admin/administrators", headers=h).status_code == 403
+
+
+def test_suspended_or_revoked_admin_is_denied(client, users, make_token, admin) -> None:
+    suspended, revoked = users.create("Admin Suspenso"), users.create("Admin Revogado")
+    grant_admin(admin, suspended, "super_admin")
+    grant_admin(admin, revoked, "super_admin")
+    admin.execute("update public.profiles set status = 'suspended' where id = %s", (suspended,))
+    admin.execute(
+        "update private.admin_memberships set active = false, revoked_at = now() where user_id = %s",
+        (revoked,),
+    )
+    for uid in (suspended, revoked):
+        h = {"Authorization": f"Bearer {make_token(uid)}"}
+        assert client.get("/v1/admin/me", headers=h).status_code == 403
+        assert client.get("/v1/admin/dashboard", headers=h).status_code == 403
+
+
+def test_common_users_are_never_admins(client, users, make_token) -> None:
+    uid = users.create("Usuário Comum")
+    h = {"Authorization": f"Bearer {make_token(uid)}"}
+    assert client.get("/v1/admin/me", headers=h).status_code == 403
