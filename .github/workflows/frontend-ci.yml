@@ -247,7 +247,7 @@ jobs:
         timeout-minutes: 5
         run: node apps/web/scripts/lessonProtection.mjs http://localhost:5194 "$RUNNER_TEMP/auth-screens/protecao-aula" 2>&1 | tee "$RUNNER_TEMP/logs/lesson-protection.log"
 
-      - name: Meus estudos (Learning Space: progresso real, tópicos e anotações, checklist, cronograma, axe, 320–1440 px)
+      - name: "Meus estudos (Learning Space — progresso real, tópicos e anotações, checklist, cronograma, axe, 320–1440 px)"
         if: success() || failure()
         timeout-minutes: 5
         run: node apps/web/scripts/learning.mjs http://localhost:5194 "$RUNNER_TEMP/auth-screens/estudos" 2>&1 | tee "$RUNNER_TEMP/logs/learning.log"
