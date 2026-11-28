@@ -114,6 +114,12 @@ begin
     loop
       execute format('alter sequence private.%I rename to %I', v_obj, left(v_obj, 40) || '_legacy_20261126');
     end loop;
+    -- Constraints sem índice (FK/CHECK) também: senão as finais recebem nomes como "_fkey1".
+    for v_obj in select c.conname::text from pg_constraint c
+                  where c.conrelid = to_regclass(r.table_name) and c.contype in ('f', 'c')
+    loop
+      execute format('alter table %s rename constraint %I to %I', r.table_name, v_obj, left(v_obj, 40) || '_legacy_20261126');
+    end loop;
     execute format('alter table %s rename to %I', r.table_name, v_new);
     execute format('alter table private.%I enable row level security', v_new);
     execute format('revoke all on table private.%I from public, anon, authenticated, edusearch_api', v_new);
