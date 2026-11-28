@@ -173,6 +173,7 @@ jobs:
           VITE_GOOGLE_CLIENT_ID: 1234567890-edusearchci.apps.googleusercontent.com
           VITE_STAGE_PROFILE_PERSISTENCE: testing
           VITE_API_BASE_URL: https://api.edusearch-ci.test
+          VITE_DEMO_MODE: "on"
         run: |
           pnpm --filter @edusearch/web exec vite --port 5192 --strictPort > "$RUNNER_TEMP/logs/vite-persistence.log" 2>&1 &
           for i in $(seq 1 60); do curl -sf http://localhost:5192 > /dev/null && break; sleep 1; done
@@ -198,6 +199,7 @@ jobs:
           VITE_API_BASE_URL: https://api.edusearch-ci.test
           # Igual à produção: garante que a demonstração continua isolada (dados fictícios) mesmo assim.
           VITE_DATA_SOURCE: api
+          VITE_DEMO_MODE: "on"
         run: |
           pnpm --filter @edusearch/web exec vite --port 5193 --strictPort > "$RUNNER_TEMP/logs/vite-agenda.log" 2>&1 &
           for i in $(seq 1 60); do curl -sf http://localhost:5193 > /dev/null && break; sleep 1; done
