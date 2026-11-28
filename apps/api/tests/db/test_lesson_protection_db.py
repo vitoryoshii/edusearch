@@ -496,7 +496,7 @@ def test_protection_tables_are_read_only_and_private(
 def test_public_roles_cannot_execute_protection_functions(admin) -> None:
     rows = admin.execute(
         "select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace "
-        "where n.nspname = 'private' and (p.proname like 'lesson_%%' "
+        "where n.nspname = 'private' and (p.proname like 'lesson\\_%%' "
         "or p.proname like 'admin_lesson_%%') "
         "and (has_function_privilege('authenticated', p.oid, 'execute') "
         "or has_function_privilege('anon', p.oid, 'execute'))"

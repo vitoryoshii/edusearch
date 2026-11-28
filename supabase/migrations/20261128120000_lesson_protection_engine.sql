@@ -79,6 +79,8 @@ create index lesson_protection_teacher_idx on public.lesson_protection (teacher_
 create index lesson_protection_student_idx on public.lesson_protection (student_id, delivery_status);
 create index lesson_protection_open_idx on public.lesson_protection (delivery_status)
   where delivery_status in ('scheduled', 'in_progress', 'awaiting_confirmation', 'disputed', 'not_held');
+create index lesson_protection_policy_idx on public.lesson_protection (policy_version);
+create index lesson_protection_resolved_by_idx on public.lesson_protection (resolved_by) where resolved_by is not null;
 create trigger lesson_protection_set_updated_at before update on public.lesson_protection
   for each row execute function private.set_updated_at();
 
@@ -117,6 +119,8 @@ create table public.lesson_disputes (
 );
 alter table public.lesson_disputes enable row level security;
 create unique index lesson_disputes_one_open on public.lesson_disputes (lesson_id) where status = 'open';
+create index lesson_disputes_lesson_idx on public.lesson_disputes (lesson_id, created_at);
+create index lesson_disputes_resolved_by_idx on public.lesson_disputes (resolved_by) where resolved_by is not null;
 
 create table public.lesson_reschedule_requests (
   id             uuid primary key default gen_random_uuid(),
@@ -133,6 +137,7 @@ create table public.lesson_reschedule_requests (
 );
 alter table public.lesson_reschedule_requests enable row level security;
 create unique index lesson_reschedule_one_pending on public.lesson_reschedule_requests (lesson_id) where status = 'pending';
+create index lesson_reschedule_lesson_idx on public.lesson_reschedule_requests (lesson_id);
 
 -- Tópicos abordados e anotações autorizadas (privados aos participantes). Base futura do
 -- Learning Engine: nada é gerado aqui, e sem conteúdo real nenhum resumo é produzido.
@@ -181,6 +186,7 @@ create table public.lesson_earnings (
 );
 alter table public.lesson_earnings enable row level security;
 create index lesson_earnings_teacher_idx on public.lesson_earnings (teacher_id, environment, state);
+create index lesson_earnings_lesson_idx on public.lesson_earnings (lesson_id);
 create trigger lesson_earnings_set_updated_at before update on public.lesson_earnings
   for each row execute function private.set_updated_at();
 

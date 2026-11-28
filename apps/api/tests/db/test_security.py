@@ -23,6 +23,12 @@ APP_TABLES = [
     "teacher_payout_accounts",
     "withdrawal_requests",
     "refund_requests",
+    "lesson_protection",
+    "lesson_protection_events",
+    "lesson_disputes",
+    "lesson_reschedule_requests",
+    "lesson_learning_notes",
+    "lesson_earnings",
 ]
 
 
@@ -281,6 +287,12 @@ EXPECTED_TABLE_GRANTS = {
     ("authenticated", "teacher_payout_accounts", "SELECT"),
     ("authenticated", "withdrawal_requests", "SELECT"),
     ("authenticated", "refund_requests", "SELECT"),
+    ("authenticated", "lesson_protection", "SELECT"),
+    ("authenticated", "lesson_protection_events", "SELECT"),
+    ("authenticated", "lesson_disputes", "SELECT"),
+    ("authenticated", "lesson_reschedule_requests", "SELECT"),
+    ("authenticated", "lesson_learning_notes", "SELECT"),
+    ("authenticated", "lesson_earnings", "SELECT"),
 }
 
 EXPECTED_POLICIES = {
@@ -315,6 +327,12 @@ EXPECTED_POLICIES = {
     ("teacher_payout_accounts", "teacher_payout_accounts_select_own", "SELECT"),
     ("withdrawal_requests", "withdrawal_requests_select_own", "SELECT"),
     ("refund_requests", "refund_requests_select_participant", "SELECT"),
+    ("lesson_protection", "lesson_protection_select_participant", "SELECT"),
+    ("lesson_protection_events", "lesson_protection_events_select_participant", "SELECT"),
+    ("lesson_disputes", "lesson_disputes_select_participant", "SELECT"),
+    ("lesson_reschedule_requests", "lesson_reschedule_select_participant", "SELECT"),
+    ("lesson_learning_notes", "lesson_learning_notes_select_participant", "SELECT"),
+    ("lesson_earnings", "lesson_earnings_select_teacher", "SELECT"),
 }
 
 
