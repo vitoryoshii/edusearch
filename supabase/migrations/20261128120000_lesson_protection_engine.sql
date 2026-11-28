@@ -395,7 +395,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 declare v_intent uuid;
 begin
   select p.id into v_intent from public.payment_intents as p
@@ -422,7 +422,7 @@ begin
   end if;
   return null;
 end;
-$;
+$$;
 create trigger lessons_protection_status
   after update of status on public.lessons
   for each row when (old.status is distinct from new.status and not new.is_test)
