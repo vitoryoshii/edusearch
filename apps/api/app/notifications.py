@@ -43,6 +43,10 @@ TEMPLATE_VARIABLES: dict[str, frozenset[str]] = {
     "edusearch-credenciamento-aprovado-v1": frozenset({"NOME"}),
     "edusearch-credenciamento-nao-aprovado-v1": frozenset({"NOME", "MOTIVO"}),
     "edusearch-credenciamento-contestacao-v1": frozenset({"NOME"}),
+    # Proteção de Aula. RESULTADO é um código estável (release_to_teacher | refund_due).
+    "edusearch-aula-confirmar-v1": frozenset({"NOME", "DISCIPLINA"}),
+    "edusearch-aula-contestada-v1": frozenset({"NOME", "DISCIPLINA"}),
+    "edusearch-aula-resolvida-v1": frozenset({"NOME", "DISCIPLINA", "RESULTADO"}),
 }
 
 

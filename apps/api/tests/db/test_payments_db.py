@@ -1037,7 +1037,30 @@ def transfer_webhook_body(
     ).encode()
 
 
-def configure_production_payout(client, people, abacate) -> str:
+def grant_eligible_earnings(admin, people, cents: int = 8_500) -> None:
+    """FIXTURE DE TESTE: parcela de aula já concluída, elegível para saque (banco descartável).
+
+    Em produção só o Lesson Protection Engine torna uma parcela elegível.
+    """
+    intent = admin.execute(
+        "insert into public.payment_intents (lesson_id, student_id, teacher_id, amount_cents, "
+        "commission_cents, teacher_share_cents, environment, status, idempotency_key, expires_at, "
+        "paid_at, paid_amount_cents) values (null, %s, %s, %s, %s, %s, 'production', 'paid', "
+        "gen_random_uuid(), now(), now(), %s) returning id",
+        (people["s1"], people["teacher"], cents * 2, cents, cents, cents * 2),
+    ).fetchone()["id"]
+    admin.execute(
+        "insert into public.lesson_earnings (intent_id, teacher_id, environment, amount_cents, "
+        "custody, state, eligible_at) values (%s, %s, 'production', %s, 'platform', 'eligible', "
+        "now())",
+        (intent, people["teacher"], cents),
+    )
+
+
+def configure_production_payout(client, people, abacate, admin=None) -> str:
+    """Subconta de produção validada; com ``admin``, também uma parcela elegível (fixture)."""
+    if admin is not None:
+        grant_eligible_earnings(admin, people)
     token = auth(people["tokens"][people["teacher"]])
     response = client.put(
         "/v1/me/payout-account",
@@ -1069,9 +1092,11 @@ def test_withdrawals_are_gated_by_stage_and_operational_flag(make_client, people
     assert not abacate.transfers
 
 
-def test_withdrawal_idempotency_balance_and_transfer_webhooks(make_client, people, abacate) -> None:
+def test_withdrawal_idempotency_balance_and_transfer_webhooks(
+    make_client, people, abacate, admin
+) -> None:
     client = make_client("production", split=True, withdrawals=True)
-    token = configure_production_payout(client, people, abacate)
+    token = configure_production_payout(client, people, abacate, admin)
     assert client.get("/v1/me/payout-balance", headers=token).json() == {
         "environment": "production",
         "available_cents": 5_000,
@@ -1126,7 +1151,7 @@ def test_withdrawal_timeout_and_concurrent_retries_keep_one_order(
     make_client, people, abacate, admin
 ) -> None:
     client = make_client("production", split=True, withdrawals=True)
-    token = configure_production_payout(client, people, abacate)
+    token = configure_production_payout(client, people, abacate, admin)
     key = uuid.uuid4()
     payload = {"amount_cents": 1_000, "idempotency_key": str(key)}
     abacate.withdraw_timeout = True
@@ -1153,9 +1178,11 @@ def test_withdrawal_timeout_and_concurrent_retries_keep_one_order(
     assert len(rows) == 1 and rows[0]["gateway_transfer_id"] is not None
 
 
-def test_known_withdrawal_rejection_is_final_for_the_same_key(make_client, people, abacate) -> None:
+def test_known_withdrawal_rejection_is_final_for_the_same_key(
+    make_client, people, abacate, admin
+) -> None:
     client = make_client("production", split=True, withdrawals=True)
-    token = configure_production_payout(client, people, abacate)
+    token = configure_production_payout(client, people, abacate, admin)
     abacate.withdraw_rejected = True
     payload = {"amount_cents": 1_000, "idempotency_key": str(uuid.uuid4())}
     rejected = client.post("/v1/me/withdrawals", json=payload, headers=token)

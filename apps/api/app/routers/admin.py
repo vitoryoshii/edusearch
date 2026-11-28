@@ -8,6 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.auth.dependencies import CurrentUser
 from app.schemas.common import ErrorResponse
+from app.schemas.lesson_protection import AdminLessonResolutionIn
 from app.services.admin import AdminService, get_admin_service
 
 router = APIRouter(prefix="/v1/admin", tags=["admin"])
@@ -174,3 +175,21 @@ def trust_reprocess(
     teacher_id: UUID, payload: TeacherAction, user: CurrentUser, service: Service
 ) -> dict:
     return service.trust_reprocess(user, teacher_id, payload.justification)
+
+
+@router.get("/lessons/protection", responses=_ERRORS)
+def lesson_protection_overview(user: CurrentUser, service: Service) -> dict:
+    """Aulas contestadas, não realizadas e sem evidência, com valores bloqueados e exposição."""
+    return service.lesson_protection_overview(user)
+
+
+@router.get("/lessons/{lesson_id}/case", responses=_ERRORS)
+def lesson_case(lesson_id: UUID, user: CurrentUser, service: Service) -> dict:
+    return service.lesson_case(user, lesson_id)
+
+
+@router.post("/lessons/{lesson_id}/resolve", responses={**_ERRORS, 422: {"model": ErrorResponse}})
+def lesson_resolve(
+    lesson_id: UUID, payload: AdminLessonResolutionIn, user: CurrentUser, service: Service
+) -> dict:
+    return service.lesson_resolve(user, lesson_id, payload.resolution, payload.justification)

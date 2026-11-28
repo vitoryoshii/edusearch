@@ -10,6 +10,7 @@ from app.auth.dependencies import get_database
 from app.auth.jwt import AuthenticatedUser
 from app.db import BaseDatabase, as_connection_role
 from app.errors import ApiError, forbidden, not_found
+from app.services.lesson_protection import AdminLessonProtection
 
 
 class AdminService:
@@ -156,6 +157,24 @@ class AdminService:
             "select private.admin_trust_reprocess(%s, %s, %s, %s) as data",
             (user.id, teacher_id, justification, uuid4()),
         )
+
+    # ------------------------------------------------------------ Proteção de Aula
+
+    def lesson_protection_overview(self, user: AuthenticatedUser) -> dict[str, Any]:
+        self._permission(user, "lessons.read")
+        return AdminLessonProtection(self._db).overview(user.id)
+
+    def lesson_case(self, user: AuthenticatedUser, lesson_id: UUID) -> dict[str, Any]:
+        self._permission(user, "lessons.read")
+        return AdminLessonProtection(self._db).case(user.id, lesson_id)
+
+    def lesson_resolve(
+        self, user: AuthenticatedUser, lesson_id: UUID, resolution: str, justification: str
+    ) -> dict[str, Any]:
+        # Nenhum estorno é executado: refund_due só abre a solicitação de reembolso.
+        self._permission(user, "lessons.resolve")
+        engine = AdminLessonProtection(self._db)
+        return engine.resolve(user.id, lesson_id, resolution, justification)
 
     def operational_list(
         self, user: AuthenticatedUser, kind: str, limit: int, offset: int, query: str | None
