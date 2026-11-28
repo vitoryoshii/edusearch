@@ -46,7 +46,64 @@ def _url_for(base: str, dbname: str, **extra: str) -> str:
 
 
 def _apply(conn: psycopg.Connection, path: Path) -> None:
-    conn.execute(path.read_text(encoding="utf-8"))
+    """Um arquivo = uma transação (como o Supabase CLI aplica cada migration)."""
+    try:
+        conn.execute(path.read_text(encoding="utf-8"))
+    except psycopg.Error as exc:
+        raise AssertionError(f"falha ao aplicar {path.name}: {exc}") from exc
+
+
+def _statements(sql: str) -> list[str]:
+    """Divide SQL em instruções respeitando aspas, dollar-quoting e comentários de linha."""
+    out, buf, i = [], [], 0
+    while i < len(sql):
+        c = sql[i]
+        if sql.startswith("--", i):
+            j = sql.find("\n", i)
+            i = len(sql) if j == -1 else j
+            continue
+        if c == "'":
+            j = sql.find("'", i + 1)
+            buf.append(sql[i : j + 1])
+            i = j + 1
+            continue
+        if c == "$":
+            tag_end = sql.find("$", i + 1)
+            tag = sql[i : tag_end + 1]
+            if tag_end != -1 and tag[1:-1].replace("_", "").isalnum() or tag == "$$":
+                j = sql.find(tag, tag_end + 1)
+                buf.append(sql[i : j + len(tag)])
+                i = j + len(tag)
+                continue
+        if c == ";":
+            if "".join(buf).strip():
+                out.append("".join(buf).strip())
+            buf = []
+        else:
+            buf.append(c)
+        i += 1
+    if "".join(buf).strip():
+        out.append("".join(buf).strip())
+    return out
+
+
+def _bootstrap(url: str) -> None:
+    """Auth/Storage mínimos num banco novo do MESMO servidor de testes.
+
+    Os papéis (anon, authenticated, service_role, edusearch_api...) são do cluster e já existem;
+    o trecho de papéis do shim é pulado (a imagem do Supabase intercepta comandos de papéis
+    reservados). Cada instrução roda isolada para que uma falha aponte o comando exato.
+    """
+    shim = SHIM.read_text(encoding="utf-8")
+    with psycopg.connect(url, autocommit=True) as conn:
+        for stmt in _statements(shim):
+            low = stmt.lower()
+            if "create role" in low or low.startswith("grant anon, authenticated, service_role to"):
+                continue
+            try:
+                conn.execute(stmt)
+            except psycopg.Error as exc:
+                raise AssertionError(f"bootstrap falhou em: {stmt[:160]!r}: {exc}") from exc
 
 
 def _migrations(*, legacy: bool, until: str | None = None, after: str | None = None) -> list[Path]:
@@ -231,12 +288,12 @@ def diff(a: dict, b: dict) -> list[str]:
 
 @pytest.fixture(scope="module")
 def databases(cluster, api_database_url) -> dict[str, object]:
+    _bootstrap(cluster["fresh"])
     with psycopg.connect(cluster["fresh"], autocommit=True) as conn:
-        conn.execute(SHIM.read_text(encoding="utf-8"))
         for path in _migrations(legacy=False):
             _apply(conn, path)
+    _bootstrap(cluster["legacy"])
     with psycopg.connect(cluster["legacy"], autocommit=True) as conn:
-        conn.execute(SHIM.read_text(encoding="utf-8"))
         for path in _migrations(legacy=True, until="20261126003000"):
             _apply(conn, path)
         people = _seed_legacy(conn)
