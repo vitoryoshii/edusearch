@@ -4,7 +4,9 @@ from datetime import UTC, datetime, timedelta
 from typing import Annotated, Any
 from uuid import UUID, uuid4
 
+import psycopg
 from fastapi import Depends, Request
+from psycopg.types.json import Jsonb
 
 from app.auth.dependencies import get_database
 from app.auth.jwt import AuthenticatedUser
@@ -194,6 +196,95 @@ class AdminService:
                 "select private.admin_operational_list(%s, %s, %s, %s, %s) as data",
                 (user.id, kind.replace("-", "_"), limit, offset, query),
             ).fetchone()
+        return row["data"]
+
+    # ------------------------------------------------------------------ catálogo acadêmico
+
+    def catalog_list(
+        self,
+        user: AuthenticatedUser,
+        kind: str,
+        query: str | None,
+        active: bool | None,
+        limit: int,
+        offset: int,
+    ) -> dict[str, Any]:
+        self._permission(user, "catalog.read")
+        with self._db.service_transaction() as conn:
+            row = conn.execute(
+                "select private.admin_catalog_list(%s, %s, %s, %s, %s, %s) as data",
+                (user.id, kind, query, active, limit, offset),
+            ).fetchone()
+        return row["data"]
+
+    def catalog_save(
+        self, user: AuthenticatedUser, kind: str, item_id: UUID | None, data: dict[str, Any]
+    ) -> dict[str, Any]:
+        self._permission(user, "catalog.manage")
+        return self._catalog_call(
+            "select private.admin_catalog_save(%s, %s, %s, %s, %s) as data",
+            (user.id, kind, item_id, Jsonb(data), uuid4()),
+        )
+
+    def catalog_delete_alias(self, user: AuthenticatedUser, alias_id: UUID) -> dict[str, Any]:
+        self._permission(user, "catalog.manage")
+        return self._catalog_call(
+            "select private.admin_catalog_delete_alias(%s, %s, %s) as data",
+            (user.id, alias_id, uuid4()),
+        )
+
+    def catalog_resolve_request(
+        self,
+        user: AuthenticatedUser,
+        request_id: UUID,
+        resolution: str,
+        category_id: UUID | None,
+        subject_id: UUID | None,
+        note: str | None,
+    ) -> dict[str, Any]:
+        self._permission(user, "catalog.manage")
+        return self._catalog_call(
+            "select private.admin_catalog_resolve_request(%s, %s, %s, %s, %s, %s, %s) as data",
+            (user.id, request_id, resolution, category_id, subject_id, note, uuid4()),
+        )
+
+    def _catalog_call(self, sql: str, params: tuple[Any, ...]) -> dict[str, Any]:
+        """Executa uma escrita do catálogo e traduz as regras do banco em erros estáveis."""
+        try:
+            with self._db.service_transaction() as conn:
+                row = conn.execute(sql, params).fetchone()
+        except psycopg.errors.UniqueViolation as exc:
+            raise ApiError(
+                409, "catalog_duplicate", "Já existe um registro com este nome, slug ou sinônimo."
+            ) from exc
+        except psycopg.errors.InsufficientPrivilege as exc:
+            raise forbidden(
+                "admin_permission_required", "Sua conta não tem permissão administrativa."
+            ) from exc
+        except psycopg.errors.NoDataFound as exc:
+            raise not_found("catalog_not_found", "Registro do catálogo não encontrado.") from exc
+        except psycopg.errors.RaiseException as exc:
+            msg = (getattr(exc.diag, "message_primary", None) or "").strip()
+            texts = {
+                "catalog_slug_immutable": "O slug é permanente e não pode ser alterado.",
+                "catalog_unpublish_forbidden": (
+                    "Registro publicado não volta a rascunho: desative-o para ocultá-lo."
+                ),
+                "subject_request_resolved": "Esta sugestão já foi decidida.",
+            }
+            if msg in texts:
+                raise ApiError(409, msg, texts[msg]) from exc
+            raise
+        except (
+            psycopg.errors.InvalidParameterValue,
+            psycopg.errors.NotNullViolation,
+            psycopg.errors.CheckViolation,
+            psycopg.errors.InvalidTextRepresentation,
+        ) as exc:
+            detail = getattr(exc.diag, "message_detail", None)
+            raise ApiError(
+                422, "catalog_invalid", f"Dados inválidos{': ' + detail if detail else '.'}"
+            ) from exc
         return row["data"]
 
 

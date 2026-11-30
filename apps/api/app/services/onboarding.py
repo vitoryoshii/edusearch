@@ -9,7 +9,12 @@ from app.auth.dependencies import get_database
 from app.auth.jwt import AuthenticatedUser
 from app.db import BaseDatabase, as_connection_role
 from app.errors import ApiError, forbidden, not_found, service_unavailable
-from app.repositories.onboarding import OnboardingRepository, UnknownSubjectsError
+from app.repositories.onboarding import (
+    OnboardingRepository,
+    SpecialtySubjectMismatchError,
+    UnknownSpecialtiesError,
+    UnknownSubjectsError,
+)
 from app.repositories.profiles import ProfileRepository
 from app.schemas.me import MeResponse
 from app.schemas.onboarding import (
@@ -282,6 +287,16 @@ class DbOnboardingService:
             repo = OnboardingRepository(conn)
             try:
                 repo.upsert_teacher(user.id, data)
+            except SpecialtySubjectMismatchError as exc:
+                raise ApiError(
+                    422,
+                    "specialty_subject_mismatch",
+                    "Especialidade de disciplina não selecionada: " + ", ".join(exc.slugs) + ".",
+                ) from exc
+            except UnknownSpecialtiesError as exc:
+                raise ApiError(
+                    422, "unknown_specialty", f"Especialidade inválida: {', '.join(exc.slugs)}."
+                ) from exc
             except UnknownSubjectsError as exc:
                 raise _unknown_subjects(exc) from exc
             row = repo.get_teacher(user.id)

@@ -42,8 +42,10 @@ WEEKDAYS = ("seg", "ter", "qua", "qui", "sex", "sab", "dom")
 LEVEL_LABEL = {
     "fundamental": "Ensino Fundamental",
     "medio": "Ensino Médio",
+    "tecnico": "Ensino Técnico",
     "pre-vestibular": "Pré-vestibular",
     "graduacao": "Graduação",
+    "pos-graduacao": "Pós-graduação",
     "concursos": "Concursos",
     "livre": "Curso livre",
 }

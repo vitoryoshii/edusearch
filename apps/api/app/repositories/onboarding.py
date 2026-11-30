@@ -8,6 +8,7 @@ from typing import Any
 from uuid import UUID
 
 import psycopg
+from psycopg.types.json import Jsonb
 
 from app.schemas.onboarding import (
     StudentProfileIn,
@@ -22,6 +23,14 @@ class UnknownSubjectsError(Exception):
     def __init__(self, slugs: list[str]) -> None:
         super().__init__(", ".join(slugs))
         self.slugs = slugs
+
+
+class UnknownSpecialtiesError(UnknownSubjectsError):
+    """Especialidade inexistente, desativada (e ainda não vinculada) ou não publicada."""
+
+
+class SpecialtySubjectMismatchError(UnknownSubjectsError):
+    """Especialidade de uma disciplina que não foi selecionada."""
 
 
 _STUDENT_SELECT = """
@@ -50,7 +59,15 @@ select t.headline, t.bio, t.specialties, t.academic_background, t.experience::te
        t.created_at, t.updated_at,
        coalesce(array(select sub.slug from public.teacher_subjects ts
                         join public.subjects sub on sub.id = ts.subject_id
-                       where ts.teacher_id = t.user_id order by sub.slug), '{}') as subjects
+                       where ts.teacher_id = t.user_id order by sub.slug), '{}') as subjects,
+       coalesce((select jsonb_object_agg(sub.slug, ts.levels::text[])
+                   from public.teacher_subjects ts
+                   join public.subjects sub on sub.id = ts.subject_id
+                  where ts.teacher_id = t.user_id and cardinality(ts.levels) > 0),
+                '{}'::jsonb) as subject_levels,
+       coalesce(array(select sp.slug from public.teacher_specialties tsp
+                        join public.specialties sp on sp.id = tsp.specialty_id
+                       where tsp.teacher_id = t.user_id order by sp.slug), '{}') as specialty_slugs
   from public.teacher_profiles t
  where t.user_id = %s
 """
@@ -86,9 +103,25 @@ class OnboardingRepository:
 
     # ------------------------------------------------------------------ catálogo
 
-    def subject_ids(self, slugs: list[str]) -> dict[str, int]:
+    def subject_ids(
+        self, slugs: list[str], *, linked: tuple[str, str, UUID] | None = None
+    ) -> dict[str, int]:
+        """Disciplinas ativas e publicadas. ``linked`` = (tabela, dono, id): as que a pessoa já
+        tem continuam aceitas mesmo se desativadas depois (o cadastro salvo não se perde)."""
+        keep = ""
+        params: tuple[object, ...] = (slugs,)
+        if linked is not None:
+            table, owner, user_id = linked
+            # table/owner vêm de constantes internas, nunca da requisição.
+            keep = (
+                f" or exists (select 1 from public.{table} x"  # noqa: S608
+                f" where x.{owner} = %s and x.subject_id = s.id)"
+            )
+            params = (slugs, user_id)
         rows = self._conn.execute(
-            "select slug, id from public.subjects where is_active and slug = any(%s)", (slugs,)
+            "select s.slug, s.id from public.subjects s where s.slug = any(%s)"  # noqa: S608
+            " and s.status = 'published' and (s.is_active" + keep + ")",
+            params,
         ).fetchall()
         found = {r["slug"]: r["id"] for r in rows}
         missing = sorted(set(slugs) - set(found))
@@ -98,7 +131,8 @@ class OnboardingRepository:
 
     def list_subjects(self) -> list[dict[str, Any]]:
         return self._conn.execute(
-            "select slug, name from public.subjects where is_active order by name"
+            "select slug, name from public.subjects"
+            " where is_active and status = 'published' order by name"
         ).fetchall()
 
     # ------------------------------------------------------------------ aluno
@@ -152,7 +186,7 @@ class OnboardingRepository:
         return self._conn.execute(_TEACHER_SELECT, (user_id,)).fetchone()
 
     def upsert_teacher(self, user_id: UUID, data: TeacherProfileIn) -> None:
-        ids = self.subject_ids(data.subjects)
+        ids = self.subject_ids(data.subjects, linked=("teacher_subjects", "teacher_id", user_id))
         durations = sorted(data.lesson_durations_minutes)
         values = (
             data.headline,
@@ -197,6 +231,61 @@ class OnboardingRepository:
                 (*values, user_id),
             )
         self._replace_subjects("teacher_subjects", "teacher_id", user_id, list(ids.values()))
+        # Níveis por disciplina (teacher_subjects.levels): o que não foi informado fica vazio.
+        self._conn.execute(
+            """
+            update public.teacher_subjects ts
+               set levels = x.levels
+              from (select s.id,
+                           coalesce((select array_agg(l::public.education_level order by l)
+                                       from jsonb_array_elements_text(%s::jsonb -> s.slug) l),
+                                    '{}') as levels
+                      from public.subjects s) x
+             where x.id = ts.subject_id and ts.teacher_id = %s
+               and ts.levels is distinct from x.levels
+            """,
+            (Jsonb(data.subject_levels), user_id),
+        )
+        self._replace_specialties(user_id, data.specialty_slugs, set(ids))
+
+    def _replace_specialties(self, user_id: UUID, slugs: list[str], subjects: set[str]) -> None:
+        rows = self._conn.execute(
+            """
+            select sp.id, sp.slug, s.slug as subject,
+                   exists (select 1 from public.teacher_specialties x
+                            where x.teacher_id = %s and x.specialty_id = sp.id) as linked,
+                   (sp.is_active and sp.status = 'published') as available
+              from public.specialties sp
+              left join public.subjects s on s.id = sp.subject_id
+             where sp.slug = any(%s)
+            """,
+            (user_id, slugs),
+        ).fetchall()
+        usable = {r["slug"]: r for r in rows if r["available"] or r["linked"]}
+        missing = sorted(set(slugs) - set(usable))
+        if missing:
+            raise UnknownSpecialtiesError(missing)
+        # Especialidade de uma disciplina só com a disciplina selecionada.
+        mismatch = sorted(
+            r["slug"] for r in usable.values() if r["subject"] and r["subject"] not in subjects
+        )
+        if mismatch:
+            raise SpecialtySubjectMismatchError(mismatch)
+        keep = [r["id"] for r in usable.values()]
+        self._conn.execute(
+            "delete from public.teacher_specialties where teacher_id = %s"
+            " and not (specialty_id = any(%s::uuid[]))",
+            (user_id, keep),
+        )
+        self._conn.execute(
+            """
+            insert into public.teacher_specialties (teacher_id, specialty_id)
+            select %s, x from unnest(%s::uuid[]) x
+             where not exists (select 1 from public.teacher_specialties t
+                                where t.teacher_id = %s and t.specialty_id = x)
+            """,
+            (user_id, keep, user_id),
+        )
 
     # --------------------------------------------------------------- credenciamento
 

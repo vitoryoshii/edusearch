@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.auth.dependencies import CurrentUser
+from app.schemas.catalog import AdminCatalogSaveIn, AdminRequestResolveIn, CatalogKind
 from app.schemas.common import ErrorResponse
 from app.schemas.lesson_protection import AdminLessonResolutionIn
 from app.services.admin import AdminService, get_admin_service
@@ -193,3 +194,61 @@ def lesson_resolve(
     lesson_id: UUID, payload: AdminLessonResolutionIn, user: CurrentUser, service: Service
 ) -> dict:
     return service.lesson_resolve(user, lesson_id, payload.resolution, payload.justification)
+
+
+# ------------------------------------------------------------------ catálogo acadêmico
+
+_CATALOG_ERRORS = {**_ERRORS, 409: {"model": ErrorResponse}, 422: {"model": ErrorResponse}}
+
+
+@router.get("/catalog/{kind}", responses=_ERRORS)
+def catalog_list(
+    kind: Literal[CatalogKind, "requests"],
+    user: CurrentUser,
+    service: Service,
+    q: Annotated[str | None, Query(max_length=80)] = None,
+    active: bool | None = None,
+    limit: Annotated[int, Query(ge=1, le=100)] = 25,
+    offset: Annotated[int, Query(ge=0)] = 0,
+) -> dict:
+    """Lista paginada (inclui rascunhos e desativados). Em ``requests``, active=true = pendentes."""
+    return service.catalog_list(user, kind, q, active, limit, offset)
+
+
+@router.post("/catalog/{kind}", status_code=201, responses=_CATALOG_ERRORS)
+def catalog_create(
+    kind: CatalogKind, payload: AdminCatalogSaveIn, user: CurrentUser, service: Service
+) -> dict:
+    return service.catalog_save(
+        user, kind, None, payload.model_dump(mode="json", exclude_none=True)
+    )
+
+
+@router.put("/catalog/{kind}/{item_id}", responses=_CATALOG_ERRORS)
+def catalog_update(
+    kind: CatalogKind,
+    item_id: UUID,
+    payload: AdminCatalogSaveIn,
+    user: CurrentUser,
+    service: Service,
+) -> dict:
+    """Edição parcial: só os campos enviados mudam. Slug é permanente (ignorado na edição)."""
+    data = payload.model_dump(mode="json", exclude_none=True, exclude={"slug"})
+    if "description" in payload.model_fields_set and payload.description is None:
+        data["description"] = None
+    return service.catalog_save(user, kind, item_id, data)
+
+
+@router.delete("/catalog/aliases/{alias_id}", responses=_CATALOG_ERRORS)
+def catalog_delete_alias(alias_id: UUID, user: CurrentUser, service: Service) -> dict:
+    """Só sinônimos são removidos; disciplinas, categorias e especialidades são desativadas."""
+    return service.catalog_delete_alias(user, alias_id)
+
+
+@router.post("/catalog/requests/{request_id}/resolve", responses=_CATALOG_ERRORS)
+def catalog_resolve_request(
+    request_id: UUID, payload: AdminRequestResolveIn, user: CurrentUser, service: Service
+) -> dict:
+    return service.catalog_resolve_request(
+        user, request_id, payload.resolution, payload.category_id, payload.subject_id, payload.note
+    )

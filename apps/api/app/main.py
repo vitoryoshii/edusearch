@@ -19,6 +19,7 @@ from app.google_calendar import GoogleCalendarClient
 from app.notifications import NotificationDispatcher, ResendClient
 from app.routers import (
     admin,
+    catalog,
     health,
     internal_notifications,
     internal_trust,
@@ -203,8 +204,15 @@ def create_app(
         request: Request, call_next: Callable[[Request], Awaitable[Response]]
     ) -> Response:
         response = await call_next(request)
-        if request.url.path.startswith("/v1/"):
+        public_catalog = (
+            request.method in ("GET", "HEAD")
+            and request.url.path.startswith("/v1/catalog")
+            and response.status_code in (200, 304)
+        )
+        if request.url.path.startswith("/v1/") and not public_catalog:
             # Respostas com dados pessoais não devem ficar em cache de navegador ou proxy.
+            # Exceção: o catálogo público (dados de referência, sem dados pessoais), que define
+            # o próprio Cache-Control e é revalidado pela versão (ETag).
             response.headers["Cache-Control"] = "no-store"
         response.headers.setdefault("X-Content-Type-Options", "nosniff")
         return response
@@ -212,6 +220,7 @@ def create_app(
     app.include_router(health.router)
     app.include_router(me.router)
     app.include_router(onboarding.router)
+    app.include_router(catalog.router)
     app.include_router(scheduling.router)
     app.include_router(payments.router)
     app.include_router(lesson_protection.router)
