@@ -1,45 +1,60 @@
 ---
 title: Política de Cancelamento e Reembolso
 slug: cancelamento-reembolso
-status: rascunho
-version: 0.1
-updated: 2026-11-28
-description: Regras preliminares de cancelamento, remarcação e reembolso no EduSearch.
+status: candidata
+version: 1.0
+updated: 2026-11-29
+description: Regras de cancelamento, remarcação e reembolso de aulas no EduSearch.
 ---
 
-> **Versão preliminar para revisão jurídica.** Não está vigente. A integração de pagamentos de produção está configurada, mas a homologação comercial está pendente e a contratação paga ainda não está disponível.
+> **Versão 1.0 candidata à publicação.** Este documento ainda não está em vigor e depende da validação cadastral, jurídica e comercial. A integração de pagamentos de produção está preparada, mas a homologação comercial está pendente: até lá, não há cobrança comercial nem reembolso a processar.
 
-## 1. Estado atual
+## 1. Escopo e estado atual
 
-No momento, os agendamentos habilitados são de teste e não geram cobrança comercial. Esta página não anuncia prazo, taxa, penalidade ou promessa de reembolso. Ambientes de teste não representam transação financeira.
+Esta Política vale para aulas pagas contratadas pelo EduSearch, solução da VyteTech Solutions (CNPJ 68.154.130/0001-12). Agendamentos sem cobrança, quando habilitados, são aulas de teste: podem ser cancelados pelo aplicativo e não geram reembolso porque nada foi pago.
 
-## 2. Antes de uma contratação futura
+## 2. Antes da contratação
 
-Antes de habilitar a compra, o EduSearch deverá exibir de forma clara a identidade do fornecedor, descrição da aula, preço total, eventuais custos, condições de cancelamento e remarcação, política de reembolso, canal de atendimento e resumo contratual, conforme o CDC e o Decreto nº 7.962/2013.
+Antes de confirmar uma aula paga, o aplicativo exibe o professor, a disciplina, a data, a duração e o valor total, com links para esta Política, os [Termos de Uso](termos-de-uso.md) e a [Política de Proteção de Aula](protecao-de-aula.md), conforme o Código de Defesa do Consumidor e o Decreto nº 7.962/2013.
 
 ## 3. Direito de arrependimento e direitos do consumidor
 
-Nenhuma regra operacional desta política poderá afastar direitos previstos em lei, inclusive o direito de arrependimento quando aplicável às contratações fora do estabelecimento, nos termos do art. 49 do CDC. O prazo e o canal para exercício serão informados antes de uma operação real e submetidos a revisão jurídica.
+Nenhuma regra desta Política afasta direitos previstos em lei. Nas contratações feitas pela internet, o aluno pode desistir em até 7 dias da contratação, nos termos do art. 49 do CDC, com devolução dos valores pagos. O pedido pode ser feito pelo cancelamento da aula no aplicativo, quando disponível, ou pelo canal financeiro@edusearch.com.br.
 
-## 4. Cancelamento e remarcação de aulas
+[[REVISAR: aplicação do direito de arrependimento a aulas já realizadas dentro do prazo]]
 
-Regras de antecedência, ausência, falha técnica, indisponibilidade do professor, reagendamento, aula não realizada e tratamento de divergências ainda dependem de decisão comercial e revisão jurídica. Não se estabelece aqui quem paga custos nem qualquer retenção.
+## 4. Pagamento pendente e expiração
 
-## 5. Reembolso e pagamentos
+- A reserva paga fica **aguardando pagamento** por 15 minutos, prazo exibido na tela com o Pix.
+- Sem pagamento no prazo, a reserva expira e o horário é liberado. Nada é cobrado.
+- Se o Pix for pago depois do prazo e o horário ainda estiver livre, a aula é confirmada; se o horário já tiver sido ocupado, é aberta automaticamente uma solicitação de reembolso do valor pago.
 
-AbacatePay está integrada à API e a configuração de produção está preparada, mas a homologação comercial permanece pendente. Pagamentos não devem ser considerados disponíveis até a liberação comercial. Antes da abertura, será necessário definir o fluxo de estorno, o prazo praticado pelo provedor, taxas, responsabilidades e comunicação ao consumidor. A Política de Proteção de Aula descreve apenas controles operacionais do produto e não garante reembolso.
+## 5. Cancelamento e remarcação de aulas
 
-## 6. Proteção de Aula e contestação
+- Aluno e professor podem cancelar pelo aplicativo uma aula reservada até o horário de término.
+- Nesta versão não há multa nem retenção por cancelamento.
+- O cancelamento de uma aula paga abre automaticamente uma **solicitação de reembolso do valor integral pago**.
+- Um pagamento recebido depois do cancelamento também gera solicitação de reembolso.
+- A remarcação é feita por proposta de uma parte e aceite da outra, para horário dentro da disponibilidade do professor, conforme a Política de Proteção de Aula. Remarcar não gera cobrança nova.
 
-Quando habilitados para uma aula elegível, os participantes podem registrar presença, informar conclusão ou ausência, propor remarcação e abrir contestação conforme as regras apresentadas no aplicativo. A análise de uma contestação não limita direitos legais do consumidor. Consulte a [Política de Proteção de Aula](protecao-de-aula.md).
+[[REVISAR: regras comerciais de antecedência mínima e de ausência sem aviso, se forem adotadas; a versão atual não as aplica]]
 
-## 7. Solicitação de suporte
+## 6. Ausência, falha técnica e contestação
 
-O canal oficial e o prazo de resposta ainda não foram informados pelo responsável. Nenhuma solicitação de reembolso pode ser enviada por esta página; não há formulário conectado.
+Ausência do professor, falha técnica ou aula não realizada são tratadas pela contestação da Proteção de Aula, aberta no aplicativo em até 48 horas após o fim da aula. Cada caso é revisado por uma pessoa da equipe; quando o resultado é a devolução, é aberta uma solicitação de reembolso. Depois desse prazo operacional, o aluno continua podendo procurar o suporte: o prazo não limita direitos do consumidor.
 
-## 8. Pendências para vigência
+## 7. Como o reembolso é processado
 
-[[REVISAR: responsável e contato, política de antecedência e remarcação, ausências, falhas de conexão, direito de arrependimento, fluxo e prazo de reembolso, taxas, split da AbacatePay, canais de atendimento e procedimento de contestação.]]
+- O reembolso **não é automático**: cada solicitação é registrada no sistema e processada pela equipe financeira junto à AbacatePay, pelo mesmo meio de pagamento (Pix).
+- A situação do reembolso aparece no histórico de pagamentos do aplicativo e é informada por e-mail.
+- Disputas abertas no banco (MED do Pix) seguem as regras do processador e do Banco Central.
 
-Este documento é preliminar, não cria condição comercial e depende de validação jurídica antes da publicação como política vigente.
+[[REVISAR: prazo máximo para processar o reembolso e tarifas do processador em devoluções]]
 
+## 8. Atendimento
+
+Pagamentos e reembolsos: financeiro@edusearch.com.br. Aulas, agenda e contestações: suporte@edusearch.com.br. Informe o código da reserva exibido no aplicativo.
+
+## 9. Pendências para vigência
+
+[[REVISAR: nome empresarial registrado, endereço cadastral e homologação comercial da AbacatePay.]]

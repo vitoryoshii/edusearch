@@ -1,47 +1,62 @@
 ---
 title: Política de Proteção de Aula
 slug: protecao-de-aula
-status: rascunho
-version: 0.1
-updated: 2026-11-28
-description: Escopo, limites e disponibilidade dos recursos de Proteção de Aula.
+status: candidata
+version: 1.0
+updated: 2026-11-29
+description: Como o EduSearch registra a realização das aulas pagas, a confirmação, a contestação e a remarcação.
 ---
 
-> **Versão preliminar para revisão jurídica.** Não está vigente. A Proteção de Aula opera conforme elegibilidade e liberação da aula. Agendamentos atuais são de teste; pagamentos aguardam homologação comercial.
+> **Versão 1.0 candidata à publicação.** Este documento ainda não está em vigor e depende da validação cadastral, jurídica e comercial. A Proteção de Aula vale para aulas pagas, e a homologação comercial dos pagamentos está pendente.
 
 ## 1. Finalidade
 
-A Proteção de Aula é um fluxo de registro e acompanhamento da realização da aula. Ela registra eventos operacionais como check-in, relato de conclusão, confirmação, ausência, contestação e solicitação de remarcação, quando habilitados para aquela aula.
+A Proteção de Aula registra a realização de cada aula paga para proteger as duas partes: o aluno que pagou e o professor que deu a aula. Ela registra check-in, relato de conclusão, confirmação, ausência, contestação e remarcação. Aulas de teste (sem cobrança) não participam.
 
 ## 2. Disponibilidade e elegibilidade
 
-O fluxo registra check-in, relato e confirmação de conclusão, ausência, contestação e solicitação de remarcação para aulas elegíveis, conforme os recursos liberados na conta. Não há demonstração pública desse recurso. Agendamentos atuais são de teste e não geram cobrança comercial. A integração de pagamentos de produção está configurada, mas a homologação comercial está pendente.
+A proteção começa quando o pagamento de uma aula é confirmado pelo servidor. As regras abaixo correspondem à política versionada `lesson-protection-2026.11-v1`; cada aula guarda a versão com que começou, e uma mudança posterior não altera aulas em andamento.
 
 ## 3. Registros de presença
 
-Os participantes podem registrar o próprio check-in dentro da janela apresentada no aplicativo. Abrir um link de reunião não comprova presença. O horário é registrado pelo servidor. A Proteção de Aula não grava áudio nem vídeo.
+- O check-in é feito no aplicativo, de 15 minutos antes do início até o fim da aula. Depois de 15 minutos de tolerância, ele é registrado como atrasado.
+- O horário é sempre o do servidor; repetir o check-in não altera o primeiro registro.
+- Abrir o link da reunião não comprova presença.
+- A Proteção de Aula não grava áudio nem vídeo.
 
 ## 4. Conclusão e consentimento
 
-O professor pode relatar a conclusão e o estudante pode confirmar a realização. A confirmação para fins de conclusão é separada do consentimento opcional para compartilhar tópicos ou notas com recursos de aprendizagem. Esse consentimento deve ser claro e não pode ser presumido.
+- Depois do horário, o professor relata a conclusão, com os tópicos abordados e anotações.
+- O aluno confirma a realização no aplicativo.
+- Sem a confirmação do aluno, a aula só é concluída se houver check-in das duas partes, relato do professor e o prazo de contestação tiver terminado sem contestação. Sem essas evidências, nada é concluído automaticamente e o caso vai para revisão da equipe.
+- A confirmação da aula é separada do **consentimento opcional** para usar os tópicos e as anotações na área de estudos. Esse consentimento é pedido de forma clara e não é presumido.
 
 ## 5. Ausência, contestação e revisão
 
-Os participantes podem informar ausência ou abrir contestação conforme as ações e prazos exibidos na aula. Contestações são revisadas por uma pessoa da equipe, não decididas automaticamente. A janela operacional de contestação exibida no produto não elimina nem reduz direitos legais do consumidor; depois dela, o usuário deve poder buscar o canal de suporte que vier a ser publicado.
+- Depois da tolerância, cada parte pode informar a ausência da outra. Se quem informa fez check-in e a outra parte não, a aula é registrada como não realizada; caso contrário, vira uma contestação.
+- O aluno pode abrir contestação por outros motivos (por exemplo, aula incompleta ou falha técnica) **em até 48 horas após o fim da aula**, mesmo que ela já tenha sido concluída.
+- A outra parte pode registrar a sua versão uma vez.
+- **Toda contestação é decidida por uma pessoa da equipe**, nunca automaticamente. O resultado é a liberação do valor ao professor ou a devolução ao aluno (com abertura de solicitação de reembolso). Uma remarcação aceita pelas duas partes também encerra a contestação.
+- Depois de uma decisão da equipe, a aula não pode ser contestada de novo pelo aplicativo; pedidos de revisão vão para suporte@edusearch.com.br.
+
+A janela de 48 horas é operacional: ela não elimina nem reduz direitos do consumidor. Depois dela, o aluno pode procurar suporte@edusearch.com.br.
 
 ## 6. Remarcação
 
-Quando o fluxo estiver disponível, uma parte pode propor alteração do horário e a outra aceitar ou recusar. O resultado e a sincronização com calendário aparecem na plataforma. Uma falha externa de Google Calendar não prova, por si só, que uma aula ocorreu ou deixou de ocorrer.
+Uma parte pode propor outro horário, com a mesma duração, dentro da disponibilidade do professor, entre 1 hora e 60 dias à frente. A outra parte aceita ou recusa. Ao aceitar, o horário muda, os check-ins são zerados e uma contestação aberta é encerrada como remarcada. Quando a agenda Google está conectada, o evento é movido; uma falha do Google não invalida a remarcação registrada.
 
-## 7. Limites
+## 7. Efeitos financeiros
 
-A Proteção de Aula não é seguro, garantia de qualidade, promessa de aprendizado, atendimento de emergência ou compromisso automático de reembolso. Tratamentos financeiros dependem do estado da aula, da operação de pagamentos e das condições comerciais exibidas antes da compra.
+- A parte do professor fica **pendente** até a conclusão e só se torna **elegível** depois dela.
+- Contestação aberta, cancelamento, disputa no Pix (MED) ou reembolso **bloqueiam** o valor correspondente.
+- Saques solicitados pela Plataforma não estão disponíveis nesta versão.
 
-## 8. Dados e pendências
+## 8. Limites
 
-O histórico operacional e os dados de aula são tratados conforme a [Política de Privacidade](politica-de-privacidade.md). O tratamento de notas de aprendizagem exige consentimento específico quando indicado na experiência.
+A Proteção de Aula não é seguro, garantia de qualidade, promessa de aprendizado nem atendimento de emergência. A decisão de devolução abre uma solicitação de reembolso, processada conforme a [Política de Cancelamento e Reembolso](cancelamento-reembolso.md).
 
-[[REVISAR: responsável, canal de suporte e denúncia, regras comerciais de cancelamento/reembolso, prazo operacional por versão, retenção dos registros e revisão jurídica do fluxo de contestação.]]
+## 9. Dados e contato
 
-Esta versão é preliminar e não está em vigor.
+Os registros da aula são visíveis apenas aos participantes e à equipe autorizada, e são tratados conforme a [Política de Privacidade](politica-de-privacidade.md). Toda consulta e decisão da equipe fica registrada em trilha de auditoria. Dúvidas e contestações: suporte@edusearch.com.br.
 
+[[REVISAR: nome empresarial registrado, endereço cadastral, prazo de guarda dos registros da aula e revisão jurídica do fluxo de contestação.]]
