@@ -146,7 +146,9 @@ class SchedulingRepository:
                                     join public.subjects s on s.id = ts.subject_id
                                    where ts.teacher_id = t.user_id), '{}') as subjects
               from public.teacher_profiles t
-             where t.user_id = %s and t.is_published
+              join public.profiles p on p.id = t.user_id
+             -- Elegível comercialmente: publicado (exige credenciamento aprovado) e conta ativa.
+             where t.user_id = %s and t.is_published and p.status = 'active'
             """,
             (teacher_id,),
         ).fetchone()
@@ -219,6 +221,13 @@ class SchedulingRepository:
             raise SlotTakenError() from exc
         except psycopg.errors.CheckViolation as exc:
             raise LessonRejectedError(getattr(exc.diag, "message_primary", None) or "") from exc
+        except psycopg.errors.RaiseException as exc:
+            # Professor suspenso/despublicado entre a consulta e a reserva (gatilho de
+            # elegibilidade): recusa como horário indisponível; outras regras seguem adiante.
+            msg = (getattr(exc.diag, "message_primary", None) or "").strip()
+            if msg != "teacher_not_eligible":
+                raise
+            raise LessonRejectedError(msg) from exc
         assert row is not None  # noqa: S101 — INSERT ... RETURNING sempre devolve a linha
         return row["id"], True
 

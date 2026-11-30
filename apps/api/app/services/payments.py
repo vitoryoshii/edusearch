@@ -66,6 +66,8 @@ logger = logging.getLogger("edusearch.api.payments")
 RECONCILE_MIN_SECONDS = 5  # consulta ao gateway no máximo a cada 5 s por cobrança
 _DB_ERRORS = {
     "teacher_not_found": (404, "Professor não encontrado."),
+    # Gatilho lessons_require_eligible_teacher: suspenso/despublicado entre a consulta e a reserva.
+    "teacher_not_eligible": (404, "Professor não encontrado."),
     "price_not_set": (409, "Este professor ainda não definiu o valor da aula."),
     "idempotency_conflict": (409, "Esta reserva já foi usada para outro horário."),
     "withdrawal_idempotency_conflict": (409, "Esta chave já foi usada para outro valor de saque."),
@@ -216,6 +218,16 @@ class PaymentsService:
             if subject_id is None:
                 raise ApiError(422, "unknown_subject", f"Disciplina inválida: {data.subject}.")
             existing = sched.lesson_by_key(user.id, data.idempotency_key)
+            if existing is None and self._env == "production":
+                # Produção: só professor com subconta ativa recebe reserva. Recusa ANTES de
+                # segurar o horário (sem aula aguardando pagamento que não poderá ser cobrada).
+                with as_connection_role(conn):
+                    receiver = pay.payout_account_of(data.teacher_id, "production")
+                if receiver is None:
+                    raise service_unavailable(
+                        "payout_account_required",
+                        "O professor ainda não está habilitado para receber este pagamento.",
+                    )
             if existing is None:
                 with as_connection_role(conn):
                     pay.expire_holds()  # libera horários com Pix vencido antes de validar
