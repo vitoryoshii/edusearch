@@ -1012,11 +1012,129 @@ def test_production_never_falls_back_to_unsplit_pix(make_client, people, abacate
     assert row["split_status"] == "failed"
 
 
-def test_production_blocks_pix_without_validated_sub_account(make_client, people, abacate) -> None:
+def test_production_blocks_pix_without_validated_sub_account(
+    make_client, people, abacate, admin
+) -> None:
     client = make_client("production", split=True)
-    response = checkout(client, people, slot(client, people))
+    starts = slot(client, people)
+    response = checkout(client, people, starts)
     assert response.status_code == 503 and response.json()["code"] == "payout_account_required"
     assert abacate.last_create_body is None and not abacate.charges
+    # Recusa ANTES de segurar o horário: nenhuma aula aguardando pagamento, horário continua livre.
+    held = admin.execute(
+        "select count(*) as n from public.lessons where teacher_id = %s", (people["teacher"],)
+    ).fetchone()["n"]
+    assert held == 0
+    assert starts in slot_list(client, people)
+
+
+def slot_list(client, people) -> list[str]:
+    r = client.get(
+        f"/v1/teachers/{people['teacher']}/slots?duration=60&days=3",
+        headers=auth(people["tokens"][people["s1"]]),
+    )
+    assert r.status_code == 200, r.text
+    return r.json()["slots"]
+
+
+# ------------------------------------------------------- elegibilidade comercial do professor
+
+
+def test_onboarding_teacher_credentialed_and_published_is_bookable(client, people, admin) -> None:
+    """Conta em "onboarding" (estado normal hoje) com credenciamento aprovado recebe reservas."""
+    row = admin.execute(
+        "select p.status::text as status, t.is_published, t.verification_status::text as v"
+        " from public.profiles p join public.teacher_profiles t on t.user_id = p.id where p.id = %s",
+        (people["teacher"],),
+    ).fetchone()
+    assert row["is_published"] and row["v"] == "approved" and row["status"] != "suspended"
+    found = client.get("/v1/teachers", headers=auth(people["tokens"][people["s1"]]))
+    assert str(people["teacher"]) in {t["id"] for t in found.json()}
+    assert checkout(client, people, slot(client, people)).status_code == 201
+
+
+def test_suspended_teacher_receives_no_new_bookings(client, people, abacate, admin) -> None:
+    s1 = auth(people["tokens"][people["s1"]])
+    teacher = people["teacher"]
+    first = checkout(client, people, slot(client, people))
+    assert first.status_code == 201, first.text
+    intents_before = admin.execute(
+        "select id, status::text as status, amount_cents from public.payment_intents where teacher_id = %s",
+        (teacher,),
+    ).fetchall()
+
+    # Ciclo de vida real: o professor credenciado e publicado segue em "onboarding" (não "active").
+    original = admin.execute(
+        "select status::text as status from public.profiles where id = %s", (teacher,)
+    ).fetchone()["status"]
+    assert original != "suspended"
+    admin.execute("update public.profiles set status = 'suspended' where id = %s", (teacher,))
+    try:
+        # Some da busca, do perfil reservável e dos horários; checkout e agenda recusam.
+        found = client.get("/v1/teachers", headers=s1)
+        assert found.status_code == 200
+        assert str(teacher) not in {t["id"] for t in found.json()}
+        slots = client.get(f"/v1/teachers/{teacher}/slots?duration=60&days=3", headers=s1)
+        assert slots.status_code == 404
+        late = checkout(client, people, (datetime.now(UTC) + timedelta(days=2)).isoformat())
+        assert late.status_code == 404 and late.json()["code"] == "teacher_not_found"
+        booked = client.post(
+            "/v1/lessons",
+            json={
+                "teacher_id": str(teacher),
+                "subject": "matematica",
+                "starts_at": (datetime.now(UTC) + timedelta(days=2)).isoformat(),
+                "duration_minutes": 60,
+                "idempotency_key": str(uuid.uuid4()),
+            },
+            headers=s1,
+        )
+        assert booked.status_code == 404
+        # Garantia final no banco, mesmo fora da API.
+        with pytest.raises(psycopg.errors.RaiseException) as exc:
+            admin.execute(
+                "insert into public.lessons (teacher_id, student_id, subject_id, starts_at, ends_at,"
+                " idempotency_key) select %s, %s, id, now() + interval '4 days',"
+                " now() + interval '4 days 1 hour', gen_random_uuid()"
+                " from public.subjects where slug = 'matematica'",
+                (teacher, people["s1"]),
+            )
+        assert exc.value.diag.message_primary == "teacher_not_eligible"
+        # O que já existia não é tocado (valores, estado e comissão preservados).
+        assert (
+            admin.execute(
+                "select id, status::text as status, amount_cents from public.payment_intents where teacher_id = %s",
+                (teacher,),
+            ).fetchall()
+            == intents_before
+        )
+    finally:
+        # Volta exatamente ao estado anterior (nada de forçar "active").
+        admin.execute(
+            "update public.profiles set status = %s::public.profile_status where id = %s",
+            (original, teacher),
+        )
+    again = checkout(client, people, slot(client, people, skip=2))
+    assert again.status_code == 201, again.text
+
+
+def test_uncredentialed_teacher_cannot_receive_bookings(people, admin) -> None:
+    """Sem credenciamento aprovado não há publicação; sem publicação a aula não nasce."""
+    teacher = people["teacher"]
+    admin.execute(
+        "update public.teacher_profiles set is_published = false, published_at = null"
+        " where user_id = %s",
+        (teacher,),
+    )
+    with pytest.raises(psycopg.errors.RaiseException) as exc:
+        admin.execute(
+            "insert into public.lessons (teacher_id, student_id, subject_id, starts_at, ends_at,"
+            " idempotency_key) select %s, %s, id, now() + interval '4 days',"
+            " now() + interval '4 days 1 hour', gen_random_uuid()"
+            " from public.subjects where slug = 'matematica'",
+            (teacher, people["s1"]),
+        )
+    assert exc.value.diag.message_primary == "teacher_not_eligible"
 
 
 # --------------------------------------------------------------------------- saques

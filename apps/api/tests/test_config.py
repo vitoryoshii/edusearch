@@ -35,3 +35,11 @@ def test_supabase_url_must_be_https_origin(url: str) -> None:
 def test_database_url_is_secret() -> None:
     s = Settings(_env_file=None, database_url="postgresql://u:senha-ficticia@h/db")
     assert "senha-ficticia" not in repr(s)
+
+
+def test_withdrawals_and_split_are_off_by_default() -> None:
+    """Homologação: saques reais só com API_SUBACCOUNT_WITHDRAWALS_ENABLED=true explícito."""
+    s = Settings(_env_file=None, supabase_url="https://abc.supabase.co")
+    assert s.subaccount_withdrawals_enabled is False
+    assert s.abacatepay_split_enabled is False
+    assert s.payments_stage == "off" and s.payments_production_approved is False

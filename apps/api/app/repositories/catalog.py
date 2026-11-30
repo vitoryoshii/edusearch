@@ -44,7 +44,9 @@ class CatalogRepository:
         limit: int,
         offset: int,
     ) -> list[dict[str, Any]]:
-        where = ["t.is_published", "t.user_id <> %(exclude)s"]
+        # Conta suspensa não aparece na busca (nem recebe reservas: teacher_offer e gatilho).
+        # "onboarding" é o estado normal do ciclo de vida atual (mesma regra do Smart Match).
+        where = ["t.is_published", "p.status <> 'suspended'", "t.user_id <> %(exclude)s"]
         params: dict[str, Any] = {"exclude": exclude, "limit": limit, "offset": offset}
         if q:
             # Nome do professor OU nome/slug de uma disciplina que ele ensina.

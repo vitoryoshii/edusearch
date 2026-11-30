@@ -146,7 +146,15 @@ class SchedulingRepository:
                                     join public.subjects s on s.id = ts.subject_id
                                    where ts.teacher_id = t.user_id), '{}') as subjects
               from public.teacher_profiles t
+              join public.profiles p on p.id = t.user_id
+             -- Elegível comercialmente (mesma regra do Smart Match/Trust Engine): publicado e
+             -- aprovado (is_published já exige credenciamento aprovado — gatilho
+             -- teacher_profile_requires_credential) e conta NÃO suspensa. "onboarding" é o
+             -- estado normal do ciclo de vida atual e continua elegível. O credenciamento
+             -- (schema private) é conferido de novo pelo gatilho lessons_require_eligible_teacher.
              where t.user_id = %s and t.is_published
+               and t.verification_status = 'approved'
+               and p.status <> 'suspended'
             """,
             (teacher_id,),
         ).fetchone()
@@ -219,6 +227,13 @@ class SchedulingRepository:
             raise SlotTakenError() from exc
         except psycopg.errors.CheckViolation as exc:
             raise LessonRejectedError(getattr(exc.diag, "message_primary", None) or "") from exc
+        except psycopg.errors.RaiseException as exc:
+            # Professor suspenso/despublicado entre a consulta e a reserva (gatilho de
+            # elegibilidade): recusa como horário indisponível; outras regras seguem adiante.
+            msg = (getattr(exc.diag, "message_primary", None) or "").strip()
+            if msg != "teacher_not_eligible":
+                raise
+            raise LessonRejectedError(msg) from exc
         assert row is not None  # noqa: S101 — INSERT ... RETURNING sempre devolve a linha
         return row["id"], True
 
