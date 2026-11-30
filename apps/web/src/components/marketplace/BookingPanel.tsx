@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "react-router";
 import { Button, Chip, Select, Card, buttonClasses, useToast } from "@edusearch/ui";
 import { LegalLinks } from "../LegalLinks";
@@ -6,7 +7,7 @@ import { QueryContent } from "../QueryContent";
 import { ApiError, describeError } from "../../lib/api/client";
 import type { Lesson } from "../../lib/api/scheduling";
 import { FEATURES } from "../../lib/features";
-import { useBookLessonMutation, useCheckoutMutation, useSlotsQuery } from "../../lib/query/hooks";
+import { useAccountUid, useBookLessonMutation, useCheckoutMutation, useSlotsQuery } from "../../lib/query/hooks";
 import { SLOT_PERIOD_LABEL, dateParts, groupSlotsByDay, groupSlotsByPeriod, timeOf } from "../../lib/scheduling";
 
 type Offer = { id: string; display_name?: string | null; subjects: string[]; lesson_durations_minutes: number[] };
@@ -21,6 +22,8 @@ type Offer = { id: string; display_name?: string | null; subjects: string[]; les
  */
 export function BookingPanel({ teacher, subjectName, onBooked }: { teacher: Offer; subjectName: (slug: string) => string; onBooked?: (lesson: Lesson) => void }) {
   const toast = useToast();
+  const qc = useQueryClient();
+  const uid = useAccountUid();
   const [subject, setSubject] = useState(teacher.subjects[0] ?? "");
   const [duration, setDuration] = useState(teacher.lesson_durations_minutes[0] ?? 60);
   const [slot, setSlot] = useState<string | null>(null);
@@ -81,8 +84,13 @@ export function BookingPanel({ teacher, subjectName, onBooked }: { teacher: Offe
     },
   };
   const fail = (e: unknown) => {
-    // 409: o horário foi tomado (o cache de horários estava velho). A mutação já revalidou a lista.
-    if (e instanceof ApiError && e.status === 409) {
+    const code = e instanceof ApiError ? e.serverCode : undefined;
+    if (code === "legal_acceptance_required") {
+      // Contratação exige os documentos vigentes: recarrega as pendências e o diálogo de aceite
+      // (LegalAcceptanceGate) volta a aparecer. Nada é aceito automaticamente.
+      void qc.invalidateQueries({ queryKey: ["edusearch", "user", uid, "legal"] });
+    } else if (e instanceof ApiError && e.status === 409 && code !== "teacher_legal_acceptance_required") {
+      // 409: o horário foi tomado (o cache de horários estava velho). A mutação já revalidou a lista.
       renew();
       setSlotNotice("Este horário acabou de ficar indisponível. Escolha outro horário para continuar.");
     }

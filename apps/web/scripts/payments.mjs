@@ -106,6 +106,7 @@ const state = {
   windows: [{ weekday: "seg", start: "09:00", end: "12:00" }],
   lessons: [], // { id, key, sub, starts_at, status }
   forceConflict: false,
+  forceLegal: false, // contratação sem os aceites jurídicos vigentes → 409 legal_acceptance_required
   delay: {}, // caminho → ms
   fail: {}, // caminho → status
   payments: [], // { id, lessonId, key, sub, status, expires_at, polls, chargeReady }
@@ -232,6 +233,10 @@ function api(method, path, sub, body, query = new URLSearchParams()) {
     if (Object.keys(body ?? {}).some((k) => !allowed.includes(k))) return err(422, "validation_error", "Campo não permitido.");
     const same = state.payments.find((p) => p.key === body.idempotency_key && p.sub === sub);
     if (same) return [200, paymentOut(same, sub)];
+    if (state.forceLegal) {
+      state.forceLegal = false;
+      return err(409, "legal_acceptance_required", "Para contratar, aceite antes os documentos vigentes: Termos de Uso.");
+    }
     if (state.forceConflict || state.lessons.some((l) => (l.status === "scheduled" || l.status === "awaiting_payment") && l.starts_at === body.starts_at)) {
       state.forceConflict = false;
       return err(409, "slot_unavailable", "Este horário acabou de ser reservado.");
@@ -556,6 +561,21 @@ state.forceConflict = true;
 await act("reservar com conflito", "(() => { document.querySelector('[data-testid=book-lesson]').click(); return true; })()");
 await check(await waitFor(text("Este horário acabou de ser reservado.")), "409: horário tomado por outra pessoa");
 await check((await b.evaluate("location.pathname.startsWith('/conta/professores/')")), "409: continua no perfil para escolher outro horário");
+
+// Aceite jurídico pendente (versão vigente nova): o servidor recusa a contratação. Não é conflito de
+// horário: nada de "horário indisponível"; as pendências jurídicas são recarregadas.
+await b.go(base + `/conta/professores/${USERS.T.id}`, 1500);
+await check(await waitFor("document.querySelectorAll('[data-testid=slot-list] button').length >= 1"), "aceite pendente: perfil com horários");
+await pick("14:00");
+const legalReads = () => apiLog.filter((r) => r.method === "GET" && r.path === "/v1/me/legal").length;
+const readsBefore = legalReads();
+state.forceLegal = true;
+await act("reservar sem aceite vigente", "(() => { document.querySelector('[data-testid=book-lesson]').click(); return true; })()");
+await check(await waitFor(text("Para contratar, aceite antes os documentos vigentes: Termos de Uso.")), "409 legal_acceptance_required: mensagem do servidor com os documentos");
+await check(!(await b.evaluate(text("Este horário acabou de ficar indisponível"))), "aceite pendente não é tratado como horário tomado");
+for (let i = 0; i < 30 && legalReads() <= readsBefore; i++) await sleep(100);
+await check(legalReads() > readsBefore, "aceite pendente: pendências jurídicas recarregadas (diálogo de aceite)");
+await check(!apiLog.some((r) => r.method === "POST" && r.path === "/v1/me/legal/acceptances"), "nenhum aceite é registrado sem ação da pessoa");
 
 await b.go(base + "/conta/pagamentos", 1500);
 await check(await waitFor("document.querySelectorAll('[data-testid=payment-row]').length === 3"), "histórico: três pagamentos");

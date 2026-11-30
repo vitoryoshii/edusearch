@@ -8,14 +8,17 @@ from collections.abc import Iterator
 import psycopg
 import pytest
 
+from tests.db.conftest import REPO_ROOT
 from tests.db.test_lesson_protection_db import tk
 from tests.db.test_payments_db import (  # noqa: F401 — fixtures reutilizadas
     abacate,
+    checkout,
     client,
     make_client,
     people,
+    slot,
 )
-from tests.db.test_scheduling_db import cipher, google  # noqa: F401
+from tests.db.test_scheduling_db import book, cipher, google  # noqa: F401
 
 DOCS = (
     "termos-de-uso",
@@ -294,3 +297,142 @@ def test_anonymous_reads_versions_but_never_acceptances(anon) -> None:
     assert len(anon.rows("select id from public.legal_document_versions")) >= 7
     with pytest.raises(psycopg.errors.InsufficientPrivilege):
         anon.rows("select id from public.legal_acceptances")
+
+
+# ------------------------------------------------- contratação exige os aceites vigentes
+
+
+def missing(admin, uid) -> list[str]:
+    return admin.execute("select private.legal_missing_documents(%s) as m", (uid,)).fetchone()["m"]
+
+
+def test_without_current_versions_booking_needs_no_acceptance(client, people, admin) -> None:
+    # Situação atual (1.0 candidata): nada é exigido e a contratação segue normalmente.
+    assert missing(admin, people["s1"]) == [] and missing(admin, people["teacher"]) == []
+    r = checkout(client, people, slot(client, people))
+    assert r.status_code == 201, r.text
+
+
+def test_checkout_requires_student_then_teacher_current_acceptances(
+    client, people, versions, admin
+) -> None:
+    versions.publish("termos-de-uso")
+    versions.publish("politica-de-privacidade", kind="acknowledge")
+    versions.publish("politica-de-cookies", kind="informative")  # nunca exigido
+    versions.publish("termos-do-professor", audience="teacher")
+    versions.publish("cancelamento-reembolso", audience="student")
+    starts = slot(client, people)
+    before = admin.execute(
+        "select count(*) as n from public.lessons where student_id = %s", (people["s1"],)
+    ).fetchone()["n"]
+
+    r = checkout(client, people, starts)
+    assert r.status_code == 409 and r.json()["code"] == "legal_acceptance_required", r.text
+    assert "Termos de Uso" in r.json()["detail"]
+    # Nada foi criado: nem aula, nem cobrança, nem Pix.
+    after = admin.execute(
+        "select count(*) as n from public.lessons where student_id = %s", (people["s1"],)
+    ).fetchone()["n"]
+    assert after == before
+
+    docs = ["termos-de-uso", "politica-de-privacidade", "cancelamento-reembolso"]
+    assert accept(client, people, docs, context="booking").status_code == 201
+    r = checkout(client, people, starts)
+    # O professor também precisa estar em dia; a resposta não expõe os documentos dele.
+    assert r.status_code == 409 and r.json()["code"] == "teacher_legal_acceptance_required"
+    assert "Termos do Professor" not in r.json()["detail"]
+
+    teacher_docs = ["termos-de-uso", "politica-de-privacidade", "termos-do-professor"]
+    assert accept(client, people, teacher_docs, who="teacher", context="account").status_code == 201
+    r = checkout(client, people, starts)
+    assert r.status_code == 201, r.text
+
+
+def test_free_booking_path_is_guarded_too(client, people, versions) -> None:
+    versions.publish("termos-de-uso")
+    starts = slot(client, people, skip=1)
+    r = book(client, people["teacher"], people["tokens"][people["s1"]], starts)
+    # Agenda de testes: mesma regra (o caminho sem Pix não contorna o aceite).
+    assert r.status_code == 409 and r.json()["code"] == "legal_acceptance_required", r.text
+    assert accept(client, people, ["termos-de-uso"]).status_code == 201
+    assert accept(client, people, ["termos-de-uso"], who="teacher").status_code == 201
+    r = book(client, people["teacher"], people["tokens"][people["s1"]], starts)
+    assert r.status_code == 201, r.text
+
+
+def test_database_trigger_is_the_final_guarantee(people, versions, admin) -> None:
+    """Mesmo fora da API (operador, função nova), a aula não nasce sem os aceites."""
+    versions.publish("termos-de-uso")
+    subject = admin.execute("select id from public.subjects where slug = 'matematica'").fetchone()
+    with pytest.raises(psycopg.errors.RaiseException) as exc:
+        admin.execute(
+            "insert into public.lessons (teacher_id, student_id, subject_id, starts_at, ends_at,"
+            " idempotency_key) values (%s, %s, %s, now() + interval '3 days',"
+            " now() + interval '3 days 1 hour', gen_random_uuid())",
+            (people["teacher"], people["s1"], subject["id"]),
+        )
+    assert exc.value.diag.message_primary == "legal_acceptance_required"
+    assert exc.value.diag.message_detail == "termos-de-uso"
+
+
+def test_sql_rule_matches_the_api_pending_rule(client, people, versions, admin) -> None:
+    """private.legal_missing_documents == app.legal.pending_versions (o que o app pede)."""
+    first = versions.publish("termos-de-uso")
+    versions.publish("diretrizes-da-comunidade")
+    versions.publish("politica-de-privacidade", kind="acknowledge")
+    versions.publish("termos-do-professor", audience="teacher")
+    versions.publish("cancelamento-reembolso", audience="student")
+    assert accept(client, people, ["termos-de-uso", "diretrizes-da-comunidade"]).status_code == 201
+    # Nova versão SEM reaceite (diretrizes) e COM reaceite (termos).
+    versions.publish("diretrizes-da-comunidade", reaccept=False)
+    second = versions.publish("termos-de-uso", reaccept=True)
+    assert first != second
+    for who in ("s1", "s2", "teacher"):
+        api = sorted(p["document"] for p in mine(client, people, who)["pending"])
+        assert missing(admin, people[who]) == api, who
+
+
+# ------------------------------------------------- promoção preparada (nunca aplicada aqui)
+
+
+def _promotion_module():
+    import importlib.util
+
+    path = REPO_ROOT / "apps" / "api" / "scripts" / "legal_promotion.py"
+    spec = importlib.util.spec_from_file_location("legal_promotion", path)
+    assert spec and spec.loader
+    mod = importlib.util.module_from_spec(spec)
+    __import__("sys").modules["legal_promotion"] = mod  # @dataclass resolve o módulo por nome
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def test_prepared_promotion_is_atomic_and_rolled_back_here(admin) -> None:
+    """Aplica a migration preparada numa transação DESFEITA: valida sem promover nada."""
+    lp = _promotion_module()
+    docs = lp.load_docs()
+    sql = lp.render(docs, "2030-01-15")
+    with admin.transaction(force_rollback=True):
+        admin.execute(sql)
+        rows = admin.execute(
+            "select document, status, content_sha256, effective_at"
+            " from public.legal_document_versions where version = '1.0'"
+        ).fetchall()
+        assert {r["document"] for r in rows} == set(DOCS)
+        assert all(r["status"] == "current" for r in rows)
+        assert {r["document"]: r["content_sha256"] for r in rows} == {
+            d: docs[d].sha256 for d in DOCS
+        }
+        eff = admin.execute(
+            "select distinct (effective_at at time zone 'America/Sao_Paulo')::text as t"
+            " from public.legal_document_versions where version = '1.0'"
+        ).fetchall()
+        assert [e["t"] for e in eff] == ["2030-01-15 00:00:00"]
+        # Tudo ou nada: aplicar de novo não encontra candidatas e falha sem mudar nada.
+        with pytest.raises(psycopg.errors.RaiseException):
+            with admin.transaction():
+                admin.execute(sql)
+    after = admin.execute(
+        "select status, content_sha256 from public.legal_document_versions where version = '1.0'"
+    ).fetchall()
+    assert all(r["status"] == "candidate" and r["content_sha256"] is None for r in after)

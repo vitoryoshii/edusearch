@@ -12,7 +12,7 @@ from fastapi import Depends
 from app import institutional as inst
 from app.auth.dependencies import get_database
 from app.auth.jwt import AuthenticatedUser
-from app.db import BaseDatabase
+from app.db import BaseDatabase, as_connection_role
 from app.errors import ApiError
 from app.legal import TITLES, document_url, pending_versions
 from app.repositories.profiles import ProfileRepository
@@ -45,6 +45,59 @@ def _version(row: dict[str, Any]) -> LegalDocumentVersion:
     return LegalDocumentVersion(
         **row, title=TITLES[row["document"]], url=document_url(row["document"])
     )
+
+
+def _titles(documents: list[str]) -> str:
+    return ", ".join(TITLES.get(d, d) for d in documents)
+
+
+def acceptance_required(documents: list[str]) -> ApiError:
+    return ApiError(
+        409,
+        "legal_acceptance_required",
+        "Para contratar, aceite antes os documentos vigentes: " + _titles(documents) + ".",
+    )
+
+
+def teacher_acceptance_required() -> ApiError:
+    # Não expõe quais documentos faltam para outra pessoa.
+    return ApiError(
+        409,
+        "teacher_legal_acceptance_required",
+        "Este professor ainda não pode receber reservas. "
+        "Tente outro professor ou volte mais tarde.",
+    )
+
+
+def require_booking_acceptances(conn: psycopg.Connection, student_id: Any, teacher_id: Any) -> None:
+    """Contratação só com os aceites obrigatórios VIGENTES do aluno e do professor.
+
+    Mesma regra do gatilho ``lessons_require_legal_acceptance`` (garantia final no banco); aqui a
+    resposta é um 409 com os documentos. Sem versão vigente, a lista é vazia e nada é exigido.
+    Roda dentro da transação do usuário, como o papel de conexão (a função é privada).
+    """
+    with as_connection_role(conn):
+        row = conn.execute(
+            "select private.legal_missing_documents(%s) as student, "
+            "private.legal_missing_documents(%s) as teacher",
+            (student_id, teacher_id),
+        ).fetchone()
+    assert row is not None  # noqa: S101 — SELECT sem FROM sempre devolve uma linha
+    if row["student"]:
+        raise acceptance_required(list(row["student"]))
+    if row["teacher"]:
+        raise teacher_acceptance_required()
+
+
+def booking_legal_error(exc: psycopg.Error) -> ApiError | None:
+    """Traduz a recusa do gatilho do banco (corrida com uma nova versão vigente)."""
+    msg = (getattr(exc.diag, "message_primary", None) or "").strip()
+    if msg == "legal_acceptance_required":
+        detail = getattr(exc.diag, "message_detail", None) or ""
+        return acceptance_required([d for d in detail.split(",") if d])
+    if msg == "teacher_legal_acceptance_required":
+        return teacher_acceptance_required()
+    return None
 
 
 def institution() -> InstitutionOut:

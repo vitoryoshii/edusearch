@@ -438,6 +438,55 @@ async function ctaParity(googleSelector, label) {
   await check(bad.length === 0, `${label}: CTAs do Google e do e-mail com a mesma largura e altura${bad.length ? " — " + bad.join("; ") : ""}`);
 }
 
+/**
+ * Entrada só com Google (estágio do e-mail "off", como em produção): uma única ação, centrada na
+ * coluna, sem encostar nas laterais; logo → slogan → botão em ordem e com respiro equilibrado; o
+ * rodapé simplificado não cobre o conteúdo. Larguras de 320 a 1440 px, claro e escuro.
+ */
+async function googleOnlyLayout(googleSelector, label) {
+  const bad = [];
+  for (const w of [320, 375, 390, 768, 1024, 1440]) {
+    for (const dark of [false, true]) {
+      await b.viewport(w, { dark });
+      await sleep(350);
+      const r = await b.evaluate(`(() => {
+        if (document.querySelector('[data-testid=email-open], [data-testid=email-access], #email-status')) return "e-mail visível";
+        const g = document.querySelector(${JSON.stringify(googleSelector)});
+        const logo = [...document.querySelectorAll('h1 img')].find((i) => i.getBoundingClientRect().width > 0);
+        const sub = document.querySelector('[data-testid=entry-subtitle]');
+        const foot = document.querySelector('[data-testid=entry-footer] > div');
+        if (!g || !logo || !sub || !foot) return "elemento ausente";
+        const a = g.getBoundingClientRect(), l = logo.getBoundingClientRect(), s = sub.getBoundingClientRect(), f = foot.getBoundingClientRect();
+        const vw = document.documentElement.clientWidth, cx = vw / 2;
+        if (Math.abs((a.left + a.right) / 2 - cx) > 2 || Math.abs((l.left + l.right) / 2 - cx) > 2) return "fora do centro horizontal (botão " + Math.round(a.left) + "–" + Math.round(a.right) + ", logo " + Math.round(l.left) + "–" + Math.round(l.right) + ", janela " + vw + ")";
+        if (a.left < 16 || vw - a.right < 16) return "encosta na borda";
+        if (!(l.bottom < s.top && s.bottom < a.top)) return "ordem logo → slogan → botão";
+        const g1 = s.top - l.bottom, g2 = a.top - s.bottom;
+        if (g1 < 8 || g2 < 24 || g2 > 72) return "espaçamento " + Math.round(g1) + "/" + Math.round(g2);
+        if (a.bottom > f.top) return "rodapé sobrepõe o botão";
+        if (document.documentElement.scrollWidth > innerWidth + 1) return "rolagem horizontal";
+        return "";
+      })()`);
+      if (r) bad.push(`${w}px ${dark ? "escuro" : "claro"}: ${r}`);
+    }
+  }
+  await b.viewport(1280);
+  await sleep(200);
+  await check(bad.length === 0, `${label}: só Google, centralizado e equilibrado em 320–1440 px, claro e escuro${bad.length ? " — " + bad.join("; ") : ""}`);
+}
+
+/** Rodapé simplificado da tela de acesso: links oficiais, copyright curto e nenhum dado empresarial. */
+const ENTRY_FOOTER_OK = `(() => {
+  const f = document.querySelector('[data-testid=entry-footer]');
+  if (!f) return false;
+  const links = [...f.querySelectorAll('nav a')].map((a) => a.textContent.replace(/\\s*\\(abre em nova aba\\)/, '').trim() + '=' + a.getAttribute('href'));
+  return links.join('|') === 'Termos de Uso=https://edusearch.com.br/termos-de-uso|Privacidade=https://edusearch.com.br/politica-de-privacidade|Ajuda=https://edusearch.com.br/contato'
+    && [...f.querySelectorAll('nav a')].every((a) => a.target === '_blank' && a.rel.includes('noreferrer'))
+    && document.querySelector('[data-testid=entry-copyright]')?.textContent.trim() === '© 2026 EduSearch'
+    && !/CNPJ|VyteTech|São Paulo|Todos os direitos reservados|68\\.154\\.130/.test(document.body.innerText)
+    && !document.querySelector('[data-testid=institutional-signature]');
+})()`;
+
 /* ------------------------------ 1. Versão pública ------------------------------ */
 console.log(`Versão pública (${publicBase}) — login real desligado`);
 b.setStep("público /");
@@ -447,16 +496,14 @@ await check(
   "título EduSearch (logo oficial) e subtítulo \"Conectando alunos e professores.\"",
 );
 await check(
-  await b.evaluate(`(() => { const x = document.querySelector('[data-testid=email-open]'); return !!x && x.textContent.trim() === 'Continuar com e-mail' && x.getAttribute('aria-disabled') === 'true' && parseFloat(getComputedStyle(x).borderRadius) >= 999; })()`),
-  "\"Continuar com e-mail\" em pílula e desabilitado sem configuração",
-);
-await act("clicar no e-mail desabilitado", `(() => { document.querySelector('[data-testid=email-open]').click(); return true; })()`);
-await check(await b.evaluate(`!document.querySelector('[data-testid=email-access]') && ${text("O acesso por e-mail estará disponível em breve.")}`), "e-mail desabilitado não abre formulário e explica o motivo");
+  await b.evaluate(`!document.querySelector('[data-testid=email-open], [data-testid=email-access]') && !/Continuar com e-mail|acesso por e-mail/i.test(document.body.innerText)`),
+  "Google como único método: sem \"Continuar com e-mail\", sem aviso \"em breve\" e sem formulário de e-mail",
+)
 await check(await b.evaluate(`parseFloat(getComputedStyle(document.querySelector('[data-testid=google-signin-disabled]')).borderRadius) >= 999`), "botão do Google em pílula");
 await check(await b.evaluate(`!/HackBrasil/.test(document.body.innerText)`), "sem mensagens de marketing na tela de acesso");
 await check(await b.evaluate(`!!document.querySelector('main img[alt="EduSearch"]')`), "logo oficial centralizado");
 await check(await b.evaluate(`document.querySelector('[data-testid=google-signin-disabled]')?.getAttribute('aria-disabled') === 'true'`), "botão do Google desabilitado sem configuração");
-await ctaParity("[data-testid=google-signin-disabled]", "versão pública");
+await googleOnlyLayout("[data-testid=google-signin-disabled]", "versão pública");
 await check(await b.evaluate(`!document.querySelector('script[src*="accounts.google.com"]')`), "GIS não é carregado sem configuração");
 await check(
   await b.evaluate(`[...document.querySelectorAll('a')].some((a) => a.textContent.trim() === 'Explorar demonstração' && a.getAttribute('href') === '/perfil-de-acesso')`),
@@ -466,9 +513,10 @@ await check(
   await b.evaluate(`!document.querySelector('input[type=password], input[type=email]') && !/Criar conta|Já tenho uma conta|Começar agora|continue com e-mail/i.test(document.body.innerText)`),
   "sem login/cadastro por e-mail e senha nem botões separados",
 );
+await check(await b.evaluate(ENTRY_FOOTER_OK), "rodapé simplificado: Termos de Uso · Privacidade · Ajuda (páginas oficiais) e © 2026 EduSearch, sem CNPJ nem assinatura");
 await check(
-  await b.evaluate(`!!document.querySelector('[data-testid=legal-pending]') && ${text("Ao continuar, você poderá consultar nossos Termos de Uso e nossa Política de Privacidade.")} && !document.querySelector('footer a') && !/aceito|concordo|li e aceito/i.test(document.body.innerText) && !document.querySelector('input[type=checkbox]')`),
-  "texto jurídico sem links (documentos não publicados) e sem aceite fictício",
+  await b.evaluate(`!/aceito|concordo|li e aceito/i.test(document.body.innerText) && !document.querySelector('input[type=checkbox]')`),
+  "entrada sem aceite fictício (o login não aceita documentos)",
 );
 await axe("entrada (versão pública)");
 await shot("entrada-publica");

@@ -879,6 +879,12 @@ describe("documentos jurídicos e dados institucionais", () => {
     assert.equal(institutional.location, "São Paulo – SP, Brasil");
     assert.equal(institutional.copyright, "© 2026 EduSearch. Todos os direitos reservados.");
     assert.equal(institutional.documentVersion, "1.0");
+  });
+  test("tela de acesso: copyright curto derivado da mesma fonte, sem a assinatura empresarial", async () => {
+    const { COMPACT_COPYRIGHT, INSTITUTIONAL_FOOTER } = await import("../../../packages/ui/src/institutional.ts");
+    assert.equal(COMPACT_COPYRIGHT, "© 2026 EduSearch");
+    // O rodapé completo continua disponível (website, Configurações, páginas jurídicas).
+    assert.ok(INSTITUTIONAL_FOOTER.some((l) => l.includes("CNPJ")));
     assert.ok(!/\bLTDA\b/i.test(JSON.stringify(institutional)));
     assert.deepEqual(Object.values(institutional.channels).map((c) => c.email).sort(), [
       "comercial@edusearch.com.br", "contato@edusearch.com.br", "financeiro@edusearch.com.br", "juridico@edusearch.com.br",

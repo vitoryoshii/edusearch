@@ -77,7 +77,7 @@ Cada recurso tem o próprio estágio — `off`, `testing` ou `production` — de
 | Variável | Padrão | Observação |
 | -------- | ------ | ---------- |
 | `VITE_STAGE_GOOGLE_AUTH` | `testing` (se Supabase + Client ID estiverem configurados) | Em `testing`, a tela mostra "Fase de testes: somente contas autorizadas." |
-| `VITE_STAGE_EMAIL_AUTH` | `off` | Entrar com e-mail e senha. Desligado: o botão "Continuar com e-mail" aparece desabilitado, com explicação |
+| `VITE_STAGE_EMAIL_AUTH` | `off` | Entrar com e-mail e senha. Desligado (padrão e **produção v1.x**): o Google é o único método — a entrada não mostra botão, aviso nem formulário de e-mail. A arquitetura (Supabase Auth, `EmailAccess`, páginas `/auth/*`) continua no código e nos testes de CI |
 | `VITE_STAGE_EMAIL_SIGNUP` | `off` | Criar conta com e-mail. Nunca fica acima de `VITE_STAGE_EMAIL_AUTH` |
 
 Travas automáticas: sem configuração técnica, o recurso fica `off`; `production` exige documentos jurídicos publicados (`VITE_LEGAL_*`), senão cai para `testing`. Pagamentos são sempre simulados nesta fase (não há variável para ativá-los).
