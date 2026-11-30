@@ -48,4 +48,10 @@ export const INSTITUTIONAL_FOOTER: readonly string[] = [
   INSTITUTIONAL.copyright,
 ];
 
+/**
+ * Copyright curto ("© 2026 EduSearch"), para superfícies mínimas como a tela de acesso. Derivado de
+ * `copyright`: o ano e o nome continuam com fonte única.
+ */
+export const COMPACT_COPYRIGHT: string = INSTITUTIONAL.copyright.replace(/\.\s*Todos os direitos reservados\.?$/, "");
+
 export const mailto = (key: ChannelKey) => `mailto:${INSTITUTIONAL.channels[key].email}`;

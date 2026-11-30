@@ -158,7 +158,7 @@ jobs:
           curl -sf http://localhost:5191/src/main.tsx > /dev/null
           sleep 2
 
-      - name: Entrada única, Google, e-mail e onboarding (GIS pílula, nonce, e-mail sem enumeração, sessão, avatar, logout, demo, axe, 320–1440 px)
+      - name: Entrada única, Google, e-mail e onboarding (só Google com e-mail off, rodapé simplificado, GIS pílula, nonce, e-mail sem enumeração, sessão, avatar, logout, demo, axe, 320–1440 px)
         if: success() || failure()
         timeout-minutes: 8
         run: node apps/web/scripts/auth.mjs http://localhost:5190 http://localhost:5191 "$RUNNER_TEMP/auth-screens" 2>&1 | tee "$RUNNER_TEMP/logs/auth.log"
