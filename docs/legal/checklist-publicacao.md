@@ -1,6 +1,8 @@
-# Checklist de publicação — documentos jurídicos V1.0
+# Controle interno de publicação — documentos jurídicos V1.0
 
-Documentos-fonte (versão **1.0 candidata**, `status: candidata`, **não vigentes**):
+> **Documento interno.** Não é publicado no website. Reúne as verificações jurídicas, cadastrais e comerciais que antecedem a vigência dos documentos e a abertura comercial. Os documentos públicos não exibem marcadores nem anotações editoriais.
+
+## Situação
 
 | Documento | Arquivo | URL pública | Aceite |
 | --- | --- | --- | --- |
@@ -12,86 +14,78 @@ Documentos-fonte (versão **1.0 candidata**, `status: candidata`, **não vigente
 | Proteção de Aula | [protecao-de-aula.md](protecao-de-aula.md) | `/protecao-de-aula` | aceite (todos) |
 | Diretrizes da Comunidade | [diretrizes-da-comunidade.md](diretrizes-da-comunidade.md) | `/diretrizes-da-comunidade` | aceite (todos) |
 
-Os documentos foram redigidos para o comportamento real do EduSearch e com base na LGPD, no Marco Civil da Internet, no CDC, no Decreto nº 7.962/2013, no ECA e na Lei nº 15.211/2025 (ECA Digital), mas **não substituem a revisão por advogado(a)**.
+Todos estão na **versão 1.0, redação final** (`status: final`), **sem data de vigência** (`effective:` vazio). Finalizar a redação não inicia a vigência.
 
-## Como a publicação funciona
+## Estados do documento (front matter)
 
-1. Os arquivos `.md` são a única fonte do texto. O website gera as páginas no build (`apps/website`), com aviso "não vigente" e `noindex` enquanto o status não for `aprovado`.
-2. O build **falha** se um documento estiver com `status: aprovado` e ainda contiver marcadores `[[REVISAR: …]]`.
-3. Identificação e canais vêm de uma fonte única: `packages/ui/src/institutional.json` (website, PWA e Admin). A API tem um espelho em `apps/api/app/institutional.py`, e um teste falha se divergirem. Campos não informados (`registeredName`, `address`) ficam `null` e aparecem como "pendente".
-4. O aceite é **versionado no banco** (migration `20261129130000_legal_acceptance.sql`):
-   - `public.legal_document_versions`: histórico de versões; uma `current` por documento; conteúdo imutável depois de publicado.
-   - `public.legal_acceptances`: quem aceitou qual versão, contexto e data do servidor. Append-only: ninguém altera ou apaga (gatilho + RLS + ausência de grants). Aceites antigos são preservados no reaceite.
-   - A versão 1.0 foi registrada como `candidate`: **nenhum aceite é possível e o app não pede nada** até uma versão ser promovida.
+| `status` | Significado | Página pública |
+| --- | --- | --- |
+| `rascunho` | Em elaboração; pode conter marcadores `[[REVISAR: …]]` | `noindex`; marcadores destacados |
+| `final` | Redação concluída; **não vigente** | `noindex`; versão, data de atualização e "Início de vigência informado nesta página na publicação" |
+| `vigente` | Em vigor; exige `effective: AAAA-MM-DD` | indexável; "Em vigor desde DD/MM/AAAA" |
 
-### Procedimento para tornar uma versão vigente (após todas as validações)
+O build do website **falha** se um documento `final` ou `vigente` contiver marcadores, se um `vigente` não tiver data efetiva ou se o status for desconhecido.
 
-1. Resolver os `[[REVISAR]]`, mudar `status: aprovado`, conferir `version` e `updated` em cada arquivo.
-2. Calcular o hash do texto aprovado: `sha256sum docs/legal/<documento>.md`.
-3. Criar **uma nova migration** (nunca editar a anterior) que, para cada documento:
-   - marca a versão anterior `current` como `superseded` (se houver);
-   - marca a versão aprovada como `current`, com `content_sha256` e `effective_at`;
-   - define `requires_reacceptance` conforme a orientação jurídica.
-4. Aplicar a migration no Supabase hospedado **somente com autorização**.
-5. Publicar o website e, no app (Cloudflare Pages → `edusearch-app`), definir `VITE_LEGAL_TERMS_URL` e `VITE_LEGAL_PRIVACY_URL`.
-6. A partir daí, o app pede o aceite (ou reaceite) das versões vigentes, sem caixas pré-marcadas.
+## Fonte única de dados institucionais
 
-## 1. Identificação — situação
+`packages/ui/src/institutional.json` (website, PWA e Admin), espelhado em `apps/api/app/institutional.py` (teste de paridade).
 
-- [x] Marca empresarial: **VyteTech Solutions**
-- [x] CNPJ: **68.154.130/0001-12** (dígitos verificadores conferidos em teste)
-- [x] Enquadramento informado: **MEI** (sem sufixo LTDA)
-- [x] Canais oficiais: contato, suporte, financeiro, privacidade, jurídico, comercial e segurança `@edusearch.com.br`
-- [ ] **Nome empresarial registrado** exatamente como no cartão CNPJ
-- [ ] **Endereço cadastral** completo
-- [ ] Compatibilidade do enquadramento MEI (atividades/CNAE e limite de faturamento) com a operação de intermediação e o recebimento da comissão
-- [ ] Encarregado (DPO) ou confirmação da dispensa da Resolução CD/ANPD nº 2/2022 (canal `privacidade@` já definido)
-- [ ] Adesão ao consumidor.gov.br (opcional) e prazo de resposta do atendimento
-- [ ] Foro para relações que não sejam de consumo (professores)
+- Marca/empresa operadora: **VyteTech Solutions**; CNPJ **68.154.130/0001-12**; localização **São Paulo – SP, Brasil**.
+- Marca e nome empresarial cadastral são campos separados (`brand` × `registeredName`). Dados não fornecidos ficam `null` e **não aparecem** nas páginas públicas.
+- Rodapé padronizado: assinatura, CNPJ, localização e "© 2026 EduSearch. Todos os direitos reservados.".
 
-## 2. Regras comerciais
+## Aceite versionado
 
-- [x] Comissão padrão: **15%** sobre o valor da aula, congelada na reserva
-- [x] Processador: **AbacatePay**; pagamento por **Pix**
-- [x] Cancelamento pelo app até o fim da aula; aula paga cancelada → solicitação de reembolso integral, processada manualmente (comportamento implementado)
-- [x] Reserva aguardando pagamento por 15 minutos (`API_PAYMENTS_HOLD_SECONDS=900`)
-- [ ] **Homologação comercial da AbacatePay** e do split em produção (pagamentos de produção continuam desligados)
-- [ ] Tarifas do processador e quem as suporta (inclusive em reembolsos)
-- [ ] Prazo máximo de reembolso; aplicação do direito de arrependimento a aulas já realizadas
-- [ ] Regras de antecedência e ausência sem aviso, se forem adotadas (hoje não há multa nem retenção)
-- [ ] Prazo, retenções e documentos fiscais dos repasses; **saques continuam desativados** (`API_SUBACCOUNT_WITHDRAWALS_ENABLED=false`)
-- [ ] Confirmação por escrito da AbacatePay sobre saques diretos na subconta (ver `docs/lesson-protection.md`)
-- [ ] Prazo de aviso prévio para mudanças na comissão e nos documentos
-- [ ] Descontos progressivos, indicações e premiações: **sem regras definitivas** — não publicar
+Migration `20261129130000_legal_acceptance.sql` (não aplicada no ambiente hospedado):
 
-## 3. Privacidade e segurança — pendências
+- `public.legal_document_versions`: histórico por documento, uma versão `current`, conteúdo imutável depois de publicado.
+- `public.legal_acceptances`: usuário, documento, versão, contexto e data e hora do servidor. Append-only (gatilho + RLS + ausência de grants); aceites anteriores preservados no reaceite.
+- A versão 1.0 está registrada como `candidate`: o app não pede aceite até a promoção.
 
-- [x] Fornecedores ativos descritos: Google, Supabase, Cloudflare, Vercel, Resend e AbacatePay (quando liberada)
-- [x] Armazenamento no navegador auditado no código: `edusearch-auth`, `edusearch-account-role:<id>`, `edusearch-theme` e cache do service worker
-- [x] RLS aplicado e testado automaticamente (inclusive nos aceites)
-- [ ] Região do projeto Supabase e mecanismo de transferência internacional (art. 33 LGPD)
-- [ ] Registros mantidos pelo Supabase, Cloudflare e Vercel e seus prazos
-- [ ] Prazos efetivos de exclusão, backups, registros financeiros e de aceite
-- [ ] Avaliação de legítimo interesse (segurança, prevenção a fraude, credenciamento)
-- [ ] Contratos de operador (DPA) e suboperadores de cada fornecedor
+### Procedimento para iniciar a vigência
+
+1. Concluir todos os itens obrigatórios abaixo.
+2. Em cada documento: `status: vigente` e `effective: AAAA-MM-DD` (data efetiva); conferir `version` e `updated`.
+3. `sha256sum docs/legal/<documento>.md` para o hash do texto publicado.
+4. **Nova migration** (nunca editar a anterior) que marca a versão anterior `current` como `superseded` (se houver) e a 1.0 como `current`, com `content_sha256` e `effective_at`; `requires_reacceptance` conforme a orientação jurídica.
+5. Aplicar a migration somente com autorização.
+6. Publicar o website; no app (Cloudflare Pages → `edusearch-app`), definir `VITE_LEGAL_TERMS_URL` e `VITE_LEGAL_PRIVACY_URL`.
+
+## Verificações obrigatórias antes da vigência e da abertura comercial
+
+### Cadastrais
+- [x] Empresa operadora (marca empresarial), CNPJ e localização aprovados
+- [ ] Nome empresarial exatamente como no cartão CNPJ (manter separado da marca)
+- [ ] Endereço cadastral completo (logradouro, número, CEP), se exigido para a publicação (Decreto nº 7.962/2013, art. 2º)
+- [ ] Compatibilidade do enquadramento informado (MEI) — atividades/CNAE e faturamento — com a intermediação e o recebimento da comissão
+
+### Jurídicas
+- [ ] Revisão jurídica final dos sete documentos, registrada
+- [ ] Encarregado (DPO) ou confirmação da dispensa da Resolução CD/ANPD nº 2/2022 (canal `privacidade@` definido)
+- [ ] Região do Supabase e mecanismo de transferência internacional (art. 33 LGPD); DPAs e suboperadores dos fornecedores
+- [ ] Prazos de retenção (conta encerrada, registros financeiros e de aceite, backups e logs de fornecedores)
+- [ ] Avaliação de legítimo interesse (segurança, fraude, credenciamento)
 - [ ] Procedimentos internos de incidente (art. 48) e de atendimento ao titular (arts. 18 e 19)
-- [ ] Google: verificação do app OAuth para o escopo de agenda, se exigida
+- [ ] Aplicação do direito de arrependimento a aulas já realizadas no prazo
+- [ ] Bloqueio de ações no servidor sem aceite vigente, se exigido pela orientação jurídica
 
-## 4. Crianças e adolescentes
+### Comerciais e financeiras
+- [x] Comissão padrão de 15%, fixada na reserva; Pix via AbacatePay
+- [x] Cancelamento sem multa até o fim da aula; reembolso integral por solicitação manual
+- [ ] **Homologação comercial da AbacatePay** e do split em produção (pagamentos de produção continuam desligados)
+- [ ] Tarifas do processador, quem as suporta e como são informadas ao professor
+- [ ] Prazo de processamento de reembolsos
+- [ ] Prazo e condições dos repasses; documentos fiscais
+- [ ] Saques: **continuam desativados** (`API_SUBACCOUNT_WITHDRAWALS_ENABLED=false`); confirmar com a AbacatePay saques diretos na subconta
+- [ ] Prazo de aviso prévio para mudanças na comissão e nos documentos
 
-Situação: **não há contas reais de menores de 18 anos**. Nada muda nesta versão. Antes de qualquer abertura: aferição de idade confiável, participação verificável de responsáveis, privacidade reforçada e revisão da Lei nº 15.211/2025 e do Decreto nº 12.880/2026.
+### Crianças e adolescentes
+Sem contas de menores de 18 anos. Qualquer abertura exige aferição de idade confiável, participação verificável dos responsáveis e revisão da Lei nº 15.211/2025 e do Decreto nº 12.880/2026.
 
-## 5. E-mails transacionais (Resend)
+### E-mails transacionais (Resend)
+- [x] 17 templates publicados; IDs, aliases, variáveis e remetentes preservados (`apps/api/app/notifications.py`)
+- [x] A API envia apenas `from`, `to` e `template`: **o Reply-To definido em cada template é respeitado** (teste `tests/test_institutional.py`)
+- [ ] Conferir no painel do Resend o Reply-To por template: suporte, financeiro (reserva, pagamento, cancelamento) e segurança (acesso)
 
-- [x] 17 templates publicados no Resend (aliases, IDs e variáveis preservados; contrato em `apps/api/app/notifications.py`)
-- [x] A API envia apenas `from`, `to` e `template` (sem `reply_to` e sem `subject`): **o Reply-To configurado no template não é sobrescrito** (teste `tests/test_institutional.py`)
-- [ ] Conferir no painel do Resend o Reply-To de cada template: suporte (`suporte@`), financeiro (`financeiro@`: reserva, pagamento e cancelamento) e segurança (`seguranca@`: acesso)
-
-## 6. Publicação
-
-- [ ] Revisão jurídica concluída e registrada
-- [ ] Validação cadastral e comercial concluídas
-- [ ] Todos os `[[REVISAR]]` resolvidos e `status: aprovado`
-- [ ] Migration de promoção das versões aplicada com autorização
-- [ ] Variáveis `VITE_LEGAL_*` definidas no app e novo deploy
-- [ ] Comunicação aos usuários, se houver mudança relevante
+### Google OAuth
+- [ ] Informar as URLs dos documentos na tela de consentimento (Branding) e verificar o app, se exigido para o escopo de agenda

@@ -1,19 +1,18 @@
 ---
 title: Termos do Professor
 slug: termos-do-professor
-status: candidata
+status: final
 version: 1.0
-updated: 2026-11-29
-description: Condições para professores que oferecem aulas pelo EduSearch.
+updated: 2026-11-30
+effective:
+description: Condições para professores independentes que oferecem aulas pelo EduSearch.
 ---
 
-> **Versão 1.0 candidata à publicação.** Este documento ainda não está em vigor e depende da validação cadastral, jurídica e comercial. A homologação comercial de pagamentos permanece pendente.
-
-Estes Termos complementam os [Termos de Uso](termos-de-uso.md) e se aplicam a quem oferece aulas pelo EduSearch, solução da VyteTech Solutions (CNPJ 68.154.130/0001-12).
+Estes Termos complementam os [Termos de Uso](termos-de-uso.md) e se aplicam a quem oferece aulas pelo EduSearch, plataforma operada sob a marca empresarial VyteTech Solutions (CNPJ 68.154.130/0001-12), com localização em São Paulo – SP, Brasil.
 
 ## 1. Quem pode participar
 
-A pessoa que inicia o cadastro de professor deve ser maior de 18 anos e fornecer dados corretos. Escolher "Quero ensinar" inicia o fluxo da conta, mas não publica um perfil nem garante aprovação no credenciamento.
+A pessoa que inicia o cadastro de professor deve ser maior de 18 anos e fornecer dados corretos. O cadastro é gratuito. Escolher "Quero ensinar" inicia o fluxo da conta, mas não publica um perfil nem garante aprovação no credenciamento.
 
 ## 2. Perfil e informações profissionais
 
@@ -21,22 +20,20 @@ O professor é responsável por manter corretos seus dados, disciplinas, formaç
 
 O perfil só aparece na busca e nas recomendações depois de **credenciado e publicado**, com preço, duração e disponibilidade válidos. Avaliações, notas ou selos inventados são proibidos.
 
-## 3. Credenciamento
+## 3. Credenciamento profissional
 
 O credenciamento exige dados profissionais, declaração de maioridade, aceite da versão destes Termos exibida no fluxo e documentos de identidade e de formação, enviados para armazenamento privado.
 
 - Verificações automáticas conferem formato, integridade e duplicidade dos arquivos e a completude do cadastro. Elas nunca reprovam sozinhas.
 - A **aprovação exige evidência de fonte externa confiável** (registro oficial ou assinatura digital validada). Sem essa evidência, o credenciamento fica pendente: o EduSearch não aprova professores apenas por declaração.
 - Correções podem ser pedidas; uma reprovação só ocorre após revisão humana.
-- O professor pode contestar a decisão pelo próprio fluxo e pedir revisão humana de decisões automatizadas (art. 20 da LGPD) pelo canal suporte@edusearch.com.br.
+- O professor pode contestar a decisão pelo próprio fluxo e pedir revisão de decisões automatizadas (art. 20 da LGPD) pelo canal [suporte@edusearch.com.br](mailto:suporte@edusearch.com.br).
 
 O credenciamento não é certificação pública nem garantia de qualidade.
 
 ## 4. Relação entre professor e EduSearch
 
-O professor presta o serviço educacional como profissional independente. Não há vínculo empregatício, exclusividade, número mínimo de alunos, aulas ou renda garantida. O professor define seus preços e sua disponibilidade e é responsável pelas próprias obrigações fiscais, inclusive a emissão de documentos fiscais quando exigida.
-
-[[REVISAR: responsabilidade pela emissão de documentos fiscais da comissão e das aulas]]
+O professor presta o serviço educacional como profissional independente. Não há vínculo empregatício, exclusividade, número mínimo de alunos, aulas ou renda garantida. O professor define seus preços e sua disponibilidade e é responsável pelas próprias obrigações fiscais e previdenciárias, inclusive a emissão de documentos fiscais pelas aulas quando exigida.
 
 ## 5. Aulas, agenda e ferramentas
 
@@ -46,18 +43,18 @@ O professor presta o serviço educacional como profissional independente. Não h
 
 Não se deve gravar, compartilhar ou reutilizar aulas e dados dos estudantes sem base e autorização adequadas. O EduSearch não promete resultado de aprendizagem.
 
-## 6. Comissão, pagamentos e repasses
+## 6. Comissão, pagamentos, split, repasses e saques
 
-A homologação comercial dos pagamentos está pendente; cobrança e repasses comerciais ainda não estão disponíveis. Quando a contratação paga for liberada:
+Pagamentos, repasses e saques são serviços sujeitos à disponibilidade e às condições apresentadas ao professor antes da adesão. Quando a contratação paga estiver disponível:
 
-- a comissão padrão prevista é de **15% sobre o valor de cada aula**; a parte do professor é de 85%. Os valores são calculados em centavos e congelados na reserva;
+- a comissão padrão prevista é de **15% sobre o valor de cada aula**; a parte do professor é de 85%. Os valores são calculados em centavos e fixados na reserva;
 - o aluno paga por **Pix**, processado pela **AbacatePay**;
-- para receber, o professor cadastra uma subconta na AbacatePay. O CPF ou CNPJ vai somente ao processador; o EduSearch guarda os quatro últimos dígitos. Em produção, sem subconta válida no ambiente, a cobrança não é criada;
-- a parte do professor é destinada à subconta por divisão de valores (split), conforme a integração efetivamente homologada;
+- para receber, o professor cadastra uma subconta na AbacatePay. O CPF ou CNPJ vai somente ao processador; o EduSearch guarda os quatro últimos dígitos. Sem subconta válida, a cobrança não é criada;
+- a parte do professor é destinada à subconta por divisão de valores (split), conforme a integração disponível para a conta;
 - a parte do professor só se torna **elegível** depois que a aula é concluída pelas regras da Proteção de Aula. Contestação aberta, reembolso ou disputa no Pix (MED) bloqueiam o valor correspondente;
-- **saques solicitados pela Plataforma não estão disponíveis nesta versão.**
+- **saques solicitados pela Plataforma só são oferecidos quando disponíveis**, e nunca acima do valor elegível.
 
-[[REVISAR: tarifas da AbacatePay e quem as suporta, prazo de repasse, retenções e tratamento de saques feitos diretamente na subconta da AbacatePay]]
+Eventuais custos operacionais e o prazo de repasse são informados ao professor antes da adesão aos pagamentos.
 
 ## 7. Dados, segurança e conduta
 
@@ -65,10 +62,12 @@ A [Política de Privacidade](politica-de-privacidade.md) descreve autenticação
 
 ## 8. Suspensão e encerramento
 
-Suspeitas de fraude, risco, assédio ou informação falsa podem levar a análise humana e a medidas proporcionais, inclusive suspensão do perfil e bloqueio de valores ainda não elegíveis, com informação do motivo e possibilidade de esclarecimento, salvo quando isso comprometer a segurança de terceiros. O encerramento da conta pode ser pedido em suporte@edusearch.com.br; aulas futuras devem ser canceladas antes, e valores pendentes seguem as regras desta seção e da Política de Cancelamento e Reembolso.
+Suspeitas de fraude, risco, assédio ou informação falsa podem levar a análise humana e a medidas proporcionais, inclusive suspensão do perfil e bloqueio de valores ainda não elegíveis, com informação do motivo e possibilidade de esclarecimento, salvo quando isso comprometer a segurança de terceiros. O encerramento da conta pode ser pedido em [suporte@edusearch.com.br](mailto:suporte@edusearch.com.br); aulas futuras devem ser canceladas antes, e valores pendentes seguem esta seção e a [Política de Cancelamento e Reembolso](cancelamento-reembolso.md).
 
-## 9. Menores de idade e pendências
+## 9. Menores de idade
 
-Contas reais de menores de 18 anos não são aceitas no momento, nem como alunos nem como professores. A expansão do público depende da análise do melhor interesse, da Lei nº 15.211/2025 (ECA Digital), de sua regulamentação e de salvaguardas verificáveis.
+Contas de menores de 18 anos não são aceitas, nem como alunos nem como professores.
 
-[[REVISAR: nome empresarial registrado, endereço cadastral, foro para a relação com professores e revisão jurídica final.]]
+## 10. Atendimento e foro
+
+Dúvidas: [suporte@edusearch.com.br](mailto:suporte@edusearch.com.br); pagamentos e repasses: [financeiro@edusearch.com.br](mailto:financeiro@edusearch.com.br); notificações jurídicas: [juridico@edusearch.com.br](mailto:juridico@edusearch.com.br). Aplica-se a legislação brasileira e o foro competente definido pela legislação processual.

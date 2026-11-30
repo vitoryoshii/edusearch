@@ -1,17 +1,16 @@
 ---
 title: Política de Cookies
 slug: politica-de-cookies
-status: candidata
+status: final
 version: 1.0
-updated: 2026-11-29
+updated: 2026-11-30
+effective:
 description: Como o EduSearch usa cookies e tecnologias de armazenamento no site e no aplicativo.
 ---
 
-> **Versão 1.0 candidata à publicação.** Este documento ainda não está em vigor e depende da validação cadastral e jurídica. Ele é informativo: não exige aceite.
-
 ## 1. Escopo
 
-Esta Política descreve os cookies e as tecnologias de armazenamento usados no site institucional (https://edusearch.com.br) e no aplicativo (https://app.edusearch.com.br), mantidos pela VyteTech Solutions (CNPJ 68.154.130/0001-12). O tratamento de dados pessoais está descrito na [Política de Privacidade](politica-de-privacidade.md).
+Esta Política descreve os cookies e as tecnologias de armazenamento usados no site institucional ([edusearch.com.br](https://edusearch.com.br)) e no aplicativo ([app.edusearch.com.br](https://app.edusearch.com.br)), operados pela VyteTech Solutions (CNPJ 68.154.130/0001-12). O tratamento de dados pessoais está descrito na [Política de Privacidade](politica-de-privacidade.md). Esta Política é informativa e não exige aceite.
 
 ## 2. Cookies no site institucional
 
@@ -44,8 +43,4 @@ Novas tecnologias de armazenamento só serão usadas depois de atualizar esta Po
 
 ## 7. Contato
 
-Dúvidas sobre esta Política: privacidade@edusearch.com.br.
-
-## 8. Pendências para vigência
-
-[[REVISAR: nome empresarial registrado e endereço cadastral do controlador; revisão jurídica final.]]
+Dúvidas sobre esta Política: [privacidade@edusearch.com.br](mailto:privacidade@edusearch.com.br).

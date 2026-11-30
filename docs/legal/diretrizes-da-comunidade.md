@@ -1,13 +1,12 @@
 ---
 title: Diretrizes da Comunidade
 slug: diretrizes-da-comunidade
-status: candidata
+status: final
 version: 1.0
-updated: 2026-11-29
+updated: 2026-11-30
+effective:
 description: Padrões de convivência e conduta para a comunidade EduSearch.
 ---
-
-> **Versão 1.0 candidata à publicação.** Este documento ainda não está em vigor e depende da validação jurídica. Contas reais são destinadas a maiores de 18 anos.
 
 ## 1. Princípios
 
@@ -27,12 +26,12 @@ Proteja suas credenciais, não compartilhe contas e não tente acessar dados de 
 
 ## 5. Crianças e adolescentes
 
-Contas reais de menores de 18 anos não são aceitas no momento. Estas Diretrizes não autorizam contato ou atendimento a menores. Qualquer futura abertura dependerá da legislação de proteção da infância, da Lei nº 15.211/2025 (ECA Digital), de sua regulamentação e de salvaguardas verificáveis.
+Contas de menores de 18 anos não são aceitas. Estas Diretrizes não autorizam contato ou atendimento a menores.
 
 ## 6. Denúncia e resposta
 
-- Condutas que violem estas Diretrizes podem ser denunciadas pelo canal suporte@edusearch.com.br, com o máximo de detalhes possível (data, aula, descrição).
-- Acessos suspeitos, incidentes e vulnerabilidades: seguranca@edusearch.com.br.
+- Condutas que violem estas Diretrizes podem ser denunciadas em [suporte@edusearch.com.br](mailto:suporte@edusearch.com.br), com o máximo de detalhes possível (data, aula, descrição).
+- Acessos suspeitos, incidentes e vulnerabilidades: [seguranca@edusearch.com.br](mailto:seguranca@edusearch.com.br).
 - Problemas em uma aula paga também podem ser registrados pela contestação da [Política de Proteção de Aula](protecao-de-aula.md).
 - Cada denúncia é analisada por uma pessoa da equipe.
 
@@ -40,8 +39,4 @@ Em risco imediato, procure os serviços públicos de emergência (190, 192 ou 19
 
 ## 7. Medidas e contestação
 
-Conforme a gravidade e as evidências, as medidas podem incluir orientação, remoção de conteúdo, suspensão do perfil, bloqueio de valores ainda não elegíveis, restrição temporária ou encerramento do acesso. A pessoa afetada é informada do motivo e pode contestar pelo canal suporte@edusearch.com.br, salvo quando o aviso comprometer a segurança de terceiros ou uma investigação. Nenhuma medida de conduta é aplicada automaticamente, sem análise humana.
-
-## 8. Pendências
-
-[[REVISAR: prazo de resposta das denúncias e procedimento de recurso; revisão jurídica final.]]
+Conforme a gravidade e as evidências, as medidas podem incluir orientação, remoção de conteúdo, suspensão do perfil, bloqueio de valores ainda não elegíveis, restrição temporária ou encerramento do acesso. A pessoa afetada é informada do motivo e pode contestar pelo canal [suporte@edusearch.com.br](mailto:suporte@edusearch.com.br), salvo quando o aviso comprometer a segurança de terceiros ou uma investigação. Nenhuma medida de conduta é aplicada automaticamente, sem análise humana.
