@@ -116,6 +116,18 @@ def test_goal_breaks_ties_and_is_explained_without_changing_the_score() -> None:
     assert any("vestibular" in r for r in a.reasons)
 
 
+def test_catalog_specialty_matching_the_goal_explains_and_breaks_ties() -> None:
+    """Objetivo escolhido no catálogo ↔ especialidade declarada: desempata, não muda a nota."""
+    c = Criteria(subject="matematica", goal="Preparação para o ENEM e vestibulares")
+    plain = dict(headline="Aulas", specialties=None)
+    a = score(c, cand(id="a", display_name="Zeca", catalog_specialties=["ENEM"], **plain))
+    b = score(c, cand(id="b", display_name="Ana", catalog_specialties=["Trigonometria"], **plain))
+    assert a is not None and b is not None and a.score == b.score
+    assert [m.candidate["display_name"] for m in rank([b, a])] == ["Zeca", "Ana"]
+    assert "Especialidade declarada: ENEM" in a.reasons
+    assert not any("Especialidade declarada" in r for r in b.reasons)
+
+
 def test_ranking_is_deterministic() -> None:
     c = Criteria(subject="matematica")
     ms = [

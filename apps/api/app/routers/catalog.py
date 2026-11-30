@@ -47,12 +47,17 @@ def _not_modified(response: Response) -> Response:
 
 @router.get("/v1/catalog", response_model=CatalogTreeOut, responses=_ERRORS)
 def catalog_tree(
-    request: Request, response: Response, service: Service
+    request: Request,
+    response: Response,
+    service: Service,
+    include_subjects: bool = True,
 ) -> CatalogTreeOut | Response:
-    """Categorias com as disciplinas ativas e publicadas, níveis de ensino e objetivos."""
+    """Categorias (com contagem), níveis de ensino e objetivos. Com ``include_subjects=false`` a
+    resposta fica pequena mesmo com milhares de disciplinas: carregue-as por categoria em
+    ``/v1/catalog/subjects?category=…`` (paginado)."""
     if _cached(request, response, service):
         return _not_modified(response)
-    return service.tree()
+    return service.tree(include_subjects)
 
 
 @router.get("/v1/catalog/subjects", response_model=CatalogSubjectPage, responses=_ERRORS)
@@ -65,7 +70,8 @@ def catalog_subjects(
     limit: Annotated[int, Query(ge=1, le=100)] = 20,
     offset: Annotated[int, Query(ge=0, le=10_000)] = 0,
 ) -> CatalogSubjectPage | Response:
-    """Busca paginada sem acentos, por nome ou sinônimo ("calculo i" → Cálculo Diferencial…)."""
+    """Busca paginada sem acentos por nome, sinônimo, categoria ou especialidade
+    ("calculo i" → Cálculo Diferencial…, "toefl" → Inglês)."""
     if _cached(request, response, service):
         return _not_modified(response)
     return service.search_subjects(q, category, limit, offset)

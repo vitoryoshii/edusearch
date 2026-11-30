@@ -34,19 +34,33 @@ select s.slug, s.name, c.slug as category, c.name as category_name,
             else (select a.alias from public.subject_aliases a
                    where a.subject_id = s.id and a.alias_key like %(k)s
                    order by a.alias limit 1) end as matched_alias,
+       case when %(q)s = '' or s.search_key like %(k)s then null
+            else (select sp.name from public.specialties sp
+                   where sp.subject_id = s.id and sp.is_active and sp.status = 'published'
+                     and sp.search_key like %(k)s
+                   order by sp.sort_order, sp.name limit 1) end as matched_specialty,
        count(*) over () as total
   from public.subjects s
   left join public.subject_categories c on c.id = s.category_id
  where s.is_active and s.status = 'published'
    and (%(category)s::text is null or c.slug = %(category)s)
-   and (%(q)s = '' or s.search_key like %(k)s
+   and (%(q)s = ''
+        or s.search_key like %(k)s
+        or c.search_key like %(k)s
         or exists (select 1 from public.subject_aliases a
-                    where a.subject_id = s.id and a.alias_key like %(k)s))
+                    where a.subject_id = s.id and a.alias_key like %(k)s)
+        or exists (select 1 from public.specialties sp
+                    where sp.subject_id = s.id and sp.is_active and sp.status = 'published'
+                      and sp.search_key like %(k)s))
  order by case when %(q)s = '' then 0
                when s.search_key = %(q)s then 0
                when s.search_key like %(prefix)s then 1
                when s.search_key like %(k)s then 2
-               else 3 end,
+               when exists (select 1 from public.subject_aliases a
+                             where a.subject_id = s.id and a.alias_key like %(k)s) then 3
+               when c.search_key like %(k)s then 5
+               else 4 end,
+          case when %(q)s = '' then s.sort_order else 0 end,
           s.name
  limit %(limit)s offset %(offset)s
 """
@@ -86,7 +100,7 @@ class CatalogService:
             row = conn.execute("select version from public.catalog_meta").fetchone()
         return int(row["version"]) if row else 0
 
-    def tree(self) -> CatalogTreeOut:
+    def tree(self, include_subjects: bool = True) -> CatalogTreeOut:
         with self._db.anon_transaction() as conn:
             version = conn.execute("select version from public.catalog_meta").fetchone()
             cats = conn.execute(
@@ -117,14 +131,24 @@ class CatalogService:
             if items:
                 categories.append(
                     CatalogCategory(
-                        slug=c["slug"], name=c["name"], description=c["description"], subjects=items
+                        slug=c["slug"],
+                        name=c["name"],
+                        description=c["description"],
+                        subject_count=len(items),
+                        subjects=items if include_subjects else [],
                     )
                 )
         # Disciplina sem categoria visível (categoria desativada ou ausente) continua escolhível.
         rest = [x for items in by_cat.values() for x in items]
         if rest:
             categories.append(
-                CatalogCategory(slug="outras", name="Outras", description=None, subjects=rest)
+                CatalogCategory(
+                    slug="outras",
+                    name="Outras",
+                    description=None,
+                    subject_count=len(rest),
+                    subjects=rest if include_subjects else [],
+                )
             )
         return CatalogTreeOut(
             version=int(version["version"]) if version else 0,

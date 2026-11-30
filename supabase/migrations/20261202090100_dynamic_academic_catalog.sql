@@ -53,6 +53,7 @@ create table public.subject_categories (
   sort_order  integer not null default 0,
   status      public.catalog_status not null default 'published',
   is_active   boolean not null default true,
+  search_key  text not null default '',
   created_at  timestamptz not null default now(),
   updated_at  timestamptz not null default now(),
   constraint subject_categories_slug check (slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$' and char_length(slug) <= 60),
@@ -252,6 +253,8 @@ begin
 end;
 $$;
 
+create trigger subject_categories_search_key before insert or update of name on public.subject_categories
+  for each row execute function private.catalog_search_key();
 create trigger subjects_search_key before insert or update of name on public.subjects
   for each row execute function private.catalog_search_key();
 create trigger specialties_search_key before insert or update of name on public.specialties

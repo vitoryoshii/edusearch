@@ -85,8 +85,8 @@ def test_seed_is_large_real_and_preserves_legacy_subjects(admin) -> None:
         " (select count(*) from public.subject_categories) as categories,"
         " (select count(*) from public.education_levels) as levels"
     ).fetchone()
-    assert counts["subjects"] + counts["specialties"] >= 300
-    assert counts["categories"] >= 14 and counts["levels"] == 8
+    assert counts["categories"] >= 20 and counts["subjects"] >= 150
+    assert counts["specialties"] >= 300 and counts["levels"] == 8
     legacy = admin.execute(
         "select slug, id, category_id, status::text as status, is_active from public.subjects"
         " where slug = any(%s)",
@@ -176,6 +176,16 @@ def test_search_is_accent_insensitive_with_synonyms_and_pagination(client) -> No
     idiomas = client.get("/v1/catalog/subjects?category=idiomas&limit=100").json()
     assert {i["category"] for i in idiomas["items"]} == {"idiomas"}
     assert client.get("/v1/catalog/subjects?q=%25").json()["total"] == 0  # % é literal
+    # Busca também por especialidade ("toefl" → Inglês) e por categoria ("idiomas").
+    toefl = client.get("/v1/catalog/subjects?q=toefl").json()["items"]
+    assert toefl[0]["slug"] == "ingles" and toefl[0]["matched_specialty"] == "TOEFL"
+    by_cat = client.get("/v1/catalog/subjects?q=idiomas&limit=100").json()
+    assert by_cat["total"] >= 20 and {i["category"] for i in by_cat["items"]} == {"idiomas"}
+    # Árvore leve para milhares de disciplinas: só categorias com contagem.
+    light = client.get("/v1/catalog?include_subjects=false").json()
+    assert len(light["categories"]) >= 20
+    assert all(c["subjects"] == [] and c["subject_count"] > 0 for c in light["categories"])
+    assert sum(c["subject_count"] for c in light["categories"]) == page1["total"]
     spec = client.get("/v1/catalog/specialties?subjects=ingles,python").json()
     names = {i["name"] for i in spec["items"]}
     assert {"TOEFL", "Django", "ENEM"} <= names

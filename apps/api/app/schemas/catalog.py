@@ -19,13 +19,19 @@ class CatalogSubject(BaseModel):
     matched_alias: str | None = Field(
         default=None, description="Sinônimo que casou com a busca (ex.: 'Cálculo I')."
     )
+    matched_specialty: str | None = Field(
+        default=None, description="Especialidade que casou com a busca (ex.: 'TOEFL')."
+    )
 
 
 class CatalogCategory(BaseModel):
     slug: str
     name: str
     description: str | None
-    subjects: list[CatalogSubject]
+    subject_count: int = Field(description="Disciplinas ativas e publicadas na categoria.")
+    subjects: list[CatalogSubject] = Field(
+        description="Vazia com include_subjects=false (carregue por categoria, paginado)."
+    )
 
 
 class CatalogLevel(BaseModel):
