@@ -648,6 +648,7 @@ describe("agenda real (Fase 3A)", () => {
 
 import { EMPTY_FILTERS, activeFilterCount, filtersFromSearch, filtersToSearch, hasMorePages, toCatalogQuery } from "../src/lib/marketplace.ts";
 import { accountNav, legacyRealPath } from "../src/lib/navigation.ts";
+import { matchSearch } from "../src/lib/matching.ts";
 import { dateParts } from "../src/lib/scheduling.ts";
 
 describe("marketplace real (Fase 4A)", () => {
@@ -835,5 +836,20 @@ describe("Proteção de Aula (apresentação)", () => {
     assert.deepEqual(parseTopics(" Frações \n\n Equações; Gráficos "), ["Frações", "Equações", "Gráficos"]);
     assert.equal(parseTopics(Array.from({ length: 30 }, (_, i) => `t${i}`).join("\n")).length, 20);
     assert.equal(parseTopics("x".repeat(200))[0].length, 120);
+  });
+});
+
+describe("Smart Match: query da recomendação", () => {
+  test("listas repetem a chave e o perfil é usado por padrão", () => {
+    const q = new URLSearchParams(matchSearch({ subject: "matematica", weekdays: ["seg", "qua"], periods: ["noite"], budget_max_cents: 8000 }));
+    assert.deepEqual(q.getAll("weekdays"), ["seg", "qua"]);
+    assert.equal(q.get("budget_max_cents"), "8000");
+    assert.equal(q.get("use_profile"), "true");
+    assert.equal(q.get("level"), null);
+  });
+  test("sem perfil quando pedido; orçamento zero é enviado", () => {
+    const q = new URLSearchParams(matchSearch({ subject: "fisica", use_profile: false, budget_max_cents: 0 }));
+    assert.equal(q.get("use_profile"), "false");
+    assert.equal(q.get("budget_max_cents"), "0");
   });
 });

@@ -20,8 +20,8 @@ export const legacyRedirects: RouteObject[] = [
     children: [
       { index: true, element: go("/conta") },
       { path: "buscar", element: go("/conta/explorar") },
-      { path: "assistente", element: go("/conta/explorar") },
-      { path: "recomendados", element: go("/conta/explorar") },
+      { path: "assistente", element: go("/conta/recomendacoes") },
+      { path: "recomendados", element: go("/conta/recomendacoes") },
       { path: "professores/:id", element: go("/conta/professores/:id") },
       { path: "professores/:id/agendar", element: go("/conta/professores/:id") },
       { path: "aulas", element: go("/conta/aulas") },

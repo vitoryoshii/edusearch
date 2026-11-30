@@ -31,6 +31,7 @@ const AccountPayment = lazy(() => import("../pages/account/Payment"));
 const AccountPayments = lazy(() => import("../pages/account/Payments"));
 const AccountCredentialing = lazy(() => import("../pages/account/Credentialing"));
 const AccountLessonProtection = lazy(() => import("../pages/account/LessonProtection"));
+const AccountRecommendations = lazy(() => import("../pages/account/SmartMatch"));
 const AccountLearning = lazy(() => import("../pages/account/Learning"));
 const GoogleCalendarReturn = lazy(() => import("../pages/account/GoogleCalendarReturn"));
 
@@ -48,6 +49,7 @@ export const ROUTE_TITLES: Record<string, string> = {
   "/conta/cadastro/aluno": "Cadastro de aluno",
   "/conta/cadastro/professor": "Cadastro de professor",
   "/conta/credenciamento": "Credenciamento",
+  "/conta/recomendacoes": "Recomendações",
   "/conta/estudos": "Meus estudos",
   "/aluno": "Início do aluno",
   "/aluno/buscar": "Buscar professores",
@@ -136,6 +138,7 @@ const routes: RouteObject[] = [
           { path: "agenda", element: <AccountAgenda /> },
           // Marketplace real (Fase 4A): catálogo, perfil público + reserva e aulas.
           { path: "explorar", element: <AccountExplore /> },
+          { path: "recomendacoes", element: <AccountRecommendations /> },
           { path: "professores/:id", element: <AccountTeacherDetails /> },
           { path: "aulas", element: <AccountLessons /> },
           { path: "aulas/:id", element: <AccountLessonProtection /> },
