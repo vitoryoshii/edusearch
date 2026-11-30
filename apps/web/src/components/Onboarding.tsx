@@ -224,7 +224,7 @@ export function OnboardingFlow({
 
       <div className="mt-8 flex-1 space-y-7">{step.content}</div>
 
-      <div className="sticky bottom-0 -mx-5 mt-10 border-t border-line bg-bg/95 px-5 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] backdrop-blur-sm sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:px-0 sm:pb-0 sm:backdrop-blur-none">
+      <div className="sticky bottom-0 z-20 -mx-5 mt-10 border-t border-line bg-bg/95 px-5 sm:mx-0 sm:px-0 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] backdrop-blur-sm">
         {blocked && (
           <p role="alert" className="mb-3 flex items-start gap-2 text-sm text-danger-text">
             <AlertIcon className="mt-0.5 h-4 w-4 shrink-0" />

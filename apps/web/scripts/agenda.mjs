@@ -131,6 +131,12 @@ const profileOf = (t) => ({ ...t, bio: "Professora fictícia de teste com foco e
 const catalogLog = [];
 
 function api(method, path, sub, body, query = new URLSearchParams()) {
+  // Catálogo acadêmico (autocomplete do filtro de disciplina).
+  if (path === "/v1/catalog/subjects" && method === "GET") {
+    const k = (query.get("q") ?? "").normalize("NFKD").replace(/\p{M}+/gu, "").toLowerCase();
+    const items = SUBJECTS.filter((s) => s.name.normalize("NFKD").replace(/\p{M}+/gu, "").toLowerCase().includes(k)).map((s) => ({ ...s, category: "educacao-basica", category_name: "Educação básica" }));
+    return [200, { items, total: items.length, limit: 30, offset: 0 }];
+  }
   const user = Object.values(USERS).find((u) => u.id === sub);
   if (path === "/v1/subjects") return [200, SUBJECTS];
   if (!user) return err(401, "not_authenticated", "Faça login para continuar.");
@@ -470,7 +476,10 @@ await check(await waitFor("document.querySelectorAll('[data-testid=teacher-resul
 await check(catalogLog.some((c) => c.offset === "12" && c.limit === "12"), "paginação por limit/offset na API");
 const demoWords = ["fictíci", "R$", "avalia", "★", "certificad", "Pix"];
 await check(!(await b.evaluate(`${JSON.stringify(demoWords)}.some((w) => document.querySelector('main').innerText.includes(w))`)), "jornada real sem dados de demonstração, preço, avaliação ou certificado");
-await act("filtrar Física", "(() => { const l = [...document.querySelectorAll('label')].find((x) => x.textContent.trim() === 'Disciplina'); const s = document.getElementById(l.htmlFor); Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(s, 'fisica'); s.dispatchEvent(new Event('change', { bubbles: true })); return true; })()");
+// Filtro de disciplina = autocomplete do catálogo (o mesmo do onboarding), por teclado.
+await act("buscar Física no filtro", "(() => { const i = document.querySelector('[data-testid=explore-subject-input]'); i.focus(); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(i, 'fisica'); i.dispatchEvent(new Event('input', { bubbles: true })); return true; })()");
+await check(await waitFor("document.querySelector('[data-testid=explore-subject-input]').getAttribute('aria-expanded') === 'true' && !!document.querySelector('[data-testid=explore-subject-results] [data-slug=fisica]')"), "filtro: autocomplete sem acentos (\"fisica\" → Física), combobox expandido");
+await act("Enter escolhe a opção ativa", "(() => { document.querySelector('[data-testid=explore-subject-input]').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); return true; })()");
 await check(await waitFor("location.search.includes('materia=fisica') && document.querySelectorAll('[data-testid=teacher-result]').length === 1"), "filtro por disciplina reflete na URL e na lista");
 await b.go(base + "/conta/explorar?materia=quimica", 1500);
 await check(await waitFor("!!document.querySelector('[data-testid=catalog-empty]')"), "estado vazio quando nenhum professor atende");

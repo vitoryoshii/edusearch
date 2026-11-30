@@ -399,6 +399,11 @@ def test_admin_catalog_permissions_audit_and_guards(
     ops = operator(users, make_token, admin)
     assert client.get("/v1/admin/catalog/subjects?q=calculo", headers=support).status_code == 200
     assert client.get("/v1/admin/catalog/subjects", headers=finance).status_code == 403
+    stats = client.get("/v1/admin/catalog-stats", headers=support)
+    assert stats.status_code == 200, stats.text
+    st = stats.json()
+    assert st["categories"] >= 20 and st["subjects"] >= 150 and st["specialties"] >= 300
+    assert client.get("/v1/admin/catalog-stats", headers=finance).status_code == 403
     denied = client.post(
         "/v1/admin/catalog/categories", json={"name": "Teste Negado"}, headers=support
     )

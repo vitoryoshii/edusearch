@@ -26,8 +26,10 @@ export function formatMinutes(total: number) {
 export const LEVEL_LABELS: Record<Level, string> = {
   fundamental: "Ensino fundamental",
   medio: "Ensino médio",
+  tecnico: "Ensino técnico",
   "pre-vestibular": "Pré-vestibular / ENEM",
   graduacao: "Graduação",
+  "pos-graduacao": "Pós-graduação",
   concursos: "Concursos",
   livre: "Curso livre",
 };

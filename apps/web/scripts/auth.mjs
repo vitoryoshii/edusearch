@@ -881,6 +881,7 @@ await setField("Seu objetivo", "Passar no ENEM com boa nota em matemática");
 await clickChip("Nível atual", "Ensino médio");
 await continueStep();
 await check(await waitFor(stepIs("materias")), "objetivo e nível → disciplinas");
+await act("navegar por categorias", `(() => { const x = document.querySelector('[data-testid=picker-browse-toggle]'); if (!x) return false; x.click(); return true; })()`);
 await clickChip("Disciplinas de interesse", "Matemática");
 await clickChip("Principais dificuldades", "Resolver exercícios e provas");
 await continueStep();
@@ -921,6 +922,7 @@ await check(await waitFor(`document.querySelector('section[data-step] [role=aler
 await setField("Biografia profissional", "Professor de física há sete anos, com foco em vestibulares e aulas práticas.");
 await continueStep();
 await check(await waitFor(stepIs("ensino")), "biografia → disciplinas e formação");
+await act("navegar por categorias (professor)", `(() => { const x = document.querySelector('[data-testid=subject-picker-teacher] [data-testid=picker-browse-toggle]'); if (!x) return false; x.click(); return true; })()`);
 await clickChip("Disciplinas", "Física");
 await setField("Formação acadêmica", "Licenciatura em Física");
 await clickChip("Experiência como professor", "3 a 5 anos");

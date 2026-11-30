@@ -106,11 +106,30 @@ const SUBJECTS = [
   ["matematica", "Matemática"], ["fisica", "Física"], ["quimica", "Química"], ["biologia", "Biologia"],
   ["redacao", "Redação"], ["ingles", "Inglês"], ["historia", "História"], ["programacao", "Programação"],
 ].map(([slug, name]) => ({ slug, name }));
+/* Catálogo acadêmico falso (GET /v1/catalog*): duas categorias, sinônimos e especialidades. */
+const plain = (s) => s.normalize("NFKD").replace(/\p{M}+/gu, "").toLowerCase().trim();
+const CATALOG = {
+  version: 7,
+  categories: [
+    { slug: "educacao-basica", name: "Educação básica", description: null, subject_count: 7, subjects: SUBJECTS.filter((s) => s.slug !== "ingles").map((s) => ({ ...s, category: "educacao-basica", category_name: "Educação básica" })) },
+    { slug: "idiomas", name: "Idiomas", description: null, subject_count: 1, subjects: [{ slug: "ingles", name: "Inglês", category: "idiomas", category_name: "Idiomas" }] },
+  ],
+  levels: [["fundamental", "Ensino fundamental"], ["medio", "Ensino médio"], ["tecnico", "Ensino técnico"], ["pre-vestibular", "Pré-vestibular / ENEM"], ["graduacao", "Graduação"], ["pos-graduacao", "Pós-graduação"], ["concursos", "Concursos"], ["livre", "Cursos livres"]].map(([code, name]) => ({ code, name })),
+  goals: [{ slug: "preparacao-para-o-enem-e-vestibulares", name: "Preparação para o ENEM e vestibulares" }, { slug: "reforco-escolar", name: "Reforço escolar" }],
+};
+const ALIASES = { "calculo i": "matematica", "mecanica classica": "fisica" };
+const SPECIALTIES = [
+  { slug: "enem", name: "ENEM", subject: null },
+  { slug: "cinematica-e-dinamica", name: "Cinemática e dinâmica", subject: "fisica" },
+  { slug: "trigonometria", name: "Trigonometria", subject: "matematica" },
+  { slug: "toefl", name: "TOEFL", subject: "ingles" },
+];
+const subjectRequests = [];
 const store = new Map(); // sub → { display_name, avatar_url, roles:Set, student, teacher }
 let apiMode = "ok"; // ok | down | expired
 let failNextSave = null; // null | 422 | 503
 const STUDENT_KEYS = ["learning_goal", "education_level", "subjects", "difficulty_areas", "preferred_weekdays", "preferred_periods", "preferred_modality", "budget_min_cents", "budget_max_cents"];
-const TEACHER_KEYS = ["headline", "bio", "subjects", "specialties", "academic_background", "experience", "teaching_methods", "methodology", "price_cents", "lesson_durations_minutes", "modality", "available_weekdays", "available_periods"];
+const TEACHER_KEYS = ["headline", "bio", "subjects", "subject_levels", "specialty_slugs", "specialties", "academic_background", "experience", "teaching_methods", "methodology", "price_cents", "lesson_durations_minutes", "modality", "available_weekdays", "available_periods"];
 const NOW = "2026-11-20T12:00:00Z";
 function account(sub) {
   if (!store.has(sub)) {
@@ -136,7 +155,31 @@ function meOf(sub) {
   };
 }
 const err = (status, code, detail) => [status, { detail, code }];
-function api(method, path, sub, body) {
+function api(method, path, sub, body, query = new URLSearchParams()) {
+  if (path.startsWith("/v1/catalog") && method === "GET" && apiMode === "down") return err(503, "database_unavailable", "Serviço temporariamente indisponível. Tente novamente.");
+  if (path === "/v1/catalog" && method === "GET")
+    return [200, query.get("include_subjects") === "false" ? { ...CATALOG, categories: CATALOG.categories.map((c) => ({ ...c, subjects: [] })) } : CATALOG];
+  if (path === "/v1/catalog/subjects" && method === "GET") {
+    const k = plain(query.get("q") ?? "");
+    const cat = query.get("category");
+    const all = CATALOG.categories.filter((c) => !cat || c.slug === cat).flatMap((c) => c.subjects);
+    const items = all
+      .map((s) => ({ ...s, matched_alias: !plain(s.name).includes(k) ? (Object.entries(ALIASES).find(([a, t]) => t === s.slug && a.includes(k))?.[0] ?? null) : null }))
+      .filter((s) => !k || plain(s.name).includes(k) || s.matched_alias);
+    return [200, { items, total: items.length, limit: 30, offset: 0 }];
+  }
+  if (path === "/v1/catalog/specialties" && method === "GET") {
+    const wanted = (query.get("subjects") ?? "").split(",").filter(Boolean);
+    const items = SPECIALTIES.filter((s) => s.subject === null || wanted.includes(s.subject));
+    return [200, { items, total: items.length, limit: 100, offset: 0 }];
+  }
+  if (path === "/v1/catalog/subject-requests" && method === "POST") {
+    if (!sub) return err(401, "not_authenticated", "Faça login para continuar.");
+    if (plain(body?.name ?? "") === "matematica") return err(409, "subject_already_exists", "Esta disciplina já existe no catálogo. Procure pelo nome ou sinônimo.");
+    const r = { id: crypto.randomUUID(), name: body.name, status: "pending", resolved_subject: null, created_at: NOW, resolved_at: null, sub, category: body.category ?? null };
+    subjectRequests.push(r);
+    return [201, r];
+  }
   if (path === "/v1/subjects" && method === "GET") return apiMode === "down" ? err(503, "database_unavailable", "Serviço temporariamente indisponível. Tente novamente.") : [200, SUBJECTS];
   if (!sub) return err(401, "not_authenticated", "Faça login para continuar.");
   if (apiMode === "expired") return err(401, "token_expired", "Sua sessão expirou. Entre novamente.");
@@ -232,7 +275,7 @@ b.on(async (m) => {
     } catch {
       body = null;
     }
-    const [status, payload] = api(request.method, url.pathname, claims?.sub ?? null, body);
+    const [status, payload] = api(request.method, url.pathname, claims?.sub ?? null, body, url.searchParams);
     apiLog.push({ method: request.method, path: url.pathname, sub: claims?.sub ?? null, iss: claims?.iss ?? null, body, status });
     return reply(status, status === 204 ? "" : payload);
   }
@@ -275,6 +318,16 @@ const fieldValue = (label) =>
 const clickButton = (label, scope = "") =>
   act(`botão ${label}`, `(() => { const x = [...document.querySelectorAll('${scope} button')].find((y) => y.textContent.trim() === ${JSON.stringify(label)}); if (!x) return false; x.click(); return true; })()`);
 const continueStep = () => clickButton("Continuar", "section[data-step]");
+/** Catálogo acadêmico: abre "Navegar por categorias" e expande uma categoria (carrega sob demanda). */
+const openCategory = async (name) => {
+  await act("navegar por categorias", `(() => { const x = document.querySelector('[data-testid=picker-browse-toggle]'); if (!x) return false; if (x.getAttribute('aria-expanded') !== 'true') x.click(); return true; })()`);
+  await waitFor(`!!document.querySelector('[data-testid=picker-categories]')`);
+  await act(`abrir categoria ${name}`, `(() => { const x = [...document.querySelectorAll('[data-testid=picker-categories] li[data-category] > button[aria-expanded]')].find((y) => y.textContent.trim().startsWith(${JSON.stringify(name)})); if (!x) return false; if (x.getAttribute('aria-expanded') !== 'true') x.click(); return true; })()`);
+};
+/** Autocomplete do seletor: digita o termo (o servidor responde com sinônimos/sem acentos). */
+const typeSearch = (value) =>
+  act(`buscar ${value}`, `(() => { const i = document.querySelector('[data-testid=picker-search-input]'); if (!i) return false; i.focus(); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(i, ${JSON.stringify(value)}); i.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
+const clickSel = (label, selector) => act(label, `(() => { const x = document.querySelector(${JSON.stringify(selector)}); if (!x) return false; x.click(); return true; })()`);
 const storageDump = `[localStorage, sessionStorage].flatMap((st) => Object.keys(st).map((k) => k + '=' + st.getItem(k))).join('\\n')`;
 const ROLE_KEY_PREFIX = "edusearch-account-role:";
 
@@ -349,8 +402,14 @@ await clickChip("Nível atual", "Ensino médio");
 await continueStep();
 await check(await waitFor(stepIs("materias")), "objetivo → disciplinas (catálogo do servidor)");
 await check(apiLog.some((r) => r.path === "/v1/subjects"), "catálogo carregado de GET /v1/subjects");
+await check(await waitFor(`!!document.querySelector('[data-testid=subject-picker-student]') && !document.querySelector('[data-testid=picker-categories]')`) && apiLog.some((r) => r.path === "/v1/catalog"), "seletor compacto: categorias recolhidas, nenhuma lista longa renderizada");
+await openCategory("Educação básica");
+await check(await waitFor(`!!document.querySelector('[data-category=educacao-basica] [data-slug=matematica]')`) && apiLog.some((r) => r.path === "/v1/catalog/subjects"), "categoria carrega as disciplinas sob demanda (paginado)");
+await check(await b.evaluate(`!document.querySelector('[data-category=idiomas] [data-slug=ingles]')`), "categorias não expandidas não carregam nada");
 await clickChip("Disciplinas de interesse", "Matemática");
 await clickChip("Disciplinas de interesse", "Física");
+await check(await b.evaluate(`[...document.querySelectorAll('[data-testid=picker-selected] li')].map((x) => x.dataset.subject).join() === 'matematica,fisica'`), "disciplinas escolhidas listadas no topo, com botão de remover");
+await check(await b.evaluate(`document.querySelector('[data-testid=picker-count]')?.textContent.trim().startsWith('2 de 20')`), "contador de escolhidas");
 await clickChip("Principais dificuldades", "Resolver exercícios e provas");
 await continueStep();
 await clickChip("Dias disponíveis", "Seg");
@@ -415,8 +474,41 @@ await check(apiLog.some((r) => r.path === "/v1/me/teacher-profile" && r.method =
 const BIO = "Professor fictício de física com foco em vestibulares e experimentos.";
 await setField("Biografia profissional", BIO);
 await continueStep();
-await clickChip("Disciplinas", "Física");
-await setField("Especialidades", "Mecânica, ENEM");
+// Catálogo acadêmico: autocomplete (sinônimo, sem acentos), remoção, níveis e especialidades.
+await check(await waitFor(`!!document.querySelector('[data-testid=subject-picker-teacher] [data-testid=picker-search-input][role=combobox]')`), "etapa 2: autocomplete (combobox) no topo, sem lista longa");
+await typeSearch("calculo i");
+await check(await waitFor(`!!document.querySelector('[data-testid=picker-search-results] [data-slug=matematica]') && ${text("sinônimo: calculo i")}`), "busca por sinônimo (calculo i → Matemática), mostrando o sinônimo");
+await clickSel("escolher Matemática", "[data-testid=picker-search-results] [data-slug=matematica]");
+await typeSearch("FISICA");
+await check(await waitFor(`!!document.querySelector('[data-testid=picker-search-results] [data-slug=fisica]')`), "busca sem acentos (FISICA → Física)");
+await act("Enter escolhe a opção ativa", "(() => { document.querySelector('[data-testid=picker-search-input]').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); return true; })()");
+await check(await waitFor(`[...document.querySelectorAll('[data-testid=picker-selected] li')].map((x) => x.dataset.subject).join() === 'matematica,fisica'`), "teclado: Enter escolhe; escolhidas agrupadas no topo");
+await clickSel("remover Matemática", "[data-subject=matematica] [data-testid=picker-remove]");
+await check(await waitFor(`[...document.querySelectorAll('[data-testid=picker-selected] li')].map((x) => x.dataset.subject).join() === 'fisica'`), "disciplina removida da seleção");
+await clickSel("níveis e especialidades de Física", "[data-subject=fisica] [data-testid=picker-details]");
+await clickSel("nível médio", "[data-subject=fisica] [data-level=medio]");
+await clickSel("nível pré-vestibular", "[data-subject=fisica] [data-level=pre-vestibular]");
+await check(await waitFor(`!!document.querySelector('[data-subject=fisica] [data-specialty=cinematica-e-dinamica]') && !document.querySelector('[data-specialty=trigonometria]')`), "especialidades contextualizadas: só as da disciplina escolhida, dentro dela");
+await clickSel("especialidade cinemática", "[data-subject=fisica] [data-specialty=cinematica-e-dinamica]");
+await clickSel("especialidade ENEM (geral)", "[data-testid=picker-general-specialties] [data-specialty=enem]");
+await check(await b.evaluate(`document.querySelector('[data-subject=fisica]').innerText.includes('Cinemática e dinâmica')`), "resumo da disciplina mostra níveis e especialidades");
+await typeSearch("xadrez");
+await check(await waitFor(`!!document.querySelector('[data-testid=picker-search-empty]')`), "busca sem resultado: estado vazio com sugestão");
+await act("sugerir xadrez", `(() => { const x = [...document.querySelectorAll('[data-testid=picker-search-empty] button')].find((y) => y.textContent.includes('Sugerir')); if (!x) return false; x.click(); return true; })()`);
+await check(await waitFor(`document.querySelector('[data-testid=picker-suggest] input')?.value === 'xadrez'`), "formulário de sugestão aberto, com o termo preenchido");
+await clickButton("Enviar sugestão", "[data-testid=picker-suggest]");
+await check(await waitFor(`${text("Sugestão enviada")}`) && subjectRequests.some((r) => r.name === "xadrez" && r.sub === USERS.B.id), "sugestão enviada (POST /v1/catalog/subject-requests) sem sair do cadastro");
+// Persistência automática: recarregar a página não perde as escolhas do catálogo.
+await b.go(base + "/conta/cadastro/professor", 1800);
+await check(await waitFor(stepIs("voce")), "recarregou o cadastro");
+await setField("Biografia profissional", BIO); // texto livre não é persistido (só o catálogo)
+await continueStep();
+await check(await waitFor(`[...document.querySelectorAll('[data-testid=picker-selected] li')].map((x) => x.dataset.subject).join() === 'fisica'`), "escolhas do catálogo persistidas automaticamente após recarregar");
+await check(await b.evaluate(`Object.keys(sessionStorage).some((k) => k.startsWith('edusearch-catalog-draft:teacher:')) && !/@|Professor fictício/.test(JSON.stringify(sessionStorage))`), "rascunho só com slugs do catálogo (sem dado pessoal)");
+await check(await b.evaluate(`(() => { const cta = [...document.querySelectorAll('section[data-step] button')].find((y) => y.textContent.trim() === 'Continuar'); const r = cta.getBoundingClientRect(); return r.bottom <= innerHeight + 1 && r.top >= 0 && getComputedStyle(cta.closest('div.sticky')).position === 'sticky'; })()`), "CTA Continuar sempre visível (barra fixa, sem sobrepor o conteúdo)");
+await axe("cadastro do professor — seletor de disciplinas");
+await shot("persist-professor-disciplinas", [320, 360, 390, 768, 1024, 1440]);
+await setField("Outras especialidades", "Mecânica, ENEM");
 await setField("Formação acadêmica", "Licenciatura em Física (fictícia)");
 await clickChip("Experiência como professor", "3 a 5 anos");
 await continueStep();
@@ -443,6 +535,8 @@ const tput = apiLog.filter((r) => r.method === "PUT" && r.path === "/v1/me/teach
 await check(
   tput?.sub === USERS.B.id && tput.body.price_cents === 9550 && JSON.stringify(tput.body.lesson_durations_minutes) === "[45,60]" &&
     tput.body.specialties === "Mecânica, ENEM" && JSON.stringify(tput.body.teaching_methods) === '["exercicios","pratica"]' &&
+    JSON.stringify(tput.body.subjects) === '["fisica"]' && JSON.stringify(tput.body.subject_levels) === '{"fisica":["medio","pre-vestibular"]}' &&
+    JSON.stringify(tput.body.specialty_slugs) === '["cinematica-e-dinamica","enem"]' &&
     !("verification_status" in tput.body) && !("is_published" in tput.body),
   "payload do professor segue o contrato e nunca envia aprovação/publicação",
 );

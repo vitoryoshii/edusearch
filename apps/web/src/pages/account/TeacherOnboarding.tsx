@@ -1,17 +1,19 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Navigate, useNavigate } from "react-router";
 import { ErrorState, Input, LoadingState, ShieldIcon, Textarea, useToast } from "@edusearch/ui";
 import { hasRole, useAccount, useDisplayProfile, useServerMe } from "../../app/account";
 import { useOnboardingLoad, type Option } from "../../app/onboarding-data";
 import { ProfileSummary } from "../../components/AccountProfile";
 import { ChipGroup, OnboardingFlow, PreviewNotice, ReviewList, SaveBlocked, SaveNotice, SaveProfile, type FlowStep } from "../../components/Onboarding";
+import { SubjectPicker } from "../../components/SubjectPicker";
 import { accountApi } from "../../lib/api/account";
 import { describeError } from "../../lib/api/client";
-import type { DayPeriod, Methodology } from "../../lib/api/types";
+import type { DayPeriod, Level, Methodology } from "../../lib/api/types";
 import { STANDARD_COMMISSION_BPS, formatBps, splitLessonAmount } from "../../lib/commission";
-import { METHODOLOGY_LABELS, PERIOD_LABELS, formatMoney } from "../../lib/format";
+import { LEVEL_LABELS, METHODOLOGY_LABELS, PERIOD_LABELS, formatMoney } from "../../lib/format";
 import { queryClient } from "../../lib/query/client";
-import { invalidateTeacherProfile } from "../../lib/query/hooks";
+import { clearCatalogDrafts, loadCatalogDraft, saveCatalogDraft } from "../../lib/catalogDraft";
+import { invalidateTeacherProfile, useAccountUid, useSpecialtiesQuery } from "../../lib/query/hooks";
 import {
   EXPERIENCE_LABELS,
   LESSON_DURATIONS,
@@ -89,8 +91,21 @@ function TeacherForm({
   const navigate = useNavigate();
   const toast = useToast();
   // Somente em memória (estado do componente). Sem localStorage/sessionStorage.
-  const [d, setD] = useState<TeacherDraft>(() => initial ?? emptyTeacherDraft());
+  const uid = useAccountUid();
+  // Escolhas do catálogo persistidas automaticamente (sessionStorage, sem dado pessoal): recarregar
+  // a página ou voltar depois não perde disciplinas, níveis e especialidades ainda não salvos.
+  const [d, setD] = useState<TeacherDraft>(() => {
+    const base = initial ?? emptyTeacherDraft();
+    const saved = server ? loadCatalogDraft("teacher", uid) : null;
+    return saved ? { ...base, subjects: saved.subjects, subjectLevels: saved.levels, specialtySlugs: saved.specialties } : base;
+  });
+  useEffect(() => {
+    if (server) saveCatalogDraft("teacher", uid, { subjects: d.subjects, levels: d.subjectLevels, specialties: d.specialtySlugs });
+  }, [server, uid, d.subjects, d.subjectLevels, d.specialtySlugs]);
+  // Mesma consulta do seletor (cache compartilhado): nomes das especialidades na revisão.
+  const specialties = useSpecialtiesQuery(d.subjects, server);
   if (!profile) return null;
+  const specialtyName = (slug: string) => specialties.data?.items.find((s) => s.slug === slug)?.name ?? slug;
   const subjectName = (slug: string) => subjects.find((s) => s.value === slug)?.label ?? slug;
   const notice = server ? <SaveNotice saved={initial !== null} /> : <PreviewNotice />;
 
@@ -98,6 +113,7 @@ function TeacherForm({
     const pending = firstIncomplete(TEACHER_STEPS, d, teacherStepIssue);
     if (pending) throw new Error(teacherStepIssue(pending, d) ?? "Complete todas as etapas.");
     await accountApi.saveTeacherProfile(teacherDraftToPayload(d));
+    clearCatalogDrafts(uid);
     if (account.mode === "server") {
       try {
         account.setMe(await accountApi.me());
@@ -141,10 +157,18 @@ function TeacherForm({
       title: "O que você ensina",
       content: (
         <>
-          <ChipGroup label="Disciplinas" options={subjects} selected={d.subjects} onToggle={(v) => set("subjects", toggle(d.subjects, v))} />
+          <SubjectPicker
+            mode="teacher"
+            server={server}
+            fallback={subjects}
+            label="Disciplinas"
+            hint="Busque ou navegue pelas categorias. Escolher disciplinas não credencia nem publica o perfil: a verificação é feita pela equipe."
+            value={{ subjects: d.subjects, levels: d.subjectLevels, specialties: d.specialtySlugs }}
+            onChange={(v) => setD((s) => ({ ...s, subjects: v.subjects, subjectLevels: v.levels, specialtySlugs: v.specialties }))}
+          />
           <Input
-            label="Especialidades"
-            hint="Opcional. Ex.: ENEM, cálculo I, inglês para negócios."
+            label="Outras especialidades"
+            hint="Opcional, em texto livre, se não encontrou no catálogo. Ex.: preparação para olimpíadas regionais."
             maxLength={LIMITS.specialties.max}
             value={d.specialties}
             onChange={(e) => set("specialties", e.target.value)}
@@ -247,8 +271,16 @@ function TeacherForm({
             items={[
               { label: "Nome", value: profile.displayName },
               { label: "Biografia", value: d.bio.trim() },
-              { label: "Disciplinas", value: list(d.subjects, (v) => subjectName(String(v))) },
-              { label: "Especialidades", value: d.specialties.trim() },
+              {
+                label: "Disciplinas",
+                value: d.subjects
+                  .map((s) => {
+                    const lv = (d.subjectLevels[s] ?? []).map((l: Level) => LEVEL_LABELS[l]).join(", ");
+                    return lv ? `${subjectName(s)} (${lv})` : subjectName(s);
+                  })
+                  .join("; "),
+              },
+              { label: "Especialidades", value: [list(d.specialtySlugs, (v) => specialtyName(String(v))), d.specialties.trim()].filter(Boolean).join(" · ") },
               { label: "Formação", value: d.education.trim() },
               { label: "Experiência", value: d.experience ? EXPERIENCE_LABELS[d.experience] : "" },
               { label: "Metodologia", value: list(d.methodologies, (v) => METHODOLOGY_LABELS[v as Methodology]) },

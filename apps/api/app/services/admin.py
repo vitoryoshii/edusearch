@@ -200,6 +200,14 @@ class AdminService:
 
     # ------------------------------------------------------------------ catálogo acadêmico
 
+    def catalog_stats(self, user: AuthenticatedUser) -> dict[str, Any]:
+        self._permission(user, "catalog.read")
+        with self._db.service_transaction() as conn:
+            row = conn.execute(
+                "select private.admin_catalog_stats(%s) as data", (user.id,)
+            ).fetchone()
+        return row["data"]
+
     def catalog_list(
         self,
         user: AuthenticatedUser,

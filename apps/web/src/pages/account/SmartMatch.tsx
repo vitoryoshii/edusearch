@@ -21,8 +21,10 @@ import { useAccountUid, useSubjectsQuery } from "../../lib/query/hooks";
 const LEVELS: { value: MatchLevel; label: string }[] = [
   { value: "fundamental", label: "Ensino Fundamental" },
   { value: "medio", label: "Ensino Médio" },
+  { value: "tecnico", label: "Ensino Técnico" },
   { value: "pre-vestibular", label: "Pré-vestibular" },
   { value: "graduacao", label: "Graduação" },
+  { value: "pos-graduacao", label: "Pós-graduação" },
   { value: "concursos", label: "Concursos" },
   { value: "livre", label: "Curso livre" },
 ];

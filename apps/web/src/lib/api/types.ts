@@ -12,7 +12,7 @@
 
 export type Role = "student" | "teacher";
 
-export type Level = "fundamental" | "medio" | "pre-vestibular" | "graduacao" | "concursos" | "livre";
+export type Level = "fundamental" | "medio" | "tecnico" | "pre-vestibular" | "graduacao" | "pos-graduacao" | "concursos" | "livre";
 
 export type Methodology = "pratica" | "teorica" | "exercicios" | "conversacao" | "projetos";
 

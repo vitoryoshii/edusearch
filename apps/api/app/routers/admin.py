@@ -201,6 +201,12 @@ def lesson_resolve(
 _CATALOG_ERRORS = {**_ERRORS, 409: {"model": ErrorResponse}, 422: {"model": ErrorResponse}}
 
 
+@router.get("/catalog-stats", responses=_ERRORS)
+def catalog_stats(user: CurrentUser, service: Service) -> dict:
+    """Indicadores reais do Catálogo Acadêmico (categorias, disciplinas, especialidades...)."""
+    return service.catalog_stats(user)
+
+
 @router.get("/catalog/{kind}", responses=_ERRORS)
 def catalog_list(
     kind: Literal[CatalogKind, "requests"],

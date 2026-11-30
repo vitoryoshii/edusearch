@@ -574,6 +574,33 @@ begin
 end;
 $$;
 
+-- Indicadores do módulo Catálogo Acadêmico (contagens reais, sem dados pessoais).
+create function private.admin_catalog_stats(p_actor uuid)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+begin
+  perform private.admin_catalog_require(p_actor, 'catalog.read');
+  return jsonb_build_object(
+    'categories', (select count(*) from public.subject_categories),
+    'categories_active', (select count(*) from public.subject_categories where is_active and status = 'published'),
+    'subjects', (select count(*) from public.subjects),
+    'subjects_active', (select count(*) from public.subjects where is_active and status = 'published'),
+    'subjects_draft', (select count(*) from public.subjects where status = 'draft'),
+    'specialties', (select count(*) from public.specialties),
+    'specialties_active', (select count(*) from public.specialties where is_active and status = 'published'),
+    'aliases', (select count(*) from public.subject_aliases),
+    'requests_pending', (select count(*) from public.subject_requests where status = 'pending'),
+    'requests_resolved_30d', (select count(*) from public.subject_requests
+                               where status <> 'pending' and resolved_at > now() - interval '30 days'),
+    'teachers_with_catalog', (select count(distinct teacher_id) from public.teacher_subjects),
+    'version', (select version from public.catalog_meta));
+end;
+$$;
+
 -- Cria (p_id nulo) ou edita um registro. Campos aceitos por tipo; o resto é ignorado.
 create function private.admin_catalog_save(
   p_actor uuid, p_kind text, p_id uuid, p_data jsonb, p_request uuid
@@ -800,6 +827,7 @@ end;
 $$;
 
 revoke all on function
+  private.admin_catalog_stats(uuid),
   private.admin_catalog_require(uuid, text),
   private.admin_catalog_audit(uuid, text, text, uuid, jsonb, jsonb, uuid),
   private.admin_catalog_row(text, uuid),
@@ -809,6 +837,7 @@ revoke all on function
   private.admin_catalog_resolve_request(uuid, uuid, text, uuid, uuid, text, uuid)
   from public, anon, authenticated;
 grant execute on function
+  private.admin_catalog_stats(uuid),
   private.admin_catalog_list(uuid, text, text, boolean, integer, integer),
   private.admin_catalog_save(uuid, text, uuid, jsonb, uuid),
   private.admin_catalog_delete_alias(uuid, uuid, uuid),

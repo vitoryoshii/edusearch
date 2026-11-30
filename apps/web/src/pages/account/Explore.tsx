@@ -9,7 +9,8 @@ import { describeError } from "../../lib/api/client";
 import type { BookableTeacher } from "../../lib/api/scheduling";
 import { FEATURES } from "../../lib/features";
 import { PERIOD_LABELS } from "../../lib/format";
-import { useCatalogQuery, useSubjectsQuery } from "../../lib/query/hooks";
+import { useCatalogQuery } from "../../lib/query/hooks";
+import { SubjectCombobox } from "../../components/SubjectCombobox";
 import {
   CATALOG_PAGE_SIZE,
   EMPTY_FILTERS,
@@ -34,7 +35,6 @@ function ExplorePage() {
   const [params, setParams] = useSearchParams();
   const filters = filtersFromSearch(`?${params.toString()}`);
   const subjectName = useSubjectNames();
-  const subjects = useSubjectsQuery();
   const [draftQ, setDraftQ] = useState(filters.q);
 
   // Cada combinação de filtros tem sua entrada no cache (com o id da conta). Voltar à mesma busca
@@ -96,12 +96,16 @@ function ExplorePage() {
         </Button>
         <div id="catalog-filter-fields" className={`${showFilters ? "block" : "hidden"} sm:block`}>
         <div className="mt-4 grid gap-3 sm:grid-cols-3">
-          <Select
+          {/* Mesmo autocomplete do onboarding: centenas de disciplinas sem uma lista gigante. */}
+          <SubjectCombobox
             label="Disciplina"
-            value={filters.subject}
-            onChange={(e) => apply({ subject: e.target.value })}
-            placeholder="Todas"
-            options={(subjects.data ?? []).map((s) => ({ value: s.slug, label: s.name }))}
+            placeholder={filters.subject ? "Trocar disciplina" : "Todas — busque pelo nome"}
+            server
+            isSelected={(slug) => slug === filters.subject}
+            onPick={(s) => apply({ subject: s.slug })}
+            selectedName={filters.subject ? subjectName(filters.subject) : null}
+            onClear={() => apply({ subject: "" })}
+            testId="explore-subject"
           />
           <Select
             label="Modalidade"

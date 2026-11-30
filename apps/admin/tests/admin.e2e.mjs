@@ -61,6 +61,27 @@ const MOCK = `(() => {
       if (!state.authorized) return new Response("",{status:403});
       return Response.json({id:user.id,role:"operations_admin"});
     }
+    // Catálogo Acadêmico (módulo administrativo).
+    if (url.includes("api.admin-e2e.test/v1/admin/catalog-stats")) return Response.json({categories:21,categories_active:21,subjects:296,subjects_active:295,subjects_draft:1,specialties:419,specialties_active:419,aliases:70,requests_pending:1,requests_resolved_30d:0,teachers_with_catalog:12,version:9});
+    if (url.includes("api.admin-e2e.test/v1/admin/catalog/")) {
+      const method = init.method || "GET";
+      if (method !== "GET") {
+        state.catalogPosts = [...(state.catalogPosts || []), { method, url: url.split("/v1/admin/catalog/")[1], body: init.body ? JSON.parse(init.body) : null }];
+        if (method === "POST" && url.endsWith("/catalog/subjects") && JSON.parse(init.body).name === "Matemática") return Response.json({detail:"dup",code:"catalog_duplicate"},{status:409});
+        return Response.json({ id: "x", status: "approved" }, { status: method === "POST" && !url.includes("/resolve") ? 201 : 200 });
+      }
+      const kind = url.split("/v1/admin/catalog/")[1].split("?")[0];
+      const rows = {
+        categories: [{id:"c1",slug:"idiomas",name:"Idiomas",subjects:22,sort_order:70,status:"published",is_active:true}],
+        subjects: [{id:"s1",slug:"ingles",name:"Inglês",category:"Idiomas",category_id:"c1",teachers:5,lessons:12,sort_order:10,status:"published",is_active:true},{id:"s2",slug:"hindi",name:"Hindi",category:"Idiomas",category_id:"c1",teachers:0,lessons:0,sort_order:190,status:"draft",is_active:false}],
+        specialties: [{id:"p1",slug:"toefl",name:"TOEFL",subject:"ingles",subject_name:"Inglês",teachers:3,sort_order:30,status:"published",is_active:true}],
+        aliases: [{id:"a1",alias:"Cálculo I",subject:"calculo-diferencial-e-integral",subject_name:"Cálculo Diferencial e Integral",is_active:true}],
+        levels: [{id:"l1",code:"tecnico",name:"Ensino técnico",sort_order:30,is_active:true}],
+        goals: [{id:"g1",slug:"reforco-escolar",name:"Reforço escolar",sort_order:10,is_active:true}],
+        requests: [{id:"r1",name:"Libras avançada",note:"Para intérpretes",status:"pending",category_id:"c1",category:"Idiomas",requester:"Professora E2E",created_at:"2026-11-30T12:00:00Z"}],
+      }[kind] || [];
+      return Response.json({ items: rows, total: rows.length, limit: 25, offset: 0 });
+    }
     if (url.includes("api.admin-e2e.test/v1/admin/trust/contestations/") && init.method==="POST") {
       state.trustPosts=[...(state.trustPosts||[]),JSON.parse(init.body)];
       return Response.json({status:"submitted",resolution:"reprocess"});
@@ -105,7 +126,7 @@ await check(await waitForNewDocument(logOutDocument), "logout remove a sessão e
 await click("[data-e2e-google]");
 await check(await waitFor("document.querySelector('aside')?.textContent.includes('EduSearch Admin')"), "novo login após logout valida o servidor");
 
-for (const path of ["/students", "/teachers", "/trust", "/protection", "/lessons", "/payments", "/payout-accounts", "/notifications", "/audit", "/administrators"]) {
+for (const path of ["/students", "/teachers", "/trust", "/catalog", "/protection", "/lessons", "/payments", "/payout-accounts", "/notifications", "/audit", "/administrators"]) {
   await b.go(base + path);
   await check(await waitFor("!document.querySelector('[role=status]')"), `navegação administrativa ${path}`);
 }
@@ -178,6 +199,40 @@ await b.evaluate("[...document.querySelectorAll('button')].find(x => x.textConte
 await check(await waitFor("window.__adminE2E.lessonPosts?.[0]?.resolution === 'refund_due' && window.__adminE2E.lessonPosts[0].justification.length > 3"), "Proteção de Aula: resolução com justificativa obrigatória");
 if (shots) await b.screenshot(join(shots, "admin-protecao.png"));
 if (shots) await b.screenshot(join(shots, "admin-trust.png"));
+
+/* Catálogo Acadêmico */
+await b.go(base + "/catalog");
+await check(await waitFor("!!document.querySelector('[data-testid=catalog-manager]') && document.querySelector('[data-testid=catalog-stats]')?.textContent.includes('296')"), "Catálogo: indicadores reais (categorias, disciplinas, especialidades, solicitações)");
+await check(await waitFor("document.querySelectorAll('[data-testid=catalog-manager] tbody tr').length === 2"), "Catálogo: disciplinas listadas com situação e rascunho");
+await check(await b.evaluate("document.querySelector('[data-testid=catalog-manager] tbody').textContent.includes('Rascunho') && document.querySelector('[data-testid=catalog-manager] tbody').textContent.includes('Desativado')"), "Catálogo: rascunho e desativado sinalizados");
+await check(await b.evaluate("![...document.querySelectorAll('[data-testid=catalog-manager] button')].some((x) => /^excluir$/i.test(x.textContent.trim()))"), "Catálogo: sem exclusão destrutiva de disciplinas (só desativar)");
+await b.evaluate("[...document.querySelectorAll('[data-testid=catalog-manager] button')].find((x) => x.textContent === 'Desativar')?.click()");
+await check(await waitFor("window.__adminE2E.catalogPosts?.some((p) => p.method === 'PUT' && p.url === 'subjects/s1' && p.body.is_active === false)"), "Catálogo: desativar envia PUT is_active=false");
+await b.evaluate("[...document.querySelectorAll('[data-testid=catalog-manager] button')].find((x) => x.textContent === 'Novo')?.click()");
+await check(await waitFor("!!document.querySelector('[aria-label=\"Novo registro do catálogo\"]')"), "Catálogo: formulário de cadastro");
+await b.evaluate(`(() => { const f = document.querySelector('[aria-label="Novo registro do catálogo"] form'); const set = (el, v) => { const proto = el.tagName === 'SELECT' ? HTMLSelectElement.prototype : HTMLInputElement.prototype; Object.getOwnPropertyDescriptor(proto, 'value').set.call(el, v); el.dispatchEvent(new Event(el.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true })); };
+  set(f.querySelector('input'), 'Matemática'); set(f.querySelector('select'), 'c1'); f.requestSubmit(); })()`);
+await check(await waitFor("document.querySelector('[aria-label=\"Novo registro do catálogo\"] [role=alert]')?.textContent.includes('Já existe')"), "Catálogo: duplicidade recusada com mensagem clara (409)");
+await b.evaluate(`(() => { const f = document.querySelector('[aria-label="Novo registro do catálogo"] form'); const i = f.querySelector('input'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(i, 'Libras Avançada'); i.dispatchEvent(new Event('input', { bubbles: true })); f.requestSubmit(); })()`);
+await check(await waitFor("window.__adminE2E.catalogPosts?.some((p) => p.method === 'POST' && p.url === 'subjects' && p.body.name === 'Libras Avançada' && p.body.category_id === 'c1') && !document.querySelector('[aria-label=\"Novo registro do catálogo\"]')"), "Catálogo: disciplina criada com categoria");
+await b.evaluate("[...document.querySelectorAll('[data-testid=catalog-manager] [role=tab]')].find((x) => x.textContent === 'Solicitações')?.click()");
+await check(await waitFor("document.querySelector('[data-testid=catalog-manager] tbody')?.textContent.includes('Libras avançada')"), "Catálogo: solicitações pendentes");
+await b.evaluate("[...document.querySelectorAll('[data-testid=catalog-manager] button')].find((x) => x.textContent === 'Decidir')?.click()");
+await check(await waitFor("!!document.querySelector('[aria-label=\"Decidir sugestão de disciplina\"]')"), "Catálogo: decisão de sugestão");
+await b.evaluate("document.querySelector('[aria-label=\"Decidir sugestão de disciplina\"] form').requestSubmit()");
+await check(await waitFor("window.__adminE2E.catalogPosts?.some((p) => p.url === 'requests/r1/resolve' && p.body.resolution === 'approve' && p.body.category_id === 'c1')"), "Catálogo: aprovação de sugestão com categoria");
+for (const tab of ["Categorias", "Especialidades", "Sinônimos", "Níveis de ensino", "Objetivos"]) {
+  await b.evaluate(`[...document.querySelectorAll('[data-testid=catalog-manager] [role=tab]')].find((x) => x.textContent === ${JSON.stringify(tab)})?.click()`);
+  await check(await waitFor("document.querySelectorAll('[data-testid=catalog-manager] tbody tr').length === 1"), `Catálogo: aba ${tab}`);
+}
+for (const [width, dark] of [[320,true],[360,false],[390,false],[768,true],[1024,false],[1440,true]]) {
+  await b.viewport(width, { dark });
+  await b.go(base + "/catalog");
+  await check(await waitFor("!!document.querySelector('[data-testid=catalog-stats]') && document.querySelectorAll('[data-testid=catalog-manager] tbody tr').length === 2"), `Catálogo carregado em ${width}px`);
+  await check(await b.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth"), `Catálogo sem overflow horizontal da página em ${width}px`);
+  if (shots) await b.screenshot(join(shots, `admin-catalogo-${width}-${dark ? "dark" : "light"}.png`));
+}
+await b.viewport(1440, { dark: false });
 
 for (const [width, dark] of [[1440,false],[768,true],[390,false],[320,true]]) {
   await b.viewport(width, { dark });
