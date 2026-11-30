@@ -16,9 +16,10 @@ import {
   type ThemePreference,
 } from "@edusearch/ui";
 import { hasRole, useAccount, useDisplayProfile, useServerMe } from "../../app/account";
+import { LegalCard } from "../../components/account/LegalCard";
 import { PayoutAccountCard } from "../../components/account/PayoutAccountCard";
 import { PayoutOperationsCard } from "../../components/account/PayoutOperationsCard";
-import { FEATURES } from "../../lib/features";
+import { DEMO_MODE, FEATURES } from "../../lib/features";
 import { useAuth } from "../../app/auth";
 import { accountApi, type Me } from "../../lib/api/account";
 import { describeError } from "../../lib/api/client";
@@ -60,6 +61,13 @@ export default function AccountSettings() {
 
         {account.mode === "server" && FEATURES.payments !== "off" && <PayoutSection />}
 
+        {account.mode === "server" && (
+          <section aria-labelledby="documentos">
+            <SectionTitle id="documentos">Documentos e atendimento</SectionTitle>
+            <LegalCard />
+          </section>
+        )}
+
         <section aria-labelledby="aparencia">
           <SectionTitle id="aparencia">Aparência</SectionTitle>
           <SegmentedControl label="Tema" options={THEMES} value={preference} onChange={setPreference} />
@@ -85,6 +93,8 @@ export default function AccountSettings() {
           </Card>
         </section>
 
+        {/* Só em builds de desenvolvimento/CI (VITE_DEMO_MODE=on): produção não oferece demonstração. */}
+        {DEMO_MODE && (
         <section aria-labelledby="demo">
           <SectionTitle id="demo">Demonstração</SectionTitle>
           <p className="text-sm text-fg-muted">
@@ -94,6 +104,7 @@ export default function AccountSettings() {
             </Link>
           </p>
         </section>
+        )}
       </div>
     </>
   );

@@ -35,6 +35,7 @@ import {
   requirementLabel,
   validateFile,
 } from "../../lib/credentialing";
+import { LegalLinks } from "../../components/LegalLinks";
 import { useAccountUid } from "../../lib/query/hooks";
 import { queryKeys } from "../../lib/query/keys";
 
@@ -230,6 +231,7 @@ function DossierForm({ initial, uid }: { initial: Verification | null; uid: stri
         onChange={(e) => setForm((f) => ({ ...f, terms: e.target.checked }))}
         label={`Declaro que as informações são verdadeiras e aceito os termos profissionais (versão ${TEACHER_TERMS_VERSION}).`}
       />
+      <LegalLinks flow="teacher" lead="Leia antes de aceitar:" className="mt-2 pl-8 text-xs leading-relaxed text-fg-muted" />
       <div className="mt-4">
         <Button type="submit" loading={save.isPending} disabled={!form.terms}>Salvar dados</Button>
       </div>

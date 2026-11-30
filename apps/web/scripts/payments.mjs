@@ -484,6 +484,10 @@ await check(
   await waitFor("document.querySelector('[data-testid=book-lesson]')?.disabled === false && " + text("Reservar e pagar com Pix")),
   "após escolher horário, a reserva Pix fica habilitada",
 );
+await check(
+  await b.evaluate(`[...document.querySelectorAll('[data-testid=legal-links-booking] a')].map((a) => a.getAttribute('href')).join(',') === 'https://edusearch.com.br/termos-de-uso,https://edusearch.com.br/cancelamento-reembolso,https://edusearch.com.br/protecao-de-aula'`),
+  "antes de pagar: links para Termos, Cancelamento e Reembolso e Proteção de Aula (sem aceite simulado)",
+);
 await act("reservar e pagar (clique duplo)", "(() => { const x = document.querySelector('[data-testid=book-lesson]'); x.click(); x.click(); return true; })()");
 await check(await waitFor(`location.pathname.startsWith('/conta/pagamentos/') && ${payStatus} === 'pending'`), "vai para o checkout com o Pix pendente");
 const checkouts = apiLog.filter((r) => r.method === "POST" && r.path === "/v1/payments/checkout");

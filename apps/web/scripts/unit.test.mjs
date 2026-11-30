@@ -853,3 +853,33 @@ describe("Smart Match: query da recomendação", () => {
     assert.equal(q.get("budget_max_cents"), "0");
   });
 });
+
+import { CONTACT_URL, FLOW_DOCS, LEGAL_DOCS, LEGAL_SITE, legalDocUrl } from "../src/lib/legalDocs.ts";
+import { readFileSync } from "node:fs";
+
+describe("documentos jurídicos e dados institucionais", () => {
+  const institutional = JSON.parse(readFileSync(new URL("../../../packages/ui/src/institutional.json", import.meta.url), "utf8"));
+  test("os sete documentos apontam para as páginas públicas do website", () => {
+    assert.equal(Object.keys(LEGAL_DOCS).length, 7);
+    assert.equal(LEGAL_SITE, institutional.websiteUrl);
+    assert.equal(legalDocUrl("refund"), "https://edusearch.com.br/cancelamento-reembolso");
+    assert.equal(CONTACT_URL, "https://edusearch.com.br/contato");
+    for (const doc of Object.values(LEGAL_DOCS)) assert.match(doc.slug, /^[a-z-]+$/);
+  });
+  test("fluxo de contratação apresenta Termos, Cancelamento e Reembolso e Proteção de Aula", () => {
+    assert.deepEqual([...FLOW_DOCS.booking], ["terms", "refund", "protection"]);
+    assert.ok(FLOW_DOCS.teacher.includes("teacher"));
+  });
+  test("configuração institucional aprovada, sem dados cadastrais presumidos", () => {
+    assert.equal(institutional.brand, "VyteTech Solutions");
+    assert.equal(institutional.cnpj, "68.154.130/0001-12");
+    assert.equal(institutional.legalForm, "MEI");
+    assert.equal(institutional.registeredName, null);
+    assert.equal(institutional.address, null);
+    assert.ok(!/\bLTDA\b/i.test(JSON.stringify(institutional)));
+    assert.deepEqual(Object.values(institutional.channels).map((c) => c.email).sort(), [
+      "comercial@edusearch.com.br", "contato@edusearch.com.br", "financeiro@edusearch.com.br", "juridico@edusearch.com.br",
+      "privacidade@edusearch.com.br", "seguranca@edusearch.com.br", "suporte@edusearch.com.br",
+    ]);
+  });
+});

@@ -180,7 +180,7 @@ function StudentForm({ server, subjects, initial }: { server: boolean; subjects:
       label="Cadastro de aluno"
       steps={steps}
       backTo={{ to: server ? "/conta" : WELCOME_PATH, label: server ? "Minha conta" : "Trocar perfil" }}
-      finish={server ? <SaveProfile onSave={save} /> : <SaveBlocked />}
+      finish={server ? <SaveProfile onSave={save} legal="student" /> : <SaveBlocked />}
     />
   );
 }

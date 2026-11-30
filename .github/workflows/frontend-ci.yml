@@ -106,7 +106,7 @@ jobs:
 
       - name: Produção sem demonstração (build sem VITE_DEMO_MODE não contém dados fictícios)
         run: |
-          if grep -rElq "Explorar demonstração|Continuar demonstração" apps/web/dist; then
+          if grep -rElq "Explorar demonstração|Explorar a demonstração|Continuar demonstração" apps/web/dist; then
             echo "Entrada da demonstração no build de produção"; exit 1
           fi
           if ls apps/web/dist/assets | grep -Eq "^(Matching|Recommendations|ChooseRole|BookingSummary|Benefits|Specialties)-"; then
@@ -256,6 +256,11 @@ jobs:
         if: success() || failure()
         timeout-minutes: 5
         run: node apps/web/scripts/learning.mjs http://localhost:5194 "$RUNNER_TEMP/auth-screens/estudos" 2>&1 | tee "$RUNNER_TEMP/logs/learning.log"
+
+      - name: "Aceite jurídico versionado (sem versão vigente nada é pedido, reaceite, nada pré-marcado, histórico, assinatura, axe, 320–1440 px)"
+        if: success() || failure()
+        timeout-minutes: 5
+        run: node apps/web/scripts/legal.mjs http://localhost:5194 "$RUNNER_TEMP/auth-screens/aceite" 2>&1 | tee "$RUNNER_TEMP/logs/legal.log"
 
       - name: Produção sem demonstração no navegador (rotas antigas → fluxos reais, sem dados fictícios)
         if: success() || failure()

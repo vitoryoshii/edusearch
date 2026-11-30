@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Logo } from "@edusearch/ui";
+import { INSTITUTIONAL_SIGNATURE } from "@edusearch/ui/institutional";
 import { LEGAL_LINKS, legalPublished } from "../lib/legal";
 import { EntryBackdrop } from "./EntryBackdrop";
 
@@ -52,6 +53,7 @@ export function LegalFooter() {
       <p className="mx-auto w-fit max-w-sm rounded-2xl bg-bg px-4 py-2" data-testid={legalPublished ? "legal-links" : "legal-pending"}>
         Ao continuar, você poderá consultar nossos {link(LEGAL_LINKS.terms, "Termos de Uso")} e nossa{" "}
         {link(LEGAL_LINKS.privacy, "Política de Privacidade")}.
+        <span className="mt-1 block" data-testid="institutional-signature">{INSTITUTIONAL_SIGNATURE}</span>
       </p>
     </footer>
   );

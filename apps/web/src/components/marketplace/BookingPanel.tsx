@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { Button, Chip, Select, Card, buttonClasses, useToast } from "@edusearch/ui";
+import { LegalLinks } from "../LegalLinks";
 import { QueryContent } from "../QueryContent";
 import { ApiError, describeError } from "../../lib/api/client";
 import type { Lesson } from "../../lib/api/scheduling";
@@ -143,6 +144,7 @@ export function BookingPanel({ teacher, subjectName, onBooked }: { teacher: Offe
           ? `O horário fica reservado enquanto o Pix estiver válido.${FEATURES.payments === "sandbox" ? " Ambiente de testes: sem dinheiro real." : ""}`
           : "Aula do piloto, sem cobrança. Você pode cancelar em Minhas aulas."}
       </p>
+      <LegalLinks flow="booking" lead={paid ? "Antes de pagar, consulte os" : "Consulte os"} />
     </div>
   );
 }
