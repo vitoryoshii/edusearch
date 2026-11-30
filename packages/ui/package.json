@@ -6,7 +6,9 @@
   "description": "Design system compartilhado do EduSearch (tokens + componentes React).",
   "exports": {
     ".": "./src/index.ts",
-    "./theme.css": "./src/styles/theme.css"
+    "./theme.css": "./src/styles/theme.css",
+    "./institutional": "./src/institutional.ts",
+    "./institutional.json": "./src/institutional.json"
   },
   "scripts": {
     "typecheck": "tsc --noEmit"
