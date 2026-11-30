@@ -56,5 +56,6 @@ select = ["E", "F", "I", "UP", "B", "S", "BLE"]
 "tests/db/test_lesson_protection_db.py" = ["S101", "S105", "S106", "S608", "E501", "F811"]
 "tests/db/test_matching_db.py" = ["S101", "S105", "S106", "S608", "E501", "F811"]
 "tests/db/test_learning_db.py" = ["S101", "S105", "S106", "S608", "E501", "F811"]
+"tests/db/test_legal_db.py" = ["S101", "S105", "S106", "S608", "E501", "F811"]
 # Script de e2e: imprime relatório; tokens fictícios no modo local.
 "worker/e2e.py" = ["S101", "S105", "S106", "E501"]
