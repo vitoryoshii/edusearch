@@ -1040,6 +1040,19 @@ def slot_list(client, people) -> list[str]:
 # ------------------------------------------------------- elegibilidade comercial do professor
 
 
+def test_onboarding_teacher_credentialed_and_published_is_bookable(client, people, admin) -> None:
+    """Conta em "onboarding" (estado normal hoje) com credenciamento aprovado recebe reservas."""
+    row = admin.execute(
+        "select p.status::text as status, t.is_published, t.verification_status::text as v"
+        " from public.profiles p join public.teacher_profiles t on t.user_id = p.id where p.id = %s",
+        (people["teacher"],),
+    ).fetchone()
+    assert row["is_published"] and row["v"] == "approved" and row["status"] != "suspended"
+    found = client.get("/v1/teachers", headers=auth(people["tokens"][people["s1"]]))
+    assert str(people["teacher"]) in {t["id"] for t in found.json()}
+    assert checkout(client, people, slot(client, people)).status_code == 201
+
+
 def test_suspended_teacher_receives_no_new_bookings(client, people, abacate, admin) -> None:
     s1 = auth(people["tokens"][people["s1"]])
     teacher = people["teacher"]
@@ -1050,6 +1063,11 @@ def test_suspended_teacher_receives_no_new_bookings(client, people, abacate, adm
         (teacher,),
     ).fetchall()
 
+    # Ciclo de vida real: o professor credenciado e publicado segue em "onboarding" (não "active").
+    original = admin.execute(
+        "select status::text as status from public.profiles where id = %s", (teacher,)
+    ).fetchone()["status"]
+    assert original != "suspended"
     admin.execute("update public.profiles set status = 'suspended' where id = %s", (teacher,))
     try:
         # Some da busca, do perfil reservável e dos horários; checkout e agenda recusam.
@@ -1091,7 +1109,11 @@ def test_suspended_teacher_receives_no_new_bookings(client, people, abacate, adm
             == intents_before
         )
     finally:
-        admin.execute("update public.profiles set status = 'active' where id = %s", (teacher,))
+        # Volta exatamente ao estado anterior (nada de forçar "active").
+        admin.execute(
+            "update public.profiles set status = %s::public.profile_status where id = %s",
+            (original, teacher),
+        )
     again = checkout(client, people, slot(client, people, skip=2))
     assert again.status_code == 201, again.text
 

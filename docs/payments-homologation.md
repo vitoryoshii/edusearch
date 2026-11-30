@@ -34,16 +34,19 @@ responder 503.
 
 **Correção:**
 
-- `teacher_offer` (horários, agenda e checkout) e a busca exigem conta **ativa**; o recebedor precisa
-  estar publicado — o que já exige credenciamento aprovado pelo Trust Engine.
+- Mesma regra do Smart Match (`private.match_candidates`) e do Trust Engine: publicado, aprovado,
+  credenciamento aprovado e conta **não suspensa**. `onboarding` é o estado normal do ciclo de vida
+  atual (PR #45) e continua elegível — exigir `active` excluiria todos os professores reais.
+- `teacher_offer` (horários, agenda e checkout) e a busca excluem contas suspensas.
 - Migration `20261201100000_teacher_commercial_eligibility_guard.sql`: gatilho `BEFORE INSERT` em
-  `public.lessons` recusa (`teacher_not_eligible`) qualquer nova reserva para professor não publicado ou
-  suspenso, por qualquer caminho. Não altera `payment_create_hold`, valores, comissão, split ou saques;
+  `public.lessons` recusa (`teacher_not_eligible`) qualquer nova reserva para professor não publicado, não
+  aprovado, sem credenciamento aprovado, sem duração de aula ou suspenso, por qualquer caminho. Convive
+  com o gatilho jurídico `lessons_require_legal_acceptance` (PR #49): ambos `BEFORE INSERT`, independentes. Não altera `payment_create_hold`, valores, comissão, split ou saques;
   reservas e cobranças existentes não são tocadas. Rollback em `supabase/rollback/`.
 - Produção: sem subconta ativa do professor, o checkout responde 503 `payout_account_required` **antes**
   de criar a aula aguardando pagamento (o horário continua livre).
 - Testes de banco: suspenso some da busca, horários/agenda/checkout → 404, INSERT direto recusado,
-  cobranças existentes intactas, reativação volta a permitir; professor não publicado recusado; produção
+  cobranças existentes intactas, reativação (ao status anterior) volta a permitir; professor em `onboarding` credenciado e publicado recebe reservas; professor não publicado recusado; produção
   sem subconta não segura horário.
 
 ## 3. Roteiro de homologação (com autorização — não executado)
