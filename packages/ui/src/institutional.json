@@ -1,0 +1,20 @@
+{
+  "product": "EduSearch",
+  "brand": "VyteTech Solutions",
+  "registeredName": null,
+  "cnpj": "68.154.130/0001-12",
+  "legalForm": "MEI",
+  "address": null,
+  "websiteUrl": "https://edusearch.com.br",
+  "appUrl": "https://app.edusearch.com.br",
+  "signature": "EduSearch — uma solução VyteTech Solutions.",
+  "channels": {
+    "contact": { "email": "contato@edusearch.com.br", "label": "Contato geral", "purpose": "Dúvidas gerais sobre o EduSearch." },
+    "support": { "email": "suporte@edusearch.com.br", "label": "Suporte", "purpose": "Conta, acesso, aulas, agenda, credenciamento e contestações." },
+    "finance": { "email": "financeiro@edusearch.com.br", "label": "Financeiro", "purpose": "Pagamentos, reembolsos, repasses e documentos fiscais." },
+    "privacy": { "email": "privacidade@edusearch.com.br", "label": "Privacidade", "purpose": "Direitos do titular de dados pessoais (LGPD) e assuntos de privacidade." },
+    "legal": { "email": "juridico@edusearch.com.br", "label": "Jurídico", "purpose": "Notificações, ordens e assuntos jurídicos." },
+    "commercial": { "email": "comercial@edusearch.com.br", "label": "Comercial", "purpose": "Parcerias e instituições de ensino." },
+    "security": { "email": "seguranca@edusearch.com.br", "label": "Segurança", "purpose": "Incidentes, acessos suspeitos e relato de vulnerabilidades." }
+  }
+}

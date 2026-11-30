@@ -19,7 +19,9 @@ const failures = [];
 const ok = (cond, msg) => (cond ? console.log(`  ✓ ${msg}`) : failures.push(msg));
 
 const pages = ["termos-de-uso", "politica-de-privacidade", "politica-de-cookies", "termos-do-professor", "cancelamento-reembolso", "protecao-de-aula", "diretrizes-da-comunidade"];
-const routes = new Set(["/", ...pages.map((p) => `/${p}`)]);
+const routes = new Set(["/", "/contato", ...pages.map((p) => `/${p}`)]);
+const institutional = JSON.parse(readFileSync(new URL("../../../packages/ui/src/institutional.json", import.meta.url), "utf8"));
+const signature = `${institutional.signature}`;
 
 ok(existsSync(join(dist, "index.html")), "landing page preservada (index.html)");
 ok(!existsSync(join(dist, "_redirects")) || !/\/\*\s+\/index\.html\s+200/.test(readFileSync(join(dist, "_redirects"), "utf8")), "sem regra de fallback de SPA em _redirects");
@@ -36,7 +38,7 @@ for (const slug of pages) {
     continue;
   }
   const html = readFileSync(file, "utf8");
-  const status = /data-status="(aprovado|rascunho)"/.exec(html)?.[1];
+  const status = /data-status="(aprovado|candidata|rascunho)"/.exec(html)?.[1];
   approved[slug] = status === "aprovado";
   ok((html.match(/<h1[\s>]/g) ?? []).length === 1, `${slug}: exatamente um h1`);
   ok(html.includes(`<link rel="canonical" href="https://edusearch.com.br/${slug}" />`), `${slug}: URL canônica`);
@@ -58,6 +60,28 @@ for (const slug of pages) {
   const broken = internal.filter((h) => !routes.has(h));
   ok(broken.length === 0, `${slug}: links internos válidos${broken.length ? ` (quebrados: ${[...new Set(broken)].join(", ")})` : ""}`);
   ok(html.includes(`href="/${pages.find((p) => p !== slug)}"`), `${slug}: link para o outro documento`);
+  ok(html.includes(signature) && html.includes(`CNPJ: ${institutional.cnpj}.`), `${slug}: assinatura institucional no rodapé`);
+  ok(html.includes('href="/contato"'), `${slug}: link para a página de contato`);
+  ok(!/\bLTDA\b/i.test(html), `${slug}: sem sufixo LTDA`);
+}
+
+// Página de contato: gerada da configuração institucional (sem dados cadastrais presumidos).
+{
+  const file = join(dist, "contato.html");
+  if (!existsSync(file)) failures.push("contato.html ausente no dist");
+  else {
+    const html = readFileSync(file, "utf8");
+    ok((html.match(/<h1[\s>]/g) ?? []).length === 1 && html.includes('<link rel="canonical" href="https://edusearch.com.br/contato" />'), "contato: h1 único e URL canônica");
+    const emails = Object.values(institutional.channels).map((c) => c.email);
+    ok(emails.every((e) => html.includes(`href="mailto:${e}"`)), `contato: os ${emails.length} canais oficiais com link mailto`);
+    const found = [...new Set([...html.matchAll(/[a-z0-9._-]+@[a-z0-9.-]+\.[a-z]+/gi)].map((m) => m[0].toLowerCase()))];
+    ok(found.every((e) => emails.includes(e)), `contato: nenhum e-mail fora da lista oficial${found.filter((e) => !emails.includes(e)).length ? ` (${found.filter((e) => !emails.includes(e)).join(", ")})` : ""}`);
+    ok(html.includes(institutional.cnpj) && html.includes(institutional.brand) && html.includes(signature), "contato: marca, CNPJ e assinatura");
+    ok((html.match(/Pendente de validação cadastral/g) ?? []).length === [institutional.registeredName, institutional.address].filter((v) => v === null).length, "contato: nome empresarial e endereço pendentes, sem presunção");
+    ok(!/\bLTDA\b/i.test(html), "contato: sem sufixo LTDA");
+    const broken = [...html.matchAll(/href="(\/[^"#]*)(#[^"]*)?"/g)].map((m) => m[1]).filter((h) => !/\.(ico|png|webp|svg|css|js)$/.test(h) && !h.startsWith("/assets/") && !routes.has(h));
+    ok(broken.length === 0, `contato: links internos válidos${broken.length ? ` (quebrados: ${broken.join(", ")})` : ""}`);
+  }
 }
 
 // As sete páginas preliminares também precisam estar acessíveis pelo rodapé.

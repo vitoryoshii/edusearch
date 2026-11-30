@@ -1,51 +1,74 @@
 ---
 title: Termos do Professor
 slug: termos-do-professor
-status: rascunho
-version: 0.1
-updated: 2026-11-28
-description: Condições preliminares para professores que desejam participar do EduSearch.
+status: candidata
+version: 1.0
+updated: 2026-11-29
+description: Condições para professores que oferecem aulas pelo EduSearch.
 ---
 
-> **Versão preliminar para revisão jurídica.** Não está vigente. Contas reais são destinadas a maiores de 18 anos. A homologação comercial de pagamentos permanece pendente.
+> **Versão 1.0 candidata à publicação.** Este documento ainda não está em vigor e depende da validação cadastral, jurídica e comercial. A homologação comercial de pagamentos permanece pendente.
+
+Estes Termos complementam os [Termos de Uso](termos-de-uso.md) e se aplicam a quem oferece aulas pelo EduSearch, solução da VyteTech Solutions (CNPJ 68.154.130/0001-12).
 
 ## 1. Quem pode participar
 
-A pessoa que inicia o cadastro de professor deve ser maior de 18 anos e fornecer dados corretos. Escolher “Quero ensinar” inicia o fluxo da conta, mas não publica um perfil nem garante aprovação no credenciamento.
+A pessoa que inicia o cadastro de professor deve ser maior de 18 anos e fornecer dados corretos. Escolher "Quero ensinar" inicia o fluxo da conta, mas não publica um perfil nem garante aprovação no credenciamento.
 
 ## 2. Perfil e informações profissionais
 
-O professor é responsável por manter corretos seus dados, disciplinas, formação, experiência, metodologia, disponibilidade e valores. Não deve declarar títulos ou experiências que não possui. O perfil só fica público se os critérios e as etapas de publicação estiverem disponíveis e forem concluídos.
+O professor é responsável por manter corretos seus dados, disciplinas, formação, experiência, metodologia, disponibilidade, durações de aula e valores. Não deve declarar títulos ou experiências que não possui.
 
-O fluxo de credenciamento permite informar dados profissionais, enviar documentos privados e acompanhar o status de análise. O credenciamento não é certificação pública nem garantia de qualidade, e a submissão não garante aprovação ou publicação.
+O perfil só aparece na busca e nas recomendações depois de **credenciado e publicado**, com preço, duração e disponibilidade válidos. Avaliações, notas ou selos inventados são proibidos.
 
-## 3. Relação entre professor e EduSearch
+## 3. Credenciamento
 
-O professor presta o serviço educacional como profissional independente. Estes Termos preliminares não criam vínculo empregatício, exclusividade, número mínimo de alunos, aulas ou renda garantida. Obrigações fiscais e emissão de documentos serão definidas e comunicadas antes de qualquer operação comercial.
+O credenciamento exige dados profissionais, declaração de maioridade, aceite da versão destes Termos exibida no fluxo e documentos de identidade e de formação, enviados para armazenamento privado.
 
-## 4. Aulas, agenda e ferramentas
+- Verificações automáticas conferem formato, integridade e duplicidade dos arquivos e a completude do cadastro. Elas nunca reprovam sozinhas.
+- A **aprovação exige evidência de fonte externa confiável** (registro oficial ou assinatura digital validada). Sem essa evidência, o credenciamento fica pendente: o EduSearch não aprova professores apenas por declaração.
+- Correções podem ser pedidas; uma reprovação só ocorre após revisão humana.
+- O professor pode contestar a decisão pelo próprio fluxo e pedir revisão humana de decisões automatizadas (art. 20 da LGPD) pelo canal suporte@edusearch.com.br.
 
-Agendamentos atualmente habilitados são de teste e sem cobrança comercial. Google Calendar/Meet e Proteção de Aula dependem da disponibilidade e habilitação da conta. Conectar uma agenda Google exige autorização própria, distinta do login, e só permite os escopos apresentados na tela de consentimento. O professor pode revogar o acesso no aplicativo ou na conta Google quando o recurso estiver habilitado.
+O credenciamento não é certificação pública nem garantia de qualidade.
 
-Não se deve gravar, compartilhar ou reutilizar aulas e dados dos estudantes sem base e autorização adequadas. O produto não promete resultado de aprendizagem.
+## 4. Relação entre professor e EduSearch
 
-## 5. Comissão, pagamentos e repasses
+O professor presta o serviço educacional como profissional independente. Não há vínculo empregatício, exclusividade, número mínimo de alunos, aulas ou renda garantida. O professor define seus preços e sua disponibilidade e é responsável pelas próprias obrigações fiscais, inclusive a emissão de documentos fiscais quando exigida.
 
-A integração de pagamentos de produção está configurada, mas a homologação comercial ainda está pendente; portanto, cobrança e repasses comerciais não estão disponíveis. A comissão padrão de 15% descrita em outros documentos só poderá ser aplicada quando as condições comerciais forem aprovadas, publicadas e apresentadas antes da contratação.
+[[REVISAR: responsabilidade pela emissão de documentos fiscais da comissão e das aulas]]
 
-## 6. Dados, segurança e conduta
+## 5. Aulas, agenda e ferramentas
 
-A Política de Privacidade descreve autenticação, dados do perfil, credenciais, agenda e fornecedores. O professor deve usar dados do aluno somente para a finalidade educacional e pela própria plataforma, manter a conta segura e seguir as [Diretrizes da Comunidade](diretrizes-da-comunidade.md).
+- O aluno reserva horários livres dentro da disponibilidade publicada; o mesmo horário não pode ser reservado duas vezes.
+- Conectar a agenda Google é opcional e exige autorização própria, distinta do login. Com ela, o EduSearch cria, move e remove os eventos das aulas e gera o link do Google Meet. O professor pode revogar o acesso no aplicativo ou na conta Google.
+- As aulas pagas seguem a [Política de Proteção de Aula](protecao-de-aula.md): check-in, relato de conclusão com tópicos e anotações, contestação e remarcação.
 
-## 7. Encerramento e medidas de segurança
+Não se deve gravar, compartilhar ou reutilizar aulas e dados dos estudantes sem base e autorização adequadas. O EduSearch não promete resultado de aprendizagem.
 
-Suspeitas de fraude, risco, assédio ou informação falsa podem exigir análise humana e medidas proporcionais, inclusive limitar o acesso, respeitados os direitos de defesa e os procedimentos que vierem a ser publicados. A conta e os dados serão tratados segundo a Política de Privacidade e a legislação aplicável.
+## 6. Comissão, pagamentos e repasses
 
-## 8. Menores de idade e pendências
+A homologação comercial dos pagamentos está pendente; cobrança e repasses comerciais ainda não estão disponíveis. Quando a contratação paga for liberada:
 
-Contas reais de menores de 18 anos não são aceitas no momento. A expansão do público depende da análise do melhor interesse, da Lei nº 15.211/2025 (ECA Digital), de sua regulamentação e de salvaguardas verificáveis.
+- a comissão padrão prevista é de **15% sobre o valor de cada aula**; a parte do professor é de 85%. Os valores são calculados em centavos e congelados na reserva;
+- o aluno paga por **Pix**, processado pela **AbacatePay**;
+- para receber, o professor cadastra uma subconta na AbacatePay. O CPF ou CNPJ vai somente ao processador; o EduSearch guarda os quatro últimos dígitos. Em produção, sem subconta válida no ambiente, a cobrança não é criada;
+- a parte do professor é destinada à subconta por divisão de valores (split), conforme a integração efetivamente homologada;
+- a parte do professor só se torna **elegível** depois que a aula é concluída pelas regras da Proteção de Aula. Contestação aberta, reembolso ou disputa no Pix (MED) bloqueiam o valor correspondente;
+- **saques solicitados pela Plataforma não estão disponíveis nesta versão.**
 
-[[REVISAR: razão social/nome do operador, CNPJ/CPF, endereço, canal de suporte e privacidade, regras comerciais finais, processo de credenciamento e mecanismos de aceite e encerramento de conta.]]
+[[REVISAR: tarifas da AbacatePay e quem as suporta, prazo de repasse, retenções e tratamento de saques feitos diretamente na subconta da AbacatePay]]
 
-Este texto não está vigente nem substitui orientação jurídica. As condições finais precisam de aprovação jurídica e comercial antes da operação.
+## 7. Dados, segurança e conduta
 
+A [Política de Privacidade](politica-de-privacidade.md) descreve autenticação, dados do perfil, credenciamento, agenda, pagamentos e fornecedores. O professor deve usar os dados do aluno somente para a finalidade educacional e pela própria Plataforma, manter a conta segura e seguir as [Diretrizes da Comunidade](diretrizes-da-comunidade.md). Combinar pagamento por fora da Plataforma para aulas originadas nela é proibido.
+
+## 8. Suspensão e encerramento
+
+Suspeitas de fraude, risco, assédio ou informação falsa podem levar a análise humana e a medidas proporcionais, inclusive suspensão do perfil e bloqueio de valores ainda não elegíveis, com informação do motivo e possibilidade de esclarecimento, salvo quando isso comprometer a segurança de terceiros. O encerramento da conta pode ser pedido em suporte@edusearch.com.br; aulas futuras devem ser canceladas antes, e valores pendentes seguem as regras desta seção e da Política de Cancelamento e Reembolso.
+
+## 9. Menores de idade e pendências
+
+Contas reais de menores de 18 anos não são aceitas no momento, nem como alunos nem como professores. A expansão do público depende da análise do melhor interesse, da Lei nº 15.211/2025 (ECA Digital), de sua regulamentação e de salvaguardas verificáveis.
+
+[[REVISAR: nome empresarial registrado, endereço cadastral, foro para a relação com professores e revisão jurídica final.]]

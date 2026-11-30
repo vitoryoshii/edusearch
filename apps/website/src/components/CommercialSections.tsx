@@ -1,4 +1,5 @@
 import { ArrowRightIcon, buttonClasses } from "@edusearch/ui";
+import { INSTITUTIONAL } from "@edusearch/ui/institutional";
 import Section from "./Section";
 import { STUDENT_SIGNUP_URL, TEACHER_SIGNUP_URL, trackConversion } from "../constants";
 
@@ -24,8 +25,11 @@ export function Protection() {
 export function Partners() {
   return <Section id="parcerias" eyebrow="Parcerias institucionais" title="Construindo novas possibilidades de acesso" description="Escolas, organizações e projetos educacionais podem acompanhar o EduSearch e conhecer a proposta.">
     <div className="rounded-panel border border-line bg-surface p-6 sm:p-8">
-      <p className="max-w-2xl leading-relaxed text-fg">A captação de interesse institucional ainda não possui um canal de contato publicado. Para não simular o recebimento de uma solicitação, esta jornada será aberta quando o canal oficial e a infraestrutura de atendimento forem definidos.</p>
-      <p className="mt-4 text-sm text-fg-muted">Estamos preparando um fluxo próprio de parcerias. Nenhum dado de contato é coletado nesta página.</p>
+      <p className="max-w-2xl leading-relaxed text-fg">Para conversar sobre parcerias, escreva para o canal comercial oficial. A resposta vem sempre de um endereço @edusearch.com.br.</p>
+      <a href={`mailto:${INSTITUTIONAL.channels.commercial.email}`} onClick={() => trackConversion("institution_interest")} className={`${buttonClasses({ variant: "secondary" })} mt-5 break-all`}>
+        {INSTITUTIONAL.channels.commercial.email}
+      </a>
+      <p className="mt-4 text-sm text-fg-muted">Esta página não coleta dados: o contato acontece pelo seu próprio e-mail.</p>
     </div>
   </Section>;
 }

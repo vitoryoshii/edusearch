@@ -272,7 +272,7 @@ function TeacherForm({
       label="Cadastro de professor"
       steps={steps}
       backTo={{ to: server ? "/conta" : WELCOME_PATH, label: server ? "Minha conta" : "Trocar perfil" }}
-      finish={server ? <SaveProfile onSave={save} /> : <SaveBlocked />}
+      finish={server ? <SaveProfile onSave={save} legal="teacher" /> : <SaveBlocked />}
     />
   );
 }

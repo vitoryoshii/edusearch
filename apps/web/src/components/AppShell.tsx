@@ -26,10 +26,11 @@ import {
   type IconComponent,
 } from "@edusearch/ui";
 import { useAuth } from "../app/auth";
+import { LegalAcceptanceGate } from "./LegalAcceptanceGate";
 import { homeFor, studentSession, teacherSession, useSession } from "../app/session";
 import type { Role } from "../lib/api/types";
 import { dataSource } from "../lib/data/source";
-import { FEATURES } from "../lib/features";
+import { DEMO_MODE, FEATURES } from "../lib/features";
 import { accountNav, type NavIconKey } from "../lib/navigation";
 import { DemoBanner } from "./DemoNotice";
 
@@ -113,7 +114,8 @@ export function AppShell({ role }: { role: ShellMode }) {
   const accountMenu = [
     { id: "profile", label: "Meu perfil", icon: <UserIcon />, onSelect: () => navigate("/conta/perfil") },
     { id: "settings", label: "Configurações", icon: <SettingsIcon />, onSelect: () => navigate("/conta/configuracoes") },
-    { id: "demo", label: "Explorar a demonstração", icon: <UsersIcon />, onSelect: () => navigate("/perfil-de-acesso") },
+    // Demonstração só em builds de desenvolvimento/CI (VITE_DEMO_MODE=on).
+    ...(DEMO_MODE ? [{ id: "demo", label: "Explorar a demonstração", icon: <UsersIcon />, onSelect: () => navigate("/perfil-de-acesso") }] : []),
     {
       id: "logout",
       label: "Sair da conta",
@@ -267,6 +269,8 @@ export function AppShell({ role }: { role: ShellMode }) {
             </div>
           </Suspense>
         </main>
+        {/* Aceite versionado: só aparece com documento VIGENTE pendente (inclusive reaceite). */}
+        {isAccount && <LegalAcceptanceGate />}
       </div>
 
       {/* Barra inferior (mobile/tablet) */}

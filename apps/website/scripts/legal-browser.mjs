@@ -115,9 +115,34 @@ for (const [slug, title, minSections] of PAGES) {
   await b.viewport(1280);
 }
 
+console.log("/contato");
+b.setStep("contato");
+await b.go(`${base}/contato`, 900);
+check(await b.evaluate(`document.querySelector('h1')?.textContent.trim() === 'Contato e canais oficiais' && document.querySelectorAll('[data-channel] a[href^="mailto:"]').length === 7`), "contato: acesso direto e sete canais oficiais");
+check(await b.evaluate(`[...document.querySelectorAll('a[href^="mailto:"]')].every((a) => a.getAttribute('href').endsWith('@edusearch.com.br'))`), "contato: só endereços @edusearch.com.br");
+check(await b.evaluate(`document.body.innerText.includes('CNPJ: 68.154.130/0001-12') && document.body.innerText.includes('EduSearch — uma solução VyteTech Solutions.') && !/\\bLTDA\\b/i.test(document.body.innerText)`), "contato: assinatura institucional, sem LTDA");
+check(await b.evaluate(`(document.body.innerText.match(/Pendente de validação cadastral/g) ?? []).length === 2`), "contato: nome empresarial e endereço pendentes, sem presunção");
+for (const dark of [false, true]) {
+  await b.viewport(1280, { dark });
+  await sleep(300);
+  await axe(`contato (${dark ? "escuro" : "claro"})`);
+}
+const contactOverflow = [];
+for (const w of WIDTHS) {
+  for (const dark of [false, true]) {
+    await b.viewport(w, { dark });
+    await sleep(200);
+    const g = await b.evaluate(GEOMETRY);
+    if (g.scrollWidth > g.innerWidth + 1 || g.innerWidth > w + 1) contactOverflow.push(`${w}px ${dark ? "escuro" : "claro"} ${JSON.stringify(g)}`);
+    if (shots && [320, 1440].includes(w) && !dark) await b.screenshot(join(shots, `contato-${w}.png`), { full: false });
+  }
+}
+check(contactOverflow.length === 0, `contato sem rolagem horizontal em ${WIDTHS.join("/")} px, claro e escuro${contactOverflow.length ? " — " + contactOverflow.join("; ") : ""}`);
+await b.viewport(1280);
+
 console.log("rotas");
 const status = async (path) => (await fetch(base + path)).status;
-check((await status("/termos-de-uso")) === 200 && (await status("/politica-de-privacidade")) === 200, "rotas jurídicas respondem 200");
+check((await status("/termos-de-uso")) === 200 && (await status("/politica-de-privacidade")) === 200 && (await status("/contato")) === 200, "rotas jurídicas e de contato respondem 200");
 check((await status("/pagina-que-nao-existe")) === 404, "rota inexistente responde 404 (sem fallback de SPA)");
 await b.go(`${base}/404.html`, 900);
 check(
@@ -128,6 +153,7 @@ await axe("página 404");
 await b.go(`${base}/`, 1200);
 check(await b.evaluate(`!!document.querySelector('#root') && document.body.innerText.length > 200 && !![...document.querySelectorAll('a')].find(a => a.getAttribute('href')?.includes('audience%3Dstudent')) && !![...document.querySelectorAll('a')].find(a => a.getAttribute('href')?.includes('audience%3Dteacher'))`), "landing e jornadas reais de aluno/professor carregam");
 await axe("landing page");
+check(await b.evaluate(`document.querySelector('footer [data-testid=institutional-signature]')?.innerText.includes('CNPJ: 68.154.130/0001-12') && !!document.querySelector('footer a[href="/contato"]') && !!document.querySelector('#parcerias a[href="mailto:comercial@edusearch.com.br"]')`), "landing: assinatura institucional, contato e canal comercial");
 const conversions = await b.evaluate(`(() => { const names=[]; window.addEventListener('edusearch:conversion', e => names.push(e.detail.name)); for (const a of [...document.querySelectorAll('a')].filter(a => /audience%3D(student|teacher)/i.test(a.getAttribute('href') ?? ''))) { a.addEventListener('click', e => e.preventDefault(), { once:true }); a.click(); } return names; })()`);
 check(conversions.filter((name) => name === "commercial_journey").length >= 2, "eventos de início de jornada comercial são emitidos pelos CTAs");
 const homeOverflow = [];

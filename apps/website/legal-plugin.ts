@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import type { Plugin } from "vite";
 import { isApproved, renderMarkdown, type RenderedDoc } from "./src/legal/markdown.ts";
-import { LEGAL_PAGES, assertPublishable, renderLegalBody, renderLegalHead, type LegalSlug } from "./src/legal/page.ts";
+import { LEGAL_PAGES, assertPublishable, renderContactBody, renderContactHead, renderLegalBody, renderLegalHead, type LegalSlug } from "./src/legal/page.ts";
 
 /**
  * Gera as páginas jurídicas (termos-de-uso.html e politica-de-privacidade.html)
@@ -37,6 +37,10 @@ export function legalPages(): Plugin {
       });
     },
     transformIndexHtml(html) {
+      // Página de contato: gerada da configuração institucional compartilhada (packages/ui).
+      if (html.includes("<!--page:contato-->")) {
+        return html.replace("<!--contact-head-->", renderContactHead()).replace("<!--page:contato-->", renderContactBody());
+      }
       const marker = /<!--legal:([a-z-]+)-->/.exec(html);
       if (!marker) return html;
       const slug = marker[1] as LegalSlug;

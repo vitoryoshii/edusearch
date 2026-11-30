@@ -30,6 +30,8 @@ APP_TABLES = [
     "lesson_learning_notes",
     "lesson_earnings",
     "student_study_items",
+    "legal_document_versions",
+    "legal_acceptances",
 ]
 
 
@@ -186,7 +188,9 @@ def test_app_functions_have_fixed_search_path(admin) -> None:
 def test_anon_has_no_grants_on_personal_tables(admin) -> None:
     rows = admin.execute(
         "select table_name, privilege_type from information_schema.role_table_grants "
-        "where grantee = 'anon' and table_schema = 'public' and table_name <> 'subjects'"
+        "where grantee = 'anon' and table_schema = 'public' "
+        # Catálogos públicos sem dado pessoal: disciplinas e versões dos documentos jurídicos.
+        "and table_name not in ('subjects', 'legal_document_versions')"
     ).fetchall()
     assert rows == []
 
@@ -297,6 +301,11 @@ EXPECTED_TABLE_GRANTS = {
     ("authenticated", "student_study_items", "SELECT"),
     ("authenticated", "student_study_items", "INSERT"),
     ("authenticated", "student_study_items", "DELETE"),
+    # Aceite jurídico: versões são públicas; aceites são append-only (INSERT só por coluna,
+    # fora desta visão; sem UPDATE/DELETE).
+    ("anon", "legal_document_versions", "SELECT"),
+    ("authenticated", "legal_document_versions", "SELECT"),
+    ("authenticated", "legal_acceptances", "SELECT"),
 }
 
 EXPECTED_POLICIES = {
@@ -341,6 +350,9 @@ EXPECTED_POLICIES = {
     ("student_study_items", "student_study_items_insert_own", "INSERT"),
     ("student_study_items", "student_study_items_update_own", "UPDATE"),
     ("student_study_items", "student_study_items_delete_own", "DELETE"),
+    ("legal_document_versions", "legal_document_versions_public_read", "SELECT"),
+    ("legal_acceptances", "legal_acceptances_select_own", "SELECT"),
+    ("legal_acceptances", "legal_acceptances_insert_own_current", "INSERT"),
 }
 
 

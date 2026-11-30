@@ -1,3 +1,4 @@
+import { CHANNEL_ORDER, INSTITUTIONAL, INSTITUTIONAL_SIGNATURE } from "../../../../packages/ui/src/institutional.ts";
 import { escapeHtml, formatDateBR, isApproved, type RenderedDoc } from "./markdown.ts";
 
 /**
@@ -51,9 +52,12 @@ export function renderLegalBody(doc: RenderedDoc): string {
     .filter((t) => t.level === 2)
     .map((t) => `<li><a href="#${t.id}" class="block rounded-control px-2 py-1.5 text-sm leading-snug text-fg hover:bg-surface-muted hover:text-link">${escapeHtml(t.text)}</a></li>`)
     .join("");
+  const candidate = doc.meta.status === "candidata";
+  const label = candidate ? `Versão ${escapeHtml(doc.meta.version)} candidata à publicação` : `Versão preliminar ${escapeHtml(doc.meta.version)}`;
   const status = approved
     ? `Versão ${escapeHtml(doc.meta.version)} · em vigor desde ${formatDateBR(doc.meta.updated)}`
-    : `Versão preliminar ${escapeHtml(doc.meta.version)} · atualizada em ${formatDateBR(doc.meta.updated)} · <strong class="font-semibold">não vigente</strong>`;
+    : `${label} · atualizada em ${formatDateBR(doc.meta.updated)} · <strong class="font-semibold">não vigente</strong>`;
+  const dataStatus = approved ? "aprovado" : candidate ? "candidata" : "rascunho";
 
   return `
 <a href="#conteudo" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-control focus:bg-surface focus:px-4 focus:py-2 focus:text-fg-strong focus:shadow-raised">Pular para o conteúdo</a>
@@ -85,27 +89,110 @@ export function renderLegalBody(doc: RenderedDoc): string {
   <main id="conteudo" tabindex="-1" class="mt-8 max-w-3xl focus:outline-none lg:mt-0">
     <p class="text-sm font-medium text-link">Documentos do EduSearch</p>
     <h1 class="mt-2 text-3xl font-bold tracking-tight text-balance text-fg-strong sm:text-4xl">${escapeHtml(doc.meta.title)}</h1>
-    <p class="mt-3 text-sm text-fg-muted" data-status="${approved ? "aprovado" : "rascunho"}">${status}</p>
+    <p class="mt-3 text-sm text-fg-muted" data-status="${dataStatus}">${status}</p>
     ${
       approved
         ? ""
-        : `<p role="note" class="mt-6 rounded-card border border-warning-text/40 bg-warning-soft px-5 py-4 text-sm leading-relaxed text-fg"><strong class="font-semibold text-fg-strong">Documento em revisão.</strong> Esta versão é preliminar, ainda não está em vigor e contém pendências destacadas (${doc.pending}).</p>`
+        : `<p role="note" class="mt-6 rounded-card border border-warning-text/40 bg-warning-soft px-5 py-4 text-sm leading-relaxed text-fg"><strong class="font-semibold text-fg-strong">Documento em validação.</strong> ${candidate ? "Esta versão é candidata à publicação" : "Esta versão é preliminar"}, ainda não está em vigor e contém pendências destacadas (${doc.pending}).</p>`
     }
     <article class="mt-4">
 ${doc.html}
     </article>
-    <p class="mt-12 border-t border-line pt-6 text-sm text-fg">Todos os documentos estão em versão preliminar e dependem de validação. Consulte as políticas no rodapé.</p>
+    <p class="mt-12 border-t border-line pt-6 text-sm text-fg">${approved ? "Consulte os demais documentos no rodapé." : "Os documentos do EduSearch estão em validação cadastral, jurídica e comercial e ainda não estão em vigor. Consulte os demais documentos no rodapé."} Dúvidas: <a href="mailto:${INSTITUTIONAL.channels.support.email}" class="font-medium text-link underline underline-offset-4 hover:no-underline">${INSTITUTIONAL.channels.support.email}</a> · <a href="/contato" class="font-medium text-link underline underline-offset-4 hover:no-underline">todos os canais</a>.</p>
   </main>
 </div>
-<footer class="border-t border-line bg-surface">
-  <div class="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-6 text-sm text-fg-muted sm:flex-row sm:items-center sm:justify-between sm:px-8">
-    <p>© 2026 EduSearch</p>
+${renderSiteFooter(current)}`;
+}
+
+/** Rodapé das páginas estáticas: assinatura institucional, contato e documentos. */
+export function renderSiteFooter(current = ""): string {
+  const links = LEGAL_PAGES.map(
+    (p) => `<a href="/${p.slug}" class="inline-flex min-h-11 items-center hover:text-link"${p.slug === current ? ' aria-current="page"' : ""}>${p.label}</a>`,
+  ).join("\n      ");
+  return `<footer class="border-t border-line bg-surface">
+  <div class="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-6 text-sm text-fg-muted sm:px-8">
+    <p data-testid="institutional-signature"><span class="font-medium text-fg">${escapeHtml(INSTITUTIONAL.signature)}</span> CNPJ: ${escapeHtml(INSTITUTIONAL.cnpj)}.</p>
     <nav aria-label="Rodapé" class="flex flex-wrap gap-x-4 gap-y-1">
       <a href="/" class="inline-flex min-h-11 items-center hover:text-link">Início</a>
-      ${LEGAL_PAGES.map((p) => `<a href="/${p.slug}" class="inline-flex min-h-11 items-center hover:text-link"${p.slug === current ? ' aria-current="page"' : ""}>${p.label}</a>`).join("\n      ")}
+      <a href="/contato" class="inline-flex min-h-11 items-center hover:text-link"${current === "contato" ? ' aria-current="page"' : ""}>Contato</a>
+      ${links}
     </nav>
   </div>
 </footer>`;
+}
+
+/** Página de contato: gerada da configuração institucional compartilhada. */
+export function renderContactHead(): string {
+  const url = `${SITE_URL}/contato`;
+  const title = "Contato e canais oficiais — EduSearch";
+  const description = "Canais oficiais de atendimento do EduSearch: suporte, financeiro, privacidade, segurança, jurídico e comercial.";
+  return [
+    `<title>${escapeHtml(title)}</title>`,
+    `<meta name="description" content="${escapeHtml(description)}" />`,
+    `<link rel="canonical" href="${url}" />`,
+    `<meta name="robots" content="index, follow" />`,
+    `<meta property="og:type" content="website" />`,
+    `<meta property="og:url" content="${url}" />`,
+    `<meta property="og:title" content="${escapeHtml(title)}" />`,
+    `<meta property="og:description" content="${escapeHtml(description)}" />`,
+  ].join("\n    ");
+}
+
+/** Dado cadastral ausente: exibido como pendente, nunca presumido. */
+const pendingField = (value: string | null) =>
+  value ? escapeHtml(value) : `<span class="rounded bg-warning-soft px-1 py-0.5 font-medium text-warning-text">Pendente de validação cadastral</span>`;
+
+export function renderContactBody(): string {
+  const i = INSTITUTIONAL;
+  const rows = CHANNEL_ORDER.map((key) => {
+    const c = i.channels[key];
+    return `<li class="rounded-card border border-line bg-surface p-4 shadow-card" data-channel="${key}">
+          <p class="font-semibold text-fg-strong">${escapeHtml(c.label)}</p>
+          <p class="mt-1 text-sm text-fg">${escapeHtml(c.purpose)}</p>
+          <a href="mailto:${escapeHtml(c.email)}" class="mt-1 inline-flex min-h-11 items-center font-medium break-all text-link underline underline-offset-4 hover:no-underline">${escapeHtml(c.email)}</a>
+        </li>`;
+  }).join("\n        ");
+  const host = (url: string) => escapeHtml(url.replace("https://", ""));
+  return `
+<a href="#conteudo" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-control focus:bg-surface focus:px-4 focus:py-2 focus:text-fg-strong focus:shadow-raised">Pular para o conteúdo</a>
+<header class="sticky top-0 z-40 border-b border-line bg-bg/90 backdrop-blur-sm">
+  <div class="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-4 sm:gap-3 sm:px-8">
+    <a href="/" aria-label="EduSearch — página inicial" class="shrink-0 rounded-md">
+      <img src="/brand/logo.webp" alt="" width="498" height="96" class="hidden h-7 w-auto min-[440px]:block min-[440px]:dark:hidden sm:h-8" />
+      <img src="/brand/logo-dark.webp" alt="" width="498" height="96" class="hidden h-7 w-auto min-[440px]:dark:block sm:h-8" />
+      <img src="/brand/symbol.webp" alt="" width="152" height="120" class="h-8 w-auto min-[440px]:hidden dark:hidden" />
+      <img src="/brand/symbol-dark.webp" alt="" width="152" height="120" class="hidden h-8 w-auto dark:block min-[440px]:dark:hidden" />
+    </a>
+    <nav aria-label="Páginas" class="flex min-w-0 items-center gap-0.5 sm:gap-1">
+      <a href="/" class="${NAV_LINK} text-fg hover:text-link">Início</a>
+      <a href="/contato" aria-current="page" class="${NAV_LINK} bg-primary-soft text-link">Contato</a>
+    </nav>
+  </div>
+</header>
+<main id="conteudo" tabindex="-1" class="mx-auto max-w-4xl px-4 pt-8 pb-16 focus:outline-none sm:px-8 sm:pt-12">
+  <p class="text-sm font-medium text-link">Fale com o EduSearch</p>
+  <h1 class="mt-2 text-3xl font-bold tracking-tight text-balance text-fg-strong sm:text-4xl">Contato e canais oficiais</h1>
+  <p class="mt-4 max-w-2xl text-fg">Escolha o canal pelo assunto. O EduSearch só se comunica por endereços terminados em <strong class="font-semibold text-fg-strong">@edusearch.com.br</strong>: desconfie de mensagens de outros domínios em nome da plataforma.</p>
+  <ul class="mt-8 grid gap-3 sm:grid-cols-2" aria-label="Canais de atendimento">
+        ${rows}
+  </ul>
+  <section aria-labelledby="identificacao" class="mt-12">
+    <h2 id="identificacao" class="text-xl font-semibold text-fg-strong">Identificação</h2>
+    <dl class="mt-4 grid gap-x-6 gap-y-3 text-sm sm:grid-cols-[14rem_minmax(0,1fr)]">
+      <dt class="font-medium text-fg-strong">Produto</dt><dd class="text-fg">${escapeHtml(i.product)}</dd>
+      <dt class="font-medium text-fg-strong">Marca empresarial</dt><dd class="text-fg">${escapeHtml(i.brand)}</dd>
+      <dt class="font-medium text-fg-strong">Nome empresarial registrado</dt><dd class="text-fg">${pendingField(i.registeredName)}</dd>
+      <dt class="font-medium text-fg-strong">CNPJ</dt><dd class="text-fg">${escapeHtml(i.cnpj)}</dd>
+      <dt class="font-medium text-fg-strong">Enquadramento informado</dt><dd class="text-fg">${escapeHtml(i.legalForm)}</dd>
+      <dt class="font-medium text-fg-strong">Endereço cadastral</dt><dd class="text-fg">${pendingField(i.address)}</dd>
+      <dt class="font-medium text-fg-strong">Website</dt><dd class="text-fg"><a href="${i.websiteUrl}" class="inline-flex min-h-11 items-center text-link underline underline-offset-4 hover:no-underline">${host(i.websiteUrl)}</a></dd>
+      <dt class="font-medium text-fg-strong">Aplicação</dt><dd class="text-fg"><a href="${i.appUrl}" class="inline-flex min-h-11 items-center text-link underline underline-offset-4 hover:no-underline">${host(i.appUrl)}</a></dd>
+    </dl>
+    <p class="mt-6 text-sm text-fg-muted">${escapeHtml(INSTITUTIONAL_SIGNATURE)}</p>
+  </section>
+  <p class="mt-10 border-t border-line pt-6 text-sm text-fg">Documentos: ${LEGAL_PAGES.map((p) => `<a href="/${p.slug}" class="font-medium text-link underline underline-offset-4 hover:no-underline">${p.label}</a>`).join(" · ")}.</p>
+</main>
+${renderSiteFooter("contato")}`;
 }
 
 /** Trava de publicação: documento aprovado não pode ter pendências. */

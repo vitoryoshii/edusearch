@@ -36,7 +36,7 @@ export function SegmentedControl<T extends string>({
     <div
       role="radiogroup"
       aria-label={label}
-      className={cn("inline-flex max-w-full gap-1 rounded-control bg-surface-muted p-1", className)}
+      className={cn("inline-flex max-w-full flex-wrap gap-1 rounded-control bg-surface-muted p-1", className)}
       onKeyDown={(e) => {
         if (e.key === "ArrowRight" || e.key === "ArrowDown") {
           e.preventDefault();

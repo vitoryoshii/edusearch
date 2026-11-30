@@ -3,6 +3,7 @@ import { Link, Outlet } from "react-router";
 import { AlertIcon, ArrowLeftIcon, Avatar, Button, Chip, InfoIcon, LoadingState, Logo, ProgressBar } from "@edusearch/ui";
 import { useDisplayProfile } from "../app/account";
 import { describeError } from "../lib/api/client";
+import { LegalLinks } from "./LegalLinks";
 
 /** Moldura das telas de boas-vindas e cadastro da conta real (sem menu lateral). */
 export function OnboardingLayout() {
@@ -65,7 +66,7 @@ export function SaveNotice({ saved }: { saved: boolean }) {
  * Botão final do modo servidor. O cadastro só é considerado concluído depois da resposta de
  * sucesso da API; erros ficam visíveis (role=alert) com "Tentar novamente".
  */
-export function SaveProfile({ onSave }: { onSave: () => Promise<void> }) {
+export function SaveProfile({ onSave, legal }: { onSave: () => Promise<void>; legal?: "student" | "teacher" }) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const run = async () => {
@@ -95,6 +96,7 @@ export function SaveProfile({ onSave }: { onSave: () => Promise<void> }) {
       <Button size="lg" fullWidth className="sm:w-auto sm:min-w-48" loading={saving} onClick={() => void run()} data-testid="save-profile">
         Salvar perfil
       </Button>
+      {legal && <LegalLinks flow={legal} lead="Consulte os" className="mt-3 text-xs leading-relaxed text-fg-muted" />}
       <p className="sr-only" aria-live="polite">
         {saving ? "Salvando seu cadastro…" : ""}
       </p>
