@@ -16,6 +16,7 @@ from typing import Annotated, Any, Protocol
 from urllib.parse import urlsplit
 from uuid import UUID
 
+import psycopg
 from fastapi import Depends, Request
 
 from app.auth.dependencies import get_database
@@ -60,6 +61,7 @@ from app.schemas.scheduling import (
     SlotsOut,
     TeacherPublicProfile,
 )
+from app.services.legal import booking_legal_error, require_booking_acceptances
 from app.services.profiles import account_suspended, load_profile
 
 logger = logging.getLogger("edusearch.api.scheduling")
@@ -450,6 +452,8 @@ class DbSchedulingService:
                     )
                 lesson_id, created = existing["id"], False
             else:
+                # Nova contratação: aceites jurídicos vigentes do aluno e do professor.
+                require_booking_acceptances(conn, user.id, data.teacher_id)
                 windows = repo.list_windows(data.teacher_id)
                 busy = self._busy(conn, user, data.teacher_id)
                 problem = booking_problem(
@@ -477,6 +481,11 @@ class DbSchedulingService:
                     raise ApiError(
                         422, "slot_invalid", "Horário indisponível para reserva."
                     ) from exc
+                except psycopg.errors.RaiseException as exc:
+                    legal = booking_legal_error(exc)
+                    if legal is None:
+                        raise
+                    raise legal from exc
         row = self._load(user, lesson_id)
         if created:
             row = self._sync_create(user, row)

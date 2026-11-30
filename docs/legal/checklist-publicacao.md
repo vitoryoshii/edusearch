@@ -42,14 +42,26 @@ Migration `20261129130000_legal_acceptance.sql` (não aplicada no ambiente hospe
 - `public.legal_acceptances`: usuário, documento, versão, contexto e data e hora do servidor. Append-only (gatilho + RLS + ausência de grants); aceites anteriores preservados no reaceite.
 - A versão 1.0 está registrada como `candidate`: o app não pede aceite até a promoção.
 
+### Proteção da contratação (backend)
+
+Migration `20261201090000_legal_acceptance_booking_guard.sql`:
+
+- `private.legal_missing_documents(usuário)`: documentos vigentes sem aceite/ciência, com a mesma regra da API (`app.legal.pending_versions`; teste de paridade no CI).
+- Gatilho `lessons_require_legal_acceptance` (BEFORE INSERT em `public.lessons`): nenhuma reserva — Pix ou agenda — nasce sem os aceites vigentes do **aluno** e do **professor**. A API responde antes com 409 `legal_acceptance_required` (lista os documentos) ou `teacher_legal_acceptance_required` (sem expor os documentos do professor); o app recarrega as pendências e reabre o diálogo de aceite.
+- Sem versão vigente (situação atual) não há efeito. **Na promoção**, professores que ainda não aceitaram os Termos do Professor deixam de receber novas reservas até aceitarem: comunicar antes.
+- Rollback: `supabase/rollback/20261201_legal_booking_guard_down.sql`.
+
 ### Procedimento para iniciar a vigência
 
+Ferramenta: `apps/api/scripts/legal_promotion.py` (nunca conecta a um banco).
+
 1. Concluir todos os itens obrigatórios abaixo.
-2. Em cada documento: `status: vigente` e `effective: AAAA-MM-DD` (data efetiva); conferir `version` e `updated`.
-3. `sha256sum docs/legal/<documento>.md` para o hash do texto publicado.
-4. **Nova migration** (nunca editar a anterior) que marca a versão anterior `current` como `superseded` (se houver) e a 1.0 como `current`, com `content_sha256` e `effective_at`; `requires_reacceptance` conforme a orientação jurídica.
-5. Aplicar a migration somente com autorização.
-6. Publicar o website; no app (Cloudflare Pages → `edusearch-app`), definir `VITE_LEGAL_TERMS_URL` e `VITE_LEGAL_PRIVACY_URL`.
+2. `python scripts/legal_promotion.py verify` (em `apps/api`): confere documentos publicados × versões registradas no Supabase (documento, versão, público, tipo de aceite) e imprime o SHA-256 de cada texto.
+3. Em cada documento: `status: vigente` e `effective: AAAA-MM-DD`; conferir `version` e `updated`.
+4. `python scripts/legal_promotion.py render --effective AAAA-MM-DD > ../../supabase/migrations/<timestamp>_legal_v1_0_current.sql` — recusa enquanto algum documento não estiver `vigente` com a mesma data. A migration preparada para revisão fica em `supabase/pending/legal_v1_0_current.sql` (fora de `migrations/`: nunca aplicada pelo CI nem por `db push`).
+5. Hash = SHA-256 do **corpo** do documento (texto após o front matter, UTF-8, LF, sem BOM): não muda quando `status`/`effective` mudam e é o mesmo em Windows e Linux. Alterar o texto exige regenerar a migration preparada (`python scripts/legal_promotion.py pending`); o CI falha se estiver defasada.
+6. Aplicar a migration **somente com autorização jurídica registrada**. Ela é tudo-ou-nada (7 versões `candidate` → `current`, anterior → `superseded`), não apaga histórico e preserva aceites.
+7. Publicar o website; no app (Cloudflare Pages → `edusearch-app`), definir `VITE_LEGAL_TERMS_URL` e `VITE_LEGAL_PRIVACY_URL`.
 
 ## Verificações obrigatórias antes da vigência e da abertura comercial
 
