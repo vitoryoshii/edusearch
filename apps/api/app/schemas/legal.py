@@ -35,6 +35,7 @@ class InstitutionOut(BaseModel):
     registered_name: str | None
     cnpj: str
     legal_form: str
+    location: str
     address: str | None
     signature: str
     channels: list[Channel]

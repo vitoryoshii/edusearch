@@ -3,8 +3,8 @@
 A fonte única é o JSON compartilhado com o website, o PWA e o Admin. A API é implantada sozinha
 (apps/api), por isso mantém esta cópia; ``tests/test_institutional.py`` falha se divergirem.
 
-Campos não informados ficam ``None`` (nome empresarial registrado e endereço cadastral): nunca
-preencher com dados presumidos.
+Marca e nome empresarial cadastral são campos separados. Dados não fornecidos ficam ``None``
+(nome empresarial cadastral e logradouro): nunca preencher com dados presumidos.
 """
 
 from typing import Final
@@ -14,10 +14,13 @@ BRAND: Final = "VyteTech Solutions"
 REGISTERED_NAME: Final[str | None] = None
 CNPJ: Final = "68.154.130/0001-12"
 LEGAL_FORM: Final = "MEI"
+LOCATION: Final = "São Paulo – SP, Brasil"
 ADDRESS: Final[str | None] = None
 WEBSITE_URL: Final = "https://edusearch.com.br"
 APP_URL: Final = "https://app.edusearch.com.br"
 SIGNATURE: Final = "EduSearch — uma solução VyteTech Solutions."
+COPYRIGHT: Final = "© 2026 EduSearch. Todos os direitos reservados."
+DOCUMENT_VERSION: Final = "1.0"
 
 CHANNELS: Final[dict[str, str]] = {
     "contact": "contato@edusearch.com.br",
