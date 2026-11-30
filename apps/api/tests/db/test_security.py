@@ -189,8 +189,11 @@ def test_anon_has_no_grants_on_personal_tables(admin) -> None:
     rows = admin.execute(
         "select table_name, privilege_type from information_schema.role_table_grants "
         "where grantee = 'anon' and table_schema = 'public' "
-        # Catálogos públicos sem dado pessoal: disciplinas e versões dos documentos jurídicos.
-        "and table_name not in ('subjects', 'legal_document_versions')"
+        # Catálogos públicos sem dado pessoal: catálogo acadêmico (disciplinas, categorias,
+        # sinônimos, especialidades, níveis, objetivos e versão) e versões dos documentos
+        # jurídicos. Todos só com SELECT e RLS de registro ativo/publicado (ver abaixo).
+        "and table_name not in ('subjects', 'subject_categories', 'subject_aliases', 'specialties',"
+        " 'education_levels', 'learning_goals', 'catalog_meta', 'legal_document_versions')"
     ).fetchall()
     assert rows == []
 
@@ -319,7 +322,22 @@ EXPECTED_POLICIES = {
     ("student_subjects", "student_subjects_delete_own", "DELETE"),
     ("student_subjects", "student_subjects_insert_own", "INSERT"),
     ("student_subjects", "student_subjects_select_own", "SELECT"),
-    ("subjects", "subjects_select_active", "SELECT"),
+    # Catálogo acadêmico: anon só ativo+publicado; autenticado também publicado desativado
+    # (histórico de aulas e perfis). Escrita só pelas funções private.admin_catalog_*.
+    ("subjects", "subjects_select_public", "SELECT"),
+    ("subjects", "subjects_select_authenticated", "SELECT"),
+    ("subject_categories", "subject_categories_select", "SELECT"),
+    ("subject_aliases", "subject_aliases_select", "SELECT"),
+    ("specialties", "specialties_select_public", "SELECT"),
+    ("specialties", "specialties_select_authenticated", "SELECT"),
+    ("education_levels", "education_levels_select", "SELECT"),
+    ("learning_goals", "learning_goals_select", "SELECT"),
+    ("catalog_meta", "catalog_meta_select", "SELECT"),
+    ("teacher_specialties", "teacher_specialties_select", "SELECT"),
+    ("teacher_specialties", "teacher_specialties_insert_own", "INSERT"),
+    ("teacher_specialties", "teacher_specialties_delete_own", "DELETE"),
+    ("subject_requests", "subject_requests_select_own", "SELECT"),
+    ("subject_requests", "subject_requests_insert_own", "INSERT"),
     ("teacher_profiles", "teacher_profiles_insert_own", "INSERT"),
     ("teacher_profiles", "teacher_profiles_select_own_or_published", "SELECT"),
     ("teacher_profiles", "teacher_profiles_update_own", "UPDATE"),

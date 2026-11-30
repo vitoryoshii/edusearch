@@ -180,6 +180,10 @@ create table public.subject_requests (
 create unique index subject_requests_pending_unique
   on public.subject_requests (requested_by, name_key) where status = 'pending';
 create index subject_requests_status_idx on public.subject_requests (status, created_at desc);
+-- Toda FK indexada (verificação de segurança/desempenho do CI).
+create index subject_requests_category_idx on public.subject_requests (category_id);
+create index subject_requests_resolved_subject_idx on public.subject_requests (resolved_subject_id);
+create index subject_requests_resolved_by_idx on public.subject_requests (resolved_by);
 alter table public.subject_requests enable row level security;
 
 -- ------------------------------------------------------------------ versão (cache)

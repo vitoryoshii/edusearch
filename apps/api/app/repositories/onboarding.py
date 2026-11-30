@@ -231,7 +231,25 @@ class OnboardingRepository:
                 (*values, user_id),
             )
         self._replace_subjects("teacher_subjects", "teacher_id", user_id, list(ids.values()))
-        # Níveis por disciplina (teacher_subjects.levels): o que não foi informado fica vazio.
+        # Níveis por disciplina (teacher_subjects.levels). Só quando o cliente ENVIA subject_levels:
+        # clientes que não conhecem o campo não apagam níveis já gravados.
+        if "subject_levels" in data.model_fields_set:
+            self._set_subject_levels(user_id, data.subject_levels)
+        if "specialty_slugs" in data.model_fields_set:
+            self._replace_specialties(user_id, data.specialty_slugs, set(ids))
+        else:
+            # Campo ausente: mantém as especialidades, menos as de disciplinas removidas.
+            self._conn.execute(
+                """
+                delete from public.teacher_specialties tsp
+                 using public.specialties sp
+                 where sp.id = tsp.specialty_id and tsp.teacher_id = %s
+                   and sp.subject_id is not null and not (sp.subject_id = any(%s::smallint[]))
+                """,
+                (user_id, list(ids.values())),
+            )
+
+    def _set_subject_levels(self, user_id: UUID, levels: dict[str, list[str]]) -> None:
         self._conn.execute(
             """
             update public.teacher_subjects ts
@@ -244,9 +262,8 @@ class OnboardingRepository:
              where x.id = ts.subject_id and ts.teacher_id = %s
                and ts.levels is distinct from x.levels
             """,
-            (Jsonb(data.subject_levels), user_id),
+            (Jsonb(levels), user_id),
         )
-        self._replace_specialties(user_id, data.specialty_slugs, set(ids))
 
     def _replace_specialties(self, user_id: UUID, slugs: list[str], subjects: set[str]) -> None:
         rows = self._conn.execute(

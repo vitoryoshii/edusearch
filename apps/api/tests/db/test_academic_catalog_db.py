@@ -237,6 +237,15 @@ def test_teacher_levels_and_specialties_persist_without_credentialing(
         == 0
     )
     # Especialidade de disciplina não escolhida e níveis de disciplina ausente: 422.
+    # Cliente antigo (sem os campos novos) não apaga níveis nem especialidades; remover uma
+    # disciplina leva junto só as especialidades dela.
+    legacy = {k: v for k, v in body.items() if k not in ("subject_levels", "specialty_slugs")}
+    kept = client.put(
+        "/v1/me/teacher-profile", json={**legacy, "subjects": ["matematica"]}, headers=h
+    ).json()
+    assert kept["subject_levels"] == {"matematica": ["medio", "pre-vestibular"]}
+    assert kept["specialty_slugs"] == ["enem", "trigonometria"]
+    assert client.put("/v1/me/teacher-profile", json=body, headers=h).status_code == 200
     bad = client.put(
         "/v1/me/teacher-profile", json={**body, "specialty_slugs": ["django"]}, headers=h
     )
@@ -295,7 +304,9 @@ def test_deactivated_subject_is_kept_for_existing_profiles_and_history(
     )
     assert off.status_code == 200 and off.json()["is_active"] is False
     # Histórico de aulas continua com nome (antes, o RLS escondia a aula inteira).
-    lessons = client.get("/v1/lessons", headers=auth(tokens[s1])).json()
+    listed = client.get("/v1/me/lessons", headers=auth(tokens[s1]))
+    assert listed.status_code == 200, listed.text
+    lessons = listed.json()
     assert any(lesson["subject"] == slug for lesson in lessons)
     # O professor mantém a disciplina ao salvar de novo; outra pessoa não consegue escolhê-la.
     assert client.put("/v1/me/teacher-profile", json=body, headers=th).status_code == 200
