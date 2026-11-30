@@ -379,7 +379,8 @@ await check(!(await b.evaluate(`!!document.querySelector('[data-testid=booking-c
   await act("navegar mês com teclado", `(() => { const x = document.querySelector('[data-testid=real-calendar] [role=group] button[tabindex="0"]'); if (!x) return false; x.focus(); x.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })); return true; })()`);
   await check(await waitFor(`document.activeElement?.matches('[data-calendar-day]')`), "agenda mensal mantém foco após navegação por teclado");
   await act("abrir visualização diária", `(() => { const x = [...document.querySelectorAll('[data-testid=real-calendar] button')].find((b) => b.textContent.trim() === 'Dia'); if (!x) return false; x.click(); return true; })()`);
-  await check(await waitFor(`document.querySelector('[data-testid=real-calendar]')?.innerText.includes('Sem aulas ou disponibilidade cadastrada.')`), "agenda diária mostra os compromissos e a disponibilidade recorrente");
+  // O dia focado é amanhã (seta para a direita); a janela recorrente de teste é às segundas.
+  await check(await waitFor(`(() => { const t = document.querySelector('[data-testid=real-calendar]')?.innerText ?? ''; return new Date(Date.now() + 86_400_000).getDay() === 1 ? t.includes('Disponibilidade: 09:00–12:00') : t.includes('Sem aulas ou disponibilidade cadastrada.'); })()`), "agenda diária mostra os compromissos e a disponibilidade recorrente");
 await axe("agenda do professor");
 
 await act("Conectar Google Agenda", `(() => { document.querySelector('[data-testid=calendar-connect]').click(); return true; })()`);
