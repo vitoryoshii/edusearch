@@ -20,6 +20,8 @@ on:
     paths:
       - "apps/api/**"
       - "supabase/**"
+      # Textos jurídicos: o hash da migration preparada (supabase/pending) precisa acompanhar.
+      - "docs/legal/**"
       - "workers/trust-cron/**"
       - "workers/lesson-protection-cron/**"
       - ".github/workflows/backend-ci.yml"

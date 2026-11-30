@@ -59,6 +59,7 @@ from app.schemas.payments import (
     WithdrawalIn,
     WithdrawalOut,
 )
+from app.services.legal import booking_legal_error, require_booking_acceptances
 from app.services.profiles import account_suspended, load_profile
 
 logger = logging.getLogger("edusearch.api.payments")
@@ -217,6 +218,8 @@ class PaymentsService:
                 raise ApiError(422, "unknown_subject", f"Disciplina inválida: {data.subject}.")
             existing = sched.lesson_by_key(user.id, data.idempotency_key)
             if existing is None:
+                # Nova contratação: aceites jurídicos vigentes do aluno e do professor.
+                require_booking_acceptances(conn, user.id, data.teacher_id)
                 with as_connection_role(conn):
                     pay.expire_holds()  # libera horários com Pix vencido antes de validar
                     busy = sched.teacher_busy(
@@ -254,7 +257,7 @@ class PaymentsService:
             except psycopg.errors.CheckViolation as exc:
                 raise ApiError(422, "slot_invalid", "Horário indisponível para reserva.") from exc
             except (psycopg.errors.RaiseException, psycopg.errors.InsufficientPrivilege) as exc:
-                raise _db_error(exc) from exc
+                raise (booking_legal_error(exc) or _db_error(exc)) from exc
         created = intent["gateway_charge_id"] is None and intent["status"] == "pending"
         if created:
             self._ensure_charge(user, intent)
