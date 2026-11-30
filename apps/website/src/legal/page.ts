@@ -1,4 +1,4 @@
-import { CHANNEL_ORDER, INSTITUTIONAL, INSTITUTIONAL_SIGNATURE } from "../../../../packages/ui/src/institutional.ts";
+import { CHANNEL_ORDER, INSTITUTIONAL, INSTITUTIONAL_FOOTER, INSTITUTIONAL_SIGNATURE } from "../../../../packages/ui/src/institutional.ts";
 import { escapeHtml, formatDateBR, isApproved, type RenderedDoc } from "./markdown.ts";
 
 /**
@@ -52,12 +52,15 @@ export function renderLegalBody(doc: RenderedDoc): string {
     .filter((t) => t.level === 2)
     .map((t) => `<li><a href="#${t.id}" class="block rounded-control px-2 py-1.5 text-sm leading-snug text-fg hover:bg-surface-muted hover:text-link">${escapeHtml(t.text)}</a></li>`)
     .join("");
-  const candidate = doc.meta.status === "candidata";
-  const label = candidate ? `Versão ${escapeHtml(doc.meta.version)} candidata à publicação` : `Versão preliminar ${escapeHtml(doc.meta.version)}`;
-  const status = approved
-    ? `Versão ${escapeHtml(doc.meta.version)} · em vigor desde ${formatDateBR(doc.meta.updated)}`
-    : `${label} · atualizada em ${formatDateBR(doc.meta.updated)} · <strong class="font-semibold">não vigente</strong>`;
-  const dataStatus = approved ? "aprovado" : candidate ? "candidata" : "rascunho";
+  // Redação final não é vigência: a data efetiva só aparece quando o documento entra em vigor.
+  const effective = approved
+    ? `Em vigor desde ${formatDateBR(doc.meta.effective!)}`
+    : "Início de vigência informado nesta página na publicação";
+  const dataStatus = approved ? "vigente" : doc.meta.status === "final" ? "final" : "rascunho";
+  const chip = "inline-flex items-center rounded-full border border-line bg-surface px-3 py-1 text-xs font-medium text-fg";
+  const related = LEGAL_PAGES.filter((p) => p.slug !== current)
+    .map((p) => `<li><a href="/${p.slug}" class="flex min-h-11 items-center justify-between gap-3 rounded-card border border-line bg-surface px-4 py-3 text-sm font-medium text-fg-strong shadow-card hover:border-primary hover:text-link">${p.label}<span aria-hidden="true" class="text-link">→</span></a></li>`)
+    .join("\n        ");
 
   return `
 <a href="#conteudo" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-control focus:bg-surface focus:px-4 focus:py-2 focus:text-fg-strong focus:shadow-raised">Pular para o conteúdo</a>
@@ -79,6 +82,19 @@ export function renderLegalBody(doc: RenderedDoc): string {
     </nav>
   </div>
 </header>
+<section class="border-b border-line bg-surface">
+  <div class="mx-auto max-w-6xl px-4 py-10 sm:px-8 sm:py-14">
+    <p class="text-sm font-semibold tracking-wide text-link uppercase">Documentos jurídicos</p>
+    <h1 class="mt-2 text-3xl font-bold tracking-tight text-balance text-fg-strong sm:text-4xl">${escapeHtml(doc.meta.title)}</h1>
+    <p class="mt-3 max-w-2xl text-base leading-relaxed text-fg">${escapeHtml(doc.meta.description)}</p>
+    <ul class="mt-5 flex flex-wrap gap-2" aria-label="Identificação do documento" data-status="${dataStatus}">
+      <li class="${chip}">Versão ${escapeHtml(doc.meta.version)}</li>
+      <li class="${chip}">Atualizado em <time datetime="${escapeHtml(doc.meta.updated)}" class="ml-1">${formatDateBR(doc.meta.updated)}</time></li>
+      <li class="${chip}" data-effective>${effective}</li>
+    </ul>
+    <p class="mt-4 text-sm text-fg-muted">${escapeHtml(INSTITUTIONAL.signature)} CNPJ: ${escapeHtml(INSTITUTIONAL.cnpj)} · ${escapeHtml(INSTITUTIONAL.location)}.</p>
+  </div>
+</section>
 <div class="mx-auto max-w-6xl px-4 pt-8 pb-16 sm:px-8 sm:pt-12 lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-12">
   <aside class="lg:sticky lg:top-24 lg:max-h-[calc(100dvh-7rem)] lg:self-start lg:overflow-y-auto">
     <details data-toc class="rounded-card border border-line bg-surface p-3 lg:border-0 lg:bg-transparent lg:p-0">
@@ -87,36 +103,67 @@ export function renderLegalBody(doc: RenderedDoc): string {
     </details>
   </aside>
   <main id="conteudo" tabindex="-1" class="mt-8 max-w-3xl focus:outline-none lg:mt-0">
-    <p class="text-sm font-medium text-link">Documentos do EduSearch</p>
-    <h1 class="mt-2 text-3xl font-bold tracking-tight text-balance text-fg-strong sm:text-4xl">${escapeHtml(doc.meta.title)}</h1>
-    <p class="mt-3 text-sm text-fg-muted" data-status="${dataStatus}">${status}</p>
-    ${
-      approved
-        ? ""
-        : `<p role="note" class="mt-6 rounded-card border border-warning-text/40 bg-warning-soft px-5 py-4 text-sm leading-relaxed text-fg"><strong class="font-semibold text-fg-strong">Documento em validação.</strong> ${candidate ? "Esta versão é candidata à publicação" : "Esta versão é preliminar"}, ainda não está em vigor e contém pendências destacadas (${doc.pending}).</p>`
-    }
-    <article class="mt-4">
+    <article class="leading-relaxed">
 ${doc.html}
     </article>
-    <p class="mt-12 border-t border-line pt-6 text-sm text-fg">${approved ? "Consulte os demais documentos no rodapé." : "Os documentos do EduSearch estão em validação cadastral, jurídica e comercial e ainda não estão em vigor. Consulte os demais documentos no rodapé."} Dúvidas: <a href="mailto:${INSTITUTIONAL.channels.support.email}" class="font-medium text-link underline underline-offset-4 hover:no-underline">${INSTITUTIONAL.channels.support.email}</a> · <a href="/contato" class="font-medium text-link underline underline-offset-4 hover:no-underline">todos os canais</a>.</p>
+    <section aria-labelledby="atendimento" class="mt-12 rounded-panel border border-line bg-surface p-6 shadow-card">
+      <h2 id="atendimento" class="text-lg font-semibold text-fg-strong">Canais de atendimento</h2>
+      ${renderChannelList()}
+      <a href="/contato" class="mt-3 inline-flex min-h-11 items-center text-sm font-medium text-link underline underline-offset-4 hover:no-underline">Todos os canais e identificação</a>
+    </section>
+    <section aria-labelledby="relacionados" class="mt-10">
+      <h2 id="relacionados" class="text-lg font-semibold text-fg-strong">Documentos relacionados</h2>
+      <ul class="mt-4 grid gap-3 sm:grid-cols-2">
+        ${related}
+      </ul>
+    </section>
   </main>
 </div>
 ${renderSiteFooter(current)}`;
 }
 
-/** Rodapé das páginas estáticas: assinatura institucional, contato e documentos. */
+/** Lista compacta dos canais oficiais (mailto), na ordem institucional. */
+export function renderChannelList(): string {
+  const items = CHANNEL_ORDER.map((key) => {
+    const c = INSTITUTIONAL.channels[key];
+    return `<li class="min-w-0"><span class="text-fg-muted">${escapeHtml(c.label)}:</span> <a href="mailto:${escapeHtml(c.email)}" class="inline-block py-1.5 font-medium break-all text-fg underline underline-offset-4 hover:text-link">${escapeHtml(c.email)}</a></li>`;
+  }).join("\n        ");
+  return `<ul class="mt-3 grid gap-x-6 text-sm sm:grid-cols-2">
+        ${items}
+      </ul>`;
+}
+
+/** Rodapé institucional padronizado (mesmas linhas do website React e do PWA). */
 export function renderSiteFooter(current = ""): string {
   const links = LEGAL_PAGES.map(
-    (p) => `<a href="/${p.slug}" class="inline-flex min-h-11 items-center hover:text-link"${p.slug === current ? ' aria-current="page"' : ""}>${p.label}</a>`,
-  ).join("\n      ");
+    (p) => `<li><a href="/${p.slug}" class="inline-flex min-h-11 items-center hover:text-link"${p.slug === current ? ' aria-current="page"' : ""}>${p.label}</a></li>`,
+  ).join("\n          ");
+  const channels = CHANNEL_ORDER.map((key) => {
+    const c = INSTITUTIONAL.channels[key];
+    return `<li><a href="mailto:${escapeHtml(c.email)}" class="inline-flex min-h-11 items-center break-all hover:text-link">${escapeHtml(c.email)}</a></li>`;
+  }).join("\n          ");
+  const [signature, cnpj, location, copyright] = INSTITUTIONAL_FOOTER;
   return `<footer class="border-t border-line bg-surface">
-  <div class="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-6 text-sm text-fg-muted sm:px-8">
-    <p data-testid="institutional-signature"><span class="font-medium text-fg">${escapeHtml(INSTITUTIONAL.signature)}</span> CNPJ: ${escapeHtml(INSTITUTIONAL.cnpj)}.</p>
-    <nav aria-label="Rodapé" class="flex flex-wrap gap-x-4 gap-y-1">
-      <a href="/" class="inline-flex min-h-11 items-center hover:text-link">Início</a>
-      <a href="/contato" class="inline-flex min-h-11 items-center hover:text-link"${current === "contato" ? ' aria-current="page"' : ""}>Contato</a>
-      ${links}
+  <div class="mx-auto grid max-w-6xl gap-8 px-4 py-10 text-sm text-fg-muted sm:px-8 md:grid-cols-[1.2fr_1fr_1fr]">
+    <div data-testid="institutional-signature">
+      <p class="font-semibold text-fg-strong">${escapeHtml(signature!)}</p>
+      <p class="mt-1">${escapeHtml(cnpj!)}</p>
+      <p>${escapeHtml(location!)}</p>
+      <p class="mt-3">${escapeHtml(copyright!)}</p>
+      <p class="mt-3"><a href="/" class="inline-flex min-h-11 items-center hover:text-link">Início</a> · <a href="/contato" class="inline-flex min-h-11 items-center hover:text-link"${current === "contato" ? ' aria-current="page"' : ""}>Contato</a></p>
+    </div>
+    <nav aria-label="Rodapé">
+      <p class="font-semibold text-fg-strong">Documentos</p>
+      <ul class="mt-2">
+          ${links}
+      </ul>
     </nav>
+    <div>
+      <p class="font-semibold text-fg-strong">Atendimento</p>
+      <ul class="mt-2">
+          ${channels}
+      </ul>
+    </div>
   </div>
 </footer>`;
 }
@@ -137,10 +184,6 @@ export function renderContactHead(): string {
     `<meta property="og:description" content="${escapeHtml(description)}" />`,
   ].join("\n    ");
 }
-
-/** Dado cadastral ausente: exibido como pendente, nunca presumido. */
-const pendingField = (value: string | null) =>
-  value ? escapeHtml(value) : `<span class="rounded bg-warning-soft px-1 py-0.5 font-medium text-warning-text">Pendente de validação cadastral</span>`;
 
 export function renderContactBody(): string {
   const i = INSTITUTIONAL;
@@ -172,7 +215,8 @@ export function renderContactBody(): string {
 <main id="conteudo" tabindex="-1" class="mx-auto max-w-4xl px-4 pt-8 pb-16 focus:outline-none sm:px-8 sm:pt-12">
   <p class="text-sm font-medium text-link">Fale com o EduSearch</p>
   <h1 class="mt-2 text-3xl font-bold tracking-tight text-balance text-fg-strong sm:text-4xl">Contato e canais oficiais</h1>
-  <p class="mt-4 max-w-2xl text-fg">Escolha o canal pelo assunto. O EduSearch só se comunica por endereços terminados em <strong class="font-semibold text-fg-strong">@edusearch.com.br</strong>: desconfie de mensagens de outros domínios em nome da plataforma.</p>
+  <p class="mt-4 max-w-2xl text-fg">O EduSearch é uma plataforma digital de intermediação de serviços educacionais, operada sob a marca empresarial ${escapeHtml(i.brand)}, inscrita no CNPJ sob o nº ${escapeHtml(i.cnpj)}, com localização em São Paulo, Estado de São Paulo, Brasil.</p>
+  <p class="mt-3 max-w-2xl text-fg">Escolha o canal pelo assunto. O EduSearch só se comunica por endereços terminados em <strong class="font-semibold text-fg-strong">@edusearch.com.br</strong>: desconfie de mensagens de outros domínios em nome da plataforma.</p>
   <ul class="mt-8 grid gap-3 sm:grid-cols-2" aria-label="Canais de atendimento">
         ${rows}
   </ul>
@@ -180,15 +224,14 @@ export function renderContactBody(): string {
     <h2 id="identificacao" class="text-xl font-semibold text-fg-strong">Identificação</h2>
     <dl class="mt-4 grid gap-x-6 gap-y-3 text-sm sm:grid-cols-[14rem_minmax(0,1fr)]">
       <dt class="font-medium text-fg-strong">Produto</dt><dd class="text-fg">${escapeHtml(i.product)}</dd>
-      <dt class="font-medium text-fg-strong">Marca empresarial</dt><dd class="text-fg">${escapeHtml(i.brand)}</dd>
-      <dt class="font-medium text-fg-strong">Nome empresarial registrado</dt><dd class="text-fg">${pendingField(i.registeredName)}</dd>
+      <dt class="font-medium text-fg-strong">Empresa operadora (marca empresarial)</dt><dd class="text-fg">${escapeHtml(i.brand)}</dd>
+      ${i.registeredName ? `<dt class="font-medium text-fg-strong">Nome empresarial</dt><dd class="text-fg">${escapeHtml(i.registeredName)}</dd>` : ""}
       <dt class="font-medium text-fg-strong">CNPJ</dt><dd class="text-fg">${escapeHtml(i.cnpj)}</dd>
-      <dt class="font-medium text-fg-strong">Enquadramento informado</dt><dd class="text-fg">${escapeHtml(i.legalForm)}</dd>
-      <dt class="font-medium text-fg-strong">Endereço cadastral</dt><dd class="text-fg">${pendingField(i.address)}</dd>
+      <dt class="font-medium text-fg-strong">Localização</dt><dd class="text-fg">${escapeHtml(i.address ?? i.location)}</dd>
       <dt class="font-medium text-fg-strong">Website</dt><dd class="text-fg"><a href="${i.websiteUrl}" class="inline-flex min-h-11 items-center text-link underline underline-offset-4 hover:no-underline">${host(i.websiteUrl)}</a></dd>
       <dt class="font-medium text-fg-strong">Aplicação</dt><dd class="text-fg"><a href="${i.appUrl}" class="inline-flex min-h-11 items-center text-link underline underline-offset-4 hover:no-underline">${host(i.appUrl)}</a></dd>
     </dl>
-    <p class="mt-6 text-sm text-fg-muted">${escapeHtml(INSTITUTIONAL_SIGNATURE)}</p>
+    <p class="mt-6 text-sm text-fg-muted">${escapeHtml(INSTITUTIONAL_SIGNATURE)} ${escapeHtml(i.location)}.</p>
   </section>
   <p class="mt-10 border-t border-line pt-6 text-sm text-fg">Documentos: ${LEGAL_PAGES.map((p) => `<a href="/${p.slug}" class="font-medium text-link underline underline-offset-4 hover:no-underline">${p.label}</a>`).join(" · ")}.</p>
 </main>
@@ -197,7 +240,15 @@ ${renderSiteFooter("contato")}`;
 
 /** Trava de publicação: documento aprovado não pode ter pendências. */
 export function assertPublishable(doc: RenderedDoc): void {
-  if (isApproved(doc.meta) && doc.pending > 0) {
-    throw new Error(`"${doc.meta.title}" está com status "aprovado" mas tem ${doc.pending} marcador(es) [[REVISAR]] pendente(s).`);
+  // Redação final ou vigente nunca exibe marcadores internos de revisão.
+  if (doc.meta.status !== "rascunho" && doc.pending > 0) {
+    throw new Error(`"${doc.meta.title}" (status "${doc.meta.status}") tem ${doc.pending} marcador(es) [[REVISAR]] pendente(s).`);
+  }
+  // Vigência exige data efetiva registrada.
+  if (doc.meta.status === "vigente" && !isApproved(doc.meta)) {
+    throw new Error(`"${doc.meta.title}" está "vigente" sem data efetiva (effective: AAAA-MM-DD).`);
+  }
+  if (!["rascunho", "final", "vigente"].includes(doc.meta.status)) {
+    throw new Error(`"${doc.meta.title}" tem status desconhecido: "${doc.meta.status}".`);
   }
 }

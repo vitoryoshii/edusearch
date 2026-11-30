@@ -198,7 +198,7 @@ async function axe(label) {
 const gateOpen = `!!document.querySelector('dialog[open] [data-testid=legal-gate]')`;
 await b.go(base + "/", 1500);
 await waitFor(`!!document.querySelector('[data-fake-gis]')`);
-await check(await waitFor(`document.querySelector('[data-testid=institutional-signature]')?.innerText.includes('CNPJ: 68.154.130/0001-12')`), "tela de entrada: assinatura institucional");
+await check(await waitFor(`['EduSearch — uma solução VyteTech Solutions.', 'CNPJ: 68.154.130/0001-12', 'São Paulo – SP, Brasil.', '© 2026 EduSearch. Todos os direitos reservados.'].every((l) => document.querySelector('[data-testid=institutional-signature]')?.innerText.includes(l))`), "tela de entrada: rodapé institucional padronizado");
 await act("botão do Google", `(() => { document.querySelector('[data-fake-gis]').click(); return true; })()`);
 await waitFor(`location.pathname.startsWith('/conta')`);
 
@@ -242,7 +242,8 @@ await check(post.length === 1 && JSON.stringify(post[0].body) === JSON.stringify
 await b.go(base + "/conta/configuracoes", 1500);
 await check(await waitFor(`document.querySelectorAll('[data-testid=legal-history] li').length === 3`), "histórico com os três aceites (o anterior preservado)");
 await check(await b.evaluate(text("Termos de Uso, versão 1.0")) && (await b.evaluate(text("Termos de Uso, versão 2.0"))), "versões antiga e nova no histórico");
-await check(await b.evaluate(`document.querySelector('[data-testid=legal-card] [data-testid=institutional-signature]')?.innerText === 'EduSearch — uma solução VyteTech Solutions. CNPJ: 68.154.130/0001-12.'`), "assinatura institucional nas Configurações");
+await check(await b.evaluate(`document.querySelector('[data-testid=legal-card] [data-testid=institutional-signature]') && [...document.querySelectorAll('[data-testid=legal-card] [data-testid=institutional-signature] p')].map((p) => p.textContent).join('|') === 'EduSearch — uma solução VyteTech Solutions.|CNPJ: 68.154.130/0001-12|São Paulo – SP, Brasil.|© 2026 EduSearch. Todos os direitos reservados.'`), "rodapé institucional padronizado nas Configurações");
+await check(await b.evaluate(`document.querySelectorAll('[data-testid=legal-card] a[href^="mailto:"]').length === 7`), "os sete canais oficiais nas Configurações");
 await check(await b.evaluate(`[...document.querySelectorAll('[data-testid=legal-card] a[href^="mailto:"]')].every((a) => a.getAttribute('href').endsWith('@edusearch.com.br'))`), "somente canais oficiais");
 await check(!(await b.evaluate(gateOpen)), "nada mais pendente");
 await axe("configurações — documentos e atendimento");

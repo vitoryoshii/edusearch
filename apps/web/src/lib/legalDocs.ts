@@ -2,8 +2,8 @@
  * Endereços públicos dos documentos jurídicos (páginas geradas pelo website a partir de docs/legal).
  * Puro: testado em scripts/unit.test.mjs.
  *
- * Os links ficam sempre acessíveis; cada página informa se a versão está vigente ou se ainda é
- * candidata. Isso NÃO registra aceite: o aceite só existe pelo fluxo versionado (/v1/me/legal).
+ * Os links ficam sempre acessíveis; cada página informa a versão, a data de atualização e, quando
+ * houver, a data de início de vigência. Isso NÃO registra aceite: o aceite só existe pelo fluxo versionado (/v1/me/legal).
  */
 export const LEGAL_SITE = "https://edusearch.com.br";
 

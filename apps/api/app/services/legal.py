@@ -54,6 +54,7 @@ def institution() -> InstitutionOut:
         registered_name=inst.REGISTERED_NAME,
         cnpj=inst.CNPJ,
         legal_form=inst.LEGAL_FORM,
+        location=inst.LOCATION,
         address=inst.ADDRESS,
         signature=inst.signature_line(),
         channels=[Channel(key=k, email=v) for k, v in inst.CHANNELS.items()],

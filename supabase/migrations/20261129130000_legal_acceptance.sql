@@ -158,13 +158,14 @@ comment on table public.legal_document_versions is
 comment on table public.legal_acceptances is
   'Aceites e declarações de ciência dos documentos jurídicos. Append-only: não há alteração nem exclusão.';
 
--- Versão 1.0 candidata de cada documento. NÃO vigente: depende de validação cadastral
--- (nome empresarial registrado e endereço), jurídica e comercial.
+-- Versão 1.0 (redação final) de cada documento, registrada como CANDIDATA: finalizar a redação
+-- não inicia a vigência. A promoção a 'current' (com content_sha256 e effective_at) é feita por uma
+-- migration posterior, quando os requisitos legais de publicação forem atendidos.
 insert into public.legal_document_versions (document, version, audience, acceptance_kind, requires_reacceptance, summary) values
-  ('termos-de-uso',            '1.0', 'all',     'accept',      true,  'Versão 1.0 candidata: identificação VyteTech Solutions (MEI), canais oficiais, comissão de 15%, AbacatePay e regras reais de agendamento.'),
-  ('politica-de-privacidade',  '1.0', 'all',     'acknowledge', true,  'Versão 1.0 candidata: controlador, canal de privacidade, fornecedores ativos, dados de agenda, pagamentos, credenciamento e aceite.'),
-  ('politica-de-cookies',      '1.0', 'all',     'informative', false, 'Versão 1.0 candidata: armazenamento local do aplicativo e cookies de terceiros.'),
-  ('termos-do-professor',      '1.0', 'teacher', 'accept',      true,  'Versão 1.0 candidata: credenciamento, comissão de 15%, subconta e split AbacatePay, repasses e saques indisponíveis.'),
-  ('cancelamento-reembolso',   '1.0', 'student', 'accept',      true,  'Versão 1.0 candidata: cancelamento pelo aplicativo, solicitação de reembolso integral e direito de arrependimento.'),
-  ('protecao-de-aula',         '1.0', 'all',     'accept',      true,  'Versão 1.0 candidata: check-in, confirmação, contestação em 48 h com revisão humana e reagendamento.'),
-  ('diretrizes-da-comunidade', '1.0', 'all',     'accept',      false, 'Versão 1.0 candidata: conduta, denúncia pelos canais oficiais e medidas proporcionais.');
+  ('termos-de-uso',            '1.0', 'all',     'accept',      true,  'Versão 1.0: intermediação educacional, cadastro gratuito, credenciamento, comissão de 15%, Pix via AbacatePay, split, repasses, cancelamento e contas.'),
+  ('politica-de-privacidade',  '1.0', 'all',     'acknowledge', true,  'Versão 1.0: controlador, canal de privacidade, dados tratados, bases legais, fornecedores, direitos do titular e registro de aceites.'),
+  ('politica-de-cookies',      '1.0', 'all',     'informative', false, 'Versão 1.0: armazenamento local do aplicativo e cookies de terceiros.'),
+  ('termos-do-professor',      '1.0', 'teacher', 'accept',      true,  'Versão 1.0: professor independente, credenciamento, comissão de 15%, subconta e split AbacatePay, repasses e saques.'),
+  ('cancelamento-reembolso',   '1.0', 'student', 'accept',      true,  'Versão 1.0: cancelamento pelo aplicativo, reembolso integral por solicitação e direito de arrependimento.'),
+  ('protecao-de-aula',         '1.0', 'all',     'accept',      true,  'Versão 1.0: check-in, confirmação, contestação em 48 horas com revisão humana e remarcação.'),
+  ('diretrizes-da-comunidade', '1.0', 'all',     'accept',      false, 'Versão 1.0: conduta, denúncia pelos canais oficiais e medidas proporcionais.');

@@ -876,6 +876,9 @@ describe("documentos jurídicos e dados institucionais", () => {
     assert.equal(institutional.legalForm, "MEI");
     assert.equal(institutional.registeredName, null);
     assert.equal(institutional.address, null);
+    assert.equal(institutional.location, "São Paulo – SP, Brasil");
+    assert.equal(institutional.copyright, "© 2026 EduSearch. Todos os direitos reservados.");
+    assert.equal(institutional.documentVersion, "1.0");
     assert.ok(!/\bLTDA\b/i.test(JSON.stringify(institutional)));
     assert.deepEqual(Object.values(institutional.channels).map((c) => c.email).sort(), [
       "comercial@edusearch.com.br", "contato@edusearch.com.br", "financeiro@edusearch.com.br", "juridico@edusearch.com.br",

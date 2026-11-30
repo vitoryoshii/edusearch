@@ -81,6 +81,8 @@ for (const [slug, title, minSections] of PAGES) {
   check(await b.evaluate(`document.querySelector('h1')?.textContent.trim() === ${JSON.stringify(title)} && document.querySelectorAll('article h2').length >= ${minSections}`), "recarregar mantém a página e o texto completo");
   check(await b.evaluate(`document.querySelector('nav[aria-label="Documentos"] [aria-current="page"]')?.getAttribute('href') === '/${slug}'`), "navegação indica a página atual");
   check(await b.evaluate(`document.title.endsWith('— EduSearch') && document.querySelector('link[rel=canonical]')?.href === 'https://edusearch.com.br/${slug}'`), "título e URL canônica");
+  check(await b.evaluate(`[...document.querySelectorAll('[data-status] li')].map((li) => li.innerText).join('|').startsWith('Versão 1.0|Atualizado em') && !document.querySelector('[role=note]') && !/Pendente de|candidata|versão preliminar/i.test(document.body.innerText)`), "versão 1.0 e data de atualização, sem banners editoriais");
+  check(await b.evaluate(`document.querySelectorAll('#relacionados ~ ul a').length === 6 && document.querySelectorAll('footer a[href^="mailto:"]').length === 7 && document.querySelector('footer [data-testid=institutional-signature]').innerText.includes('São Paulo – SP, Brasil.')`), "documentos relacionados, canais e rodapé institucional");
 
   // Índice: link leva à seção.
   const target = await b.evaluate(`(() => { const a = document.querySelector('nav[aria-label="Índice do documento"] a'); a.click(); return a.getAttribute('href').slice(1); })()`);
@@ -121,7 +123,7 @@ await b.go(`${base}/contato`, 900);
 check(await b.evaluate(`document.querySelector('h1')?.textContent.trim() === 'Contato e canais oficiais' && document.querySelectorAll('[data-channel] a[href^="mailto:"]').length === 7`), "contato: acesso direto e sete canais oficiais");
 check(await b.evaluate(`[...document.querySelectorAll('a[href^="mailto:"]')].every((a) => a.getAttribute('href').endsWith('@edusearch.com.br'))`), "contato: só endereços @edusearch.com.br");
 check(await b.evaluate(`document.body.innerText.includes('CNPJ: 68.154.130/0001-12') && document.body.innerText.includes('EduSearch — uma solução VyteTech Solutions.') && !/\\bLTDA\\b/i.test(document.body.innerText)`), "contato: assinatura institucional, sem LTDA");
-check(await b.evaluate(`(document.body.innerText.match(/Pendente de validação cadastral/g) ?? []).length === 2`), "contato: nome empresarial e endereço pendentes, sem presunção");
+check(await b.evaluate(`!/Pendente/.test(document.body.innerText) && document.body.innerText.includes('São Paulo – SP, Brasil') && document.body.innerText.includes('© 2026 EduSearch. Todos os direitos reservados.')`), "contato: localização e direitos, sem placeholders cadastrais");
 for (const dark of [false, true]) {
   await b.viewport(1280, { dark });
   await sleep(300);

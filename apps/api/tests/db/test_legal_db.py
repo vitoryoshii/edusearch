@@ -118,7 +118,7 @@ def test_v1_is_only_a_candidate_and_nothing_can_be_accepted(client, people) -> N
     inst = body["institution"]
     assert inst["cnpj"] == "68.154.130/0001-12" and inst["brand"] == "VyteTech Solutions"
     assert inst["registered_name"] is None and inst["address"] is None
-    assert inst["legal_form"] == "MEI"
+    assert inst["legal_form"] == "MEI" and inst["location"] == "São Paulo – SP, Brasil"
     # Nada vigente: nenhuma pendência e nenhum aceite possível.
     assert mine(client, people)["pending"] == []
     refused = accept(client, people, ["termos-de-uso"])

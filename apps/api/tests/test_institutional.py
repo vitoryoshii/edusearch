@@ -19,6 +19,9 @@ def test_backend_mirrors_the_shared_institutional_config() -> None:
     assert data["registeredName"] == inst.REGISTERED_NAME
     assert data["cnpj"] == inst.CNPJ
     assert data["legalForm"] == inst.LEGAL_FORM
+    assert data["location"] == inst.LOCATION == "São Paulo – SP, Brasil"
+    assert data["copyright"] == inst.COPYRIGHT
+    assert data["documentVersion"] == inst.DOCUMENT_VERSION == "1.0"
     assert data["address"] == inst.ADDRESS
     assert data["websiteUrl"] == inst.WEBSITE_URL
     assert data["appUrl"] == inst.APP_URL
@@ -27,7 +30,7 @@ def test_backend_mirrors_the_shared_institutional_config() -> None:
 
 
 def test_no_invented_registry_data_and_no_ltda() -> None:
-    # Nome empresarial registrado e endereço cadastral não foram informados: continuam nulos.
+    # Nome empresarial cadastral e logradouro não foram fornecidos: continuam nulos.
     assert inst.REGISTERED_NAME is None and inst.ADDRESS is None
     text = SHARED.read_text(encoding="utf-8")
     assert "LTDA" not in text.upper()
