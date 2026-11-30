@@ -240,8 +240,6 @@ export function EmailAccess({ next, onBack }: { next: string; onBack: () => void
           )}
         </form>
       )}
-
-      {AUTH_PROVIDERS.email.statusMessage && <p className="mt-4 text-center text-xs text-fg-muted">{AUTH_PROVIDERS.email.statusMessage}</p>}
     </section>
   );
 }

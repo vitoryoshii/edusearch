@@ -33,6 +33,8 @@ Sessão expirada/revogada ─▶ "/" com "Sua sessão expirou"
 ## Entrada única (`/`)
 
 > **Fase 2.5.1:** título = logo oficial (h1 "EduSearch"), subtítulo "Conectando alunos e professores.", botões em pílula (GIS com `shape: "pill"`), "Continuar com e-mail" como acesso secundário (estágio próprio, desligado por padrão), link "Explorar demonstração" e o texto "Ao continuar, você poderá consultar nossos Termos de Uso e nossa Política de Privacidade." — os nomes viram links só com os documentos publicados. Mensagens de marketing (HackBrasil) saíram da tela; os avisos de fase de testes e de dados fictícios continuam.
+>
+> **Login v1.1 (Google only):** com `VITE_STAGE_EMAIL_AUTH=off` (produção) a entrada tem só o botão oficial do Google — sem "Continuar com e-mail" nem aviso "em breve". Coluna centrada nos dois eixos (logo → slogan → Google) e rodapé simplificado: **Termos de Uso · Privacidade · Ajuda** (páginas oficiais do website; Ajuda → `/contato`) e **© 2026 EduSearch**. A identificação empresarial completa (assinatura, CNPJ, localização) fica no website, nas páginas jurídicas, na página de contato e em Configurações → Documentos. O login não é aceite: o aceite versionado continua depois da autenticação (`LegalAcceptanceGate`).
 
 | Elemento | Detalhe |
 | -------- | ------- |

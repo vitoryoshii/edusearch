@@ -198,7 +198,8 @@ async function axe(label) {
 const gateOpen = `!!document.querySelector('dialog[open] [data-testid=legal-gate]')`;
 await b.go(base + "/", 1500);
 await waitFor(`!!document.querySelector('[data-fake-gis]')`);
-await check(await waitFor(`['EduSearch — uma solução VyteTech Solutions.', 'CNPJ: 68.154.130/0001-12', 'São Paulo – SP, Brasil.', '© 2026 EduSearch. Todos os direitos reservados.'].every((l) => document.querySelector('[data-testid=institutional-signature]')?.innerText.includes(l))`), "tela de entrada: rodapé institucional padronizado");
+await check(await waitFor(`!document.querySelector('[data-testid=email-open], [data-testid=email-access]') && !/Continuar com e-mail|acesso por e-mail|dispon[ií]vel em breve/i.test(document.body.innerText)`), "entrada de produção (e-mail off): Google como único método, sem aviso de e-mail");
+await check(await b.evaluate(`[...document.querySelectorAll('[data-testid=entry-footer] nav a')].map((a) => a.getAttribute('href')).join(',') === 'https://edusearch.com.br/termos-de-uso,https://edusearch.com.br/politica-de-privacidade,https://edusearch.com.br/contato' && document.querySelector('[data-testid=entry-copyright]')?.textContent.trim() === '© 2026 EduSearch' && !document.querySelector('[data-testid=institutional-signature]') && !/CNPJ|VyteTech|Todos os direitos reservados/.test(document.body.innerText)`), "tela de entrada: rodapé simplificado (Termos de Uso · Privacidade · Ajuda, © 2026 EduSearch), sem bloco institucional");
 await act("botão do Google", `(() => { document.querySelector('[data-fake-gis]').click(); return true; })()`);
 await waitFor(`location.pathname.startsWith('/conta')`);
 
@@ -212,6 +213,7 @@ await check(!apiLog.some((r) => r.method === "POST" && r.path === "/v1/me/legal/
 state.published = true;
 await b.go(base + "/conta", 1500);
 await check(await waitFor(gateOpen), "versão vigente pendente: diálogo de aceite");
+await check(!apiLog.some((r) => r.method === "POST" && r.path === "/v1/me/legal/acceptances"), "login com Google não é aceite automático: nenhum aceite registrado antes da ação da pessoa");
 await check(await b.evaluate(text("Documentos atualizados")), "reaceite identificado (aceite anterior preservado)");
 await check(await b.evaluate(`[...document.querySelectorAll('[data-testid=legal-gate] input[type=checkbox]')].every((c) => !c.checked)`), "nenhuma caixa vem marcada");
 await check(await b.evaluate(`document.querySelector('[data-testid=legal-accept]').disabled`), "aceitar fica bloqueado até marcar todos");

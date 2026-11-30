@@ -9,4 +9,10 @@
     /* Evita "pulo" ao abrir menus e diálogos e reserva espaço do notch. */
     scrollbar-gutter: stable;
   }
+  /* Telas de acesso: não têm menus nem rolagem (ocupam a altura da tela). Sem a calha reservada,
+     a coluna (logo, slogan, Google) fica no centro óptico também com barras clássicas (Windows),
+     e as curvas da marca chegam às duas bordas. */
+  html:has([data-entry-frame]) {
+    scrollbar-gutter: auto;
+  }
 }

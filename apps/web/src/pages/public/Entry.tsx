@@ -14,9 +14,11 @@ import { nextAccountStep } from "../../lib/onboarding";
 
 /**
  * Entrada única do EduSearch.
- * - Principal: botão OFICIAL do Google Identity Services (pílula).
- * - Secundário: "Continuar com e-mail" (Supabase), conforme o estágio do recurso.
- * - Link: "Explorar demonstração" — identificada como dados fictícios.
+ * - Versão 1.x: o Google é o ÚNICO método de acesso — botão OFICIAL do Google Identity Services
+ *   (pílula, com a conta reconhecida quando disponível).
+ * - E-mail (Supabase): a arquitetura continua no código, mas o botão só existe quando o estágio
+ *   VITE_STAGE_EMAIL_AUTH não é "off". Em produção ele é "off": nada de botão, aviso ou formulário.
+ * - Link: "Explorar demonstração" — só com VITE_DEMO_MODE=on (nunca em produção).
  * - /entrar e /cadastro redirecionam para cá, preservando um `next` seguro.
  */
 export default function Entry() {
@@ -36,10 +38,10 @@ export default function Entry() {
         ) : emailOpen ? (
           <EmailAccess next={next} onBack={() => setEmailOpen(false)} />
         ) : (
-          // Um só contêiner de ações: os dois CTAs têm a mesma largura (100% dele) e altura.
+          // Um só contêiner de ações: com o e-mail ligado, os dois CTAs têm a mesma largura e altura.
           <div className="flex w-full flex-col gap-3" data-testid="entry-actions">
             <GoogleSignIn next={next} />
-            <EmailButton onOpen={() => setEmailOpen(true)} />
+            {AUTH_PROVIDERS.email.available && <EmailButton onOpen={() => setEmailOpen(true)} />}
           </div>
         )}
       </div>
@@ -63,9 +65,8 @@ export default function Entry() {
   );
 }
 
-/** Botão secundário. Desligado (com explicação) enquanto o estágio do e-mail for "off". */
+/** Botão secundário, só renderizado quando o estágio do e-mail permite (ver Entry). */
 function EmailButton({ onOpen }: { onOpen: () => void }) {
-  const available = AUTH_PROVIDERS.email.available;
   return (
     <div className="flex min-h-11 w-full flex-col justify-center">
       {/* Mesma medida do botão oficial do Google (AUTH_CTA_CLASS: 40px visíveis, 100% de largura). */}
@@ -74,19 +75,12 @@ function EmailButton({ onOpen }: { onOpen: () => void }) {
         shape="pill"
         size="sm"
         leftIcon={<MailIcon className="h-5 w-5" />}
-        onClick={available ? onOpen : undefined}
-        aria-disabled={available ? undefined : true}
-        aria-describedby={available ? undefined : "email-status"}
+        onClick={onOpen}
         data-testid="email-open"
-        className={available ? AUTH_CTA_CLASS : `${AUTH_CTA_CLASS} cursor-not-allowed`}
+        className={AUTH_CTA_CLASS}
       >
         Continuar com e-mail
       </Button>
-      {!available && (
-        <p id="email-status" className="mt-2 text-center text-xs text-fg-muted">
-          {AUTH_PROVIDERS.email.statusMessage}
-        </p>
-      )}
     </div>
   );
 }
