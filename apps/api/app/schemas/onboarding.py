@@ -16,7 +16,14 @@ from pydantic import AfterValidator, BaseModel, ConfigDict, Field, model_validat
 from app.schemas.me import VerificationStatus
 
 EducationLevel = Literal[
-    "fundamental", "medio", "pre-vestibular", "graduacao", "concursos", "livre"
+    "fundamental",
+    "medio",
+    "tecnico",
+    "pre-vestibular",
+    "graduacao",
+    "pos-graduacao",
+    "concursos",
+    "livre",
 ]
 Weekday = Literal["seg", "ter", "qua", "qui", "sex", "sab", "dom"]
 DayPeriod = Literal["manha", "tarde", "noite"]
@@ -66,6 +73,7 @@ def _slugs(values: list[str]) -> list[str]:
 
 Text = Annotated[str, AfterValidator(_clean_text)]
 SubjectSlugs = Annotated[list[str], AfterValidator(_slugs)]
+SubjectLevels = Annotated[list[EducationLevel], Field(max_length=8), AfterValidator(_unique)]
 
 
 Difficulties = Annotated[list[Difficulty], Field(max_length=5), AfterValidator(_unique)]
@@ -135,6 +143,10 @@ class TeacherProfileIn(BaseModel):
     headline: Annotated[Text, Field(min_length=3, max_length=120)] | None = None
     bio: Annotated[Text, Field(min_length=30, max_length=600)]
     subjects: Annotated[SubjectSlugs, Field(min_length=1, max_length=20)]
+    # Níveis atendidos por disciplina (chaves ⊂ subjects). Ausente = nenhum nível informado.
+    subject_levels: dict[str, SubjectLevels] = {}
+    # Especialidades do catálogo (slugs). Declarar não credencia: a verificação é do servidor.
+    specialty_slugs: Annotated[SubjectSlugs, Field(max_length=30)] = []
     specialties: Annotated[Text, Field(max_length=200)] | None = None
     academic_background: Annotated[Text, Field(min_length=3, max_length=200)]
     experience: ExperienceRange
@@ -154,11 +166,20 @@ class TeacherProfileIn(BaseModel):
                 setattr(self, name, None)
         return self
 
+    @model_validator(mode="after")
+    def _levels_of_selected_subjects(self) -> Self:
+        extra = sorted(set(self.subject_levels) - set(self.subjects))
+        if extra:
+            raise ValueError(f"níveis para disciplina não selecionada: {', '.join(extra)}")
+        return self
+
 
 class TeacherProfileOut(BaseModel):
     headline: str | None
     bio: str
     subjects: list[str]
+    subject_levels: dict[str, list[EducationLevel]] = {}
+    specialty_slugs: list[str] = []
     specialties: str | None
     academic_background: str
     experience: ExperienceRange

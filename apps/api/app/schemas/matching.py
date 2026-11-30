@@ -6,7 +6,16 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
-Level = Literal["fundamental", "medio", "pre-vestibular", "graduacao", "concursos", "livre"]
+Level = Literal[
+    "fundamental",
+    "medio",
+    "tecnico",
+    "pre-vestibular",
+    "graduacao",
+    "pos-graduacao",
+    "concursos",
+    "livre",
+]
 Weekday = Literal["seg", "ter", "qua", "qui", "sex", "sab", "dom"]
 Period = Literal["manha", "tarde", "noite"]
 Modality = Literal["online", "presencial", "hibrido"]
