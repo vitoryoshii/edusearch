@@ -247,6 +247,11 @@ jobs:
         timeout-minutes: 5
         run: node apps/web/scripts/lessonProtection.mjs http://localhost:5194 "$RUNNER_TEMP/auth-screens/protecao-aula" 2>&1 | tee "$RUNNER_TEMP/logs/lesson-protection.log"
 
+      - name: "Recomendações (Smart Match — só filtros, nota explicada do servidor, estado vazio, axe, 320–1440 px)"
+        if: success() || failure()
+        timeout-minutes: 5
+        run: node apps/web/scripts/matching.mjs http://localhost:5194 "$RUNNER_TEMP/auth-screens/recomendacoes" 2>&1 | tee "$RUNNER_TEMP/logs/matching.log"
+
       - name: Produção sem demonstração no navegador (rotas antigas → fluxos reais, sem dados fictícios)
         if: success() || failure()
         timeout-minutes: 4

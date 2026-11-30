@@ -59,7 +59,15 @@ function ExplorePage() {
 
   return (
     <>
-      <PageHeader title="Explorar professores" description="Professores credenciados e publicados. Veja o perfil e os próximos horários livres." />
+      <PageHeader
+        title="Explorar professores"
+        description="Professores credenciados e publicados. Veja o perfil e os próximos horários livres."
+        actions={
+          <Link to="/conta/recomendacoes" className={buttonClasses({ variant: "secondary" })} data-testid="match-entry">
+            Recomendações para você
+          </Link>
+        }
+      />
       <Card className="mb-6" data-testid="catalog-filters">
         <form role="search" onSubmit={submit} className="flex flex-col gap-3 sm:flex-row sm:items-end">
           <Input
