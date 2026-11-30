@@ -20,15 +20,19 @@ engenharias; arquitetura e urbanismo; tecnologia; idiomas; música; artes e desi
 negócios e finanças; direito; saúde; ciências humanas; educação e docência; ciências agrárias e
 ambientais; cursos técnicos; concursos; preparação profissional; esportes; habilidades e lazer.
 
-Fonte: `apps/api/scripts/catalog_seed.py` → gera `supabase/migrations/20261202090200_academic_catalog_seed.sql`
-(idempotente, `on conflict do nothing`). O CI exige que a migration esteja em dia com os dados, as
+Fonte: `apps/api/scripts/catalog_seed.py` → gera `supabase/migrations/20261202090500_academic_catalog_seed_v1_1.sql`
+(idempotente, `on conflict do nothing`). A carga inicial `20261202090200` (já em main) não é editada:
+a V1.1 adiciona o que falta, move só as disciplinas das categorias reorganizadas e desativa
+`ciencias-exatas` (dividida em duas) quando vazia. O CI exige que a migration esteja em dia com os dados, as
 metas (20+/150+/300+) e a ausência de duplicidades (nomes, slugs, chaves sem acento, sinônimos que
 colidem com nomes).
 
 ## Schema
 
-Migrations: `20261202090000` (enum: `tecnico`, `pos-graduacao`), `20261202090100` (catálogo),
-`20261202090200` (seed), `20261202090300` (Smart Match lê especialidades).
+Migrations (nenhuma migration já aplicada é editada):
+`20261202090000` (enum: `tecnico`, `pos-graduacao`), `20261202090100` (catálogo), `20261202090200`
+(carga inicial) — em main pela PR #51; `20261202090300` (Smart Match lê especialidades),
+`20261202090400` (busca por categoria + indicadores do Admin), `20261202090500` (catálogo V1.1).
 
 | Tabela | Chave | Observações |
 | --- | --- | --- |

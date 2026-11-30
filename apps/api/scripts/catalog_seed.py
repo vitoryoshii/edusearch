@@ -1,7 +1,10 @@
 """Seed do Catálogo Acadêmico V1: dados reais e a migration idempotente gerada a partir deles.
 
     python scripts/catalog_seed.py   (em apps/api) → regrava
-    supabase/migrations/20261202090200_academic_catalog_seed.sql
+    supabase/migrations/20261202090500_academic_catalog_seed_v1_1.sql
+
+A carga inicial (20261202090200) já está em main e não é editada: esta migration leva o banco ao
+estado descrito aqui (adiciona o que falta e move só as disciplinas reorganizadas na V1.1).
 
 O CI confere que a migration está em dia com estes dados e que não há duplicidades (nomes, slugs,
 chaves sem acento, sinônimos que colidem com nomes). Idempotente: ``on conflict do nothing`` —
@@ -20,7 +23,11 @@ sys.path.insert(0, str(API))
 from app.catalog import catalog_key, catalog_slug  # noqa: E402
 
 REPO = API.parents[1]
-OUTPUT = REPO / "supabase" / "migrations" / "20261202090200_academic_catalog_seed.sql"
+OUTPUT = REPO / "supabase" / "migrations" / "20261202090500_academic_catalog_seed_v1_1.sql"
+# Categorias da carga inicial que foram reorganizadas na V1.1: só disciplinas delas são movidas
+# (nenhuma categoria escolhida no Admin é sobrescrita). "ciencias-exatas" foi dividida em duas.
+RESTRUCTURED = ("ciencias-exatas", "ciencias-humanas", "cursos-tecnicos", "habilidades-e-lazer")
+RETIRED = ("ciencias-exatas",)
 
 # Disciplinas já existentes (migration 20261119120000): slug e nome não mudam.
 LEGACY = {
@@ -439,13 +446,15 @@ def _q(value: str) -> str:
 def render() -> str:
     subs = subjects()
     lines = [
-        "-- EduSearch — Catálogo Acadêmico V1 (3/3): carga inicial idempotente.",
+        "-- EduSearch — Catálogo Acadêmico V1.1 (2/2): catálogo completo, idempotente.",
         "--",
         "-- GERADO por apps/api/scripts/catalog_seed.py. Não edite à mão: regenere.",
         f"-- {len(CATEGORIES)} categorias, {len(subs)} disciplinas, {len(SPECIALTIES)} especialidades,",
         f"-- {sum(len(x[3]) for x in subs)} sinônimos, {len(LEVELS)} níveis e {len(GOALS)} objetivos.",
         "-- on conflict do nothing: reaplicar não muda nada nem desfaz edições do Admin. As 13",
-        "-- disciplinas originais mantêm id, slug e nome; só recebem categoria se ainda não tiverem.",
+        "-- disciplinas originais mantêm id, slug e nome. Disciplinas de categorias reorganizadas",
+        "-- (" + ", ".join(RESTRUCTURED) + ") vão para a categoria nova; categorias",
+        "-- aposentadas que ficarem vazias são desativadas (nunca apagadas).",
         "",
         "insert into public.subject_categories (slug, name, description, sort_order) values",
         ",\n".join(
@@ -467,6 +476,21 @@ def render() -> str:
         "  set category_id = coalesce(public.subjects.category_id, excluded.category_id),",
         "      sort_order = case when public.subjects.category_id is null then excluded.sort_order",
         "                        else public.subjects.sort_order end;",
+        "",
+        "update public.subjects as s",
+        "   set category_id = c.id, sort_order = v.sort_order",
+        "  from (values",
+        ",\n".join(f"    ({_q(slug)}, {_q(cat)}, {order})" for slug, _n, cat, _a, order in subs),
+        "  ) as v(slug, category, sort_order)",
+        "  join public.subject_categories as c on c.slug = v.category",
+        " where s.slug = v.slug and s.category_id is distinct from c.id",
+        "   and s.category_id in (select id from public.subject_categories where slug in ("
+        + ", ".join(_q(x) for x in RESTRUCTURED)
+        + "));",
+        "",
+        "update public.subject_categories as c set is_active = false",
+        " where c.slug in (" + ", ".join(_q(x) for x in RETIRED) + ") and c.is_active",
+        "   and not exists (select 1 from public.subjects s where s.category_id = c.id);",
         "",
         "insert into public.subject_aliases (subject_id, alias)",
         "select s.id, v.alias",

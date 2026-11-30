@@ -61,6 +61,6 @@ select = ["E", "F", "I", "UP", "B", "S", "BLE"]
 # Gera a migration de vigência para revisão humana: o SQL contém só constantes validadas.
 "scripts/legal_promotion.py" = ["S608"]
 # Tabela de dados do seed do catálogo: uma linha por grupo é mais legível que o limite de 100.
-"scripts/catalog_seed.py" = ["E501"]
+"scripts/catalog_seed.py" = ["E501", "S608"]
 # Script de e2e: imprime relatório; tokens fictícios no modo local.
 "worker/e2e.py" = ["S101", "S105", "S106", "E501"]

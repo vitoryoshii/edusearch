@@ -96,6 +96,17 @@ def test_seed_is_large_real_and_preserves_legacy_subjects(admin) -> None:
     # Ids originais (1..13) preservados: aulas, perfis e Pix continuam apontando para eles.
     assert max(r["id"] for r in legacy) <= 13
     assert all(r["category_id"] and r["status"] == "published" and r["is_active"] for r in legacy)
+    # Reorganização V1.1: "ciencias-exatas" foi dividida; vazia, fica desativada (não apagada).
+    old = admin.execute(
+        "select c.is_active, (select count(*) from public.subjects s where s.category_id = c.id) as n"
+        " from public.subject_categories c where c.slug = 'ciencias-exatas'"
+    ).fetchone()
+    assert old == {"is_active": False, "n": 0}
+    moved = admin.execute(
+        "select c.slug from public.subjects s join public.subject_categories c on c.id = s.category_id"
+        " where s.slug = 'calculo-diferencial-e-integral'"
+    ).fetchone()
+    assert moved["slug"] == "matematica-e-estatistica"
     # Sem duplicidades sem acento.
     dup = admin.execute(
         "select search_key from public.subjects group by search_key having count(*) > 1"
@@ -107,7 +118,7 @@ def test_seed_is_idempotent(admin) -> None:
     from tests.db.conftest import REPO_ROOT
 
     sql = (
-        REPO_ROOT / "supabase" / "migrations" / "20261202090200_academic_catalog_seed.sql"
+        REPO_ROOT / "supabase" / "migrations" / "20261202090500_academic_catalog_seed_v1_1.sql"
     ).read_text(encoding="utf-8")
     before = admin.execute(
         "select count(*) as n, max(updated_at) as u from public.subjects"
