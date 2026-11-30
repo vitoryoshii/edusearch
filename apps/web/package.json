@@ -17,6 +17,7 @@
     "test:agenda": "node scripts/agenda.mjs",
     "test:payments": "node scripts/payments.mjs",
     "test:matching": "node scripts/matching.mjs",
+    "test:learning": "node scripts/learning.mjs",
     "test:no-demo": "node scripts/no-demo.mjs",
     "test:lesson-protection": "node scripts/lessonProtection.mjs",
     "screens": "node scripts/screens.mjs"

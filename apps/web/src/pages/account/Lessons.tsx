@@ -22,7 +22,17 @@ export default function AccountLessons() {
   const student = hasRole(me, "student");
   return (
     <>
-      <PageHeader title="Minhas aulas" description={`Horários de Brasília. O link do Google Meet aparece em cada aula confirmada. ${LESSONS_NOTICE[FEATURES.payments]}`} />
+      <PageHeader
+        title="Minhas aulas"
+        description={`Horários de Brasília. O link do Google Meet aparece em cada aula confirmada. ${LESSONS_NOTICE[FEATURES.payments]}`}
+        actions={
+          student ? (
+            <Link to="/conta/estudos" className={buttonClasses({ variant: "secondary" })} data-testid="learning-entry">
+              Meus estudos
+            </Link>
+          ) : undefined
+        }
+      />
       <Card>
         <LessonList
           emptyAction={

@@ -32,6 +32,7 @@ const AccountPayments = lazy(() => import("../pages/account/Payments"));
 const AccountCredentialing = lazy(() => import("../pages/account/Credentialing"));
 const AccountLessonProtection = lazy(() => import("../pages/account/LessonProtection"));
 const AccountRecommendations = lazy(() => import("../pages/account/SmartMatch"));
+const AccountLearning = lazy(() => import("../pages/account/Learning"));
 const GoogleCalendarReturn = lazy(() => import("../pages/account/GoogleCalendarReturn"));
 
 
@@ -49,6 +50,7 @@ export const ROUTE_TITLES: Record<string, string> = {
   "/conta/cadastro/professor": "Cadastro de professor",
   "/conta/credenciamento": "Credenciamento",
   "/conta/recomendacoes": "Recomendações",
+  "/conta/estudos": "Meus estudos",
   "/aluno": "Início do aluno",
   "/aluno/buscar": "Buscar professores",
   "/aluno/assistente": "Assistente EduSearch",
@@ -140,6 +142,7 @@ const routes: RouteObject[] = [
           { path: "professores/:id", element: <AccountTeacherDetails /> },
           { path: "aulas", element: <AccountLessons /> },
           { path: "aulas/:id", element: <AccountLessonProtection /> },
+          { path: "estudos", element: <AccountLearning /> },
           { path: "pagamentos", element: <AccountPayments /> },
           { path: "pagamentos/:id", element: <AccountPayment /> },
           { path: "perfil-profissional", element: <AccountProfessionalProfile /> },

@@ -27,7 +27,7 @@ export const legacyRedirects: RouteObject[] = [
       { path: "aulas", element: go("/conta/aulas") },
       { path: "aulas/:id", element: go("/conta/aulas/:id") },
       { path: "pagamento/:id", element: go("/conta/pagamentos") },
-      { path: "progresso", element: go("/conta/aulas") },
+      { path: "progresso", element: go("/conta/estudos") },
       { path: "perfil", element: go("/conta/perfil") },
       { path: "*", element: go("/conta") },
     ],

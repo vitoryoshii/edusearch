@@ -22,6 +22,7 @@ from app.routers import (
     health,
     internal_notifications,
     internal_trust,
+    learning,
     lesson_protection,
     matching,
     me,
@@ -214,6 +215,7 @@ def create_app(
     app.include_router(payments.router)
     app.include_router(lesson_protection.router)
     app.include_router(matching.router)
+    app.include_router(learning.router)
     app.include_router(internal_notifications.router)
     app.include_router(internal_trust.router)
     app.include_router(admin.router)
