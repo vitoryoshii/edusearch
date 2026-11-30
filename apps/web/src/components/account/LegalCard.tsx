@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Card } from "@edusearch/ui";
-import { CHANNEL_ORDER, INSTITUTIONAL, INSTITUTIONAL_SIGNATURE } from "@edusearch/ui/institutional";
+import { CHANNEL_ORDER, INSTITUTIONAL, INSTITUTIONAL_FOOTER } from "@edusearch/ui/institutional";
 import { legalApi } from "../../lib/api/legal";
 import { CONTACT_URL, LEGAL_DOCS, legalDocUrl, type LegalDocKey } from "../../lib/legalDocs";
 import { useAccountUid } from "../../lib/query/hooks";
@@ -49,14 +49,14 @@ export function LegalCard() {
           </ul>
         ) : (
           <p className="mt-2 text-sm text-fg-muted">
-            Nenhum aceite registrado. Os documentos estão em validação; quando uma versão entrar em vigor, pediremos o seu aceite aqui no aplicativo.
+            Nenhum aceite registrado. Quando uma versão de documento entrar em vigor, pediremos o seu aceite aqui no aplicativo.
           </p>
         )}
       </div>
       <div>
         <h3 className="font-semibold text-fg-strong">Atendimento</h3>
         <ul className="mt-2 space-y-1 text-sm">
-          {CHANNEL_ORDER.filter((k) => k !== "legal" && k !== "commercial").map((key) => (
+          {CHANNEL_ORDER.map((key) => (
             <li key={key} className="min-w-0">
               <span className="text-fg-muted">{INSTITUTIONAL.channels[key].label}: </span>
               <a href={`mailto:${INSTITUTIONAL.channels[key].email}`} className="inline-block min-h-9 py-1.5 font-medium break-all text-fg underline underline-offset-4 hover:text-link">
@@ -70,9 +70,11 @@ export function LegalCard() {
           <span className="sr-only"> (abre em nova aba)</span>
         </a>
       </div>
-      <p className="border-t border-line pt-4 text-xs text-fg-muted" data-testid="institutional-signature">
-        {INSTITUTIONAL_SIGNATURE}
-      </p>
+      <div className="border-t border-line pt-4 text-xs text-fg-muted" data-testid="institutional-signature">
+        {INSTITUTIONAL_FOOTER.map((line) => (
+          <p key={line}>{line}</p>
+        ))}
+      </div>
     </Card>
   );
 }

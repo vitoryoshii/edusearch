@@ -472,7 +472,7 @@ const pick = (time) => act(`escolher ${time}`, `(() => { const x = [...document.
 /* ------------------------------ 1. Aluna: reserva paga ------------------------------ */
 console.log("Checkout Pix");
 await signIn("S");
-await check(await b.evaluate(`[...document.querySelectorAll('a')].some((a) => a.getAttribute('href') === '/conta/pagamentos')`), "menu da conta tem \"Pagamentos\"");
+await check(await waitFor(`[...document.querySelectorAll('a')].some((a) => a.getAttribute('href') === '/conta/pagamentos')`), "menu da conta tem \"Pagamentos\"");
 await b.go(base + `/conta/professores/${USERS.T.id}`, 1500);
 await check(await waitFor("document.querySelectorAll('[data-testid=slot-list] button').length === 3"), "horários livres no perfil");
 await check(
