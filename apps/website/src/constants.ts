@@ -18,7 +18,7 @@ export const NAV_LINKS = [
 
 /**
  * Termos de Uso e Política de Privacidade (gerados de docs/legal no build).
- * Documentos preliminares são acessíveis com aviso explícito de não vigência.
+ * Cada página mostra a versão documental, a data de atualização e a data de vigência, quando houver.
  */
 export const LEGAL_LINKS = [
   { href: "/termos-de-uso", label: "Termos de Uso" },

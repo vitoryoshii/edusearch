@@ -38,14 +38,14 @@ for (const slug of pages) {
     continue;
   }
   const html = readFileSync(file, "utf8");
-  const status = /data-status="(aprovado|candidata|rascunho)"/.exec(html)?.[1];
+  const status = /data-status="(vigente|final|rascunho)"/.exec(html)?.[1];
   approved[slug] = status === "aprovado";
   ok((html.match(/<h1[\s>]/g) ?? []).length === 1, `${slug}: exatamente um h1`);
   ok(html.includes(`<link rel="canonical" href="https://edusearch.com.br/${slug}" />`), `${slug}: URL canônica`);
   ok(html.includes(`<html lang="pt-BR"`), `${slug}: idioma pt-BR`);
   ok(/<title>[^<]+ — EduSearch<\/title>/.test(html) && /<meta name="description" content="[^"]{20,}"/.test(html), `${slug}: título e descrição (SEO)`);
   ok(
-    approved[slug] ? html.includes('content="index, follow"') : html.includes('content="noindex, follow"') && html.includes("não vigente"),
+    approved[slug] ? html.includes('content="index, follow"') && html.includes("Em vigor desde") : html.includes('content="noindex, follow"') && html.includes("Início de vigência informado nesta página na publicação"),
     `${slug}: robots e aviso coerentes com o status (${status})`,
   );
   ok(!html.includes("[[REVISAR"), `${slug}: nenhum marcador cru`);
@@ -60,7 +60,10 @@ for (const slug of pages) {
   const broken = internal.filter((h) => !routes.has(h));
   ok(broken.length === 0, `${slug}: links internos válidos${broken.length ? ` (quebrados: ${[...new Set(broken)].join(", ")})` : ""}`);
   ok(html.includes(`href="/${pages.find((p) => p !== slug)}"`), `${slug}: link para o outro documento`);
-  ok(html.includes(signature) && html.includes(`CNPJ: ${institutional.cnpj}.`), `${slug}: assinatura institucional no rodapé`);
+  ok([institutional.signature, `CNPJ: ${institutional.cnpj}`, `${institutional.location}.`, institutional.copyright].every((line) => html.includes(`>${line}</p>`)), `${slug}: rodapé institucional padronizado`);
+  ok(html.includes(`Versão ${institutional.documentVersion}<`) && /Atualizado em <time datetime="\d{4}-\d{2}-\d{2}"/.test(html), `${slug}: versão documental e data de atualização`);
+  ok(!/Documento em (revisão|validação)|candidata à publicação|Versão preliminar|Pendente de (revisão|validação)|role="note"/.test(html), `${slug}: sem banners nem marcadores editoriais`);
+  ok(Object.values(institutional.channels).every((c) => html.includes(`href="mailto:${c.email}"`)), `${slug}: canais oficiais com mailto`);
   ok(html.includes('href="/contato"'), `${slug}: link para a página de contato`);
   ok(!/\bLTDA\b/i.test(html), `${slug}: sem sufixo LTDA`);
 }
@@ -76,8 +79,8 @@ for (const slug of pages) {
     ok(emails.every((e) => html.includes(`href="mailto:${e}"`)), `contato: os ${emails.length} canais oficiais com link mailto`);
     const found = [...new Set([...html.matchAll(/[a-z0-9._-]+@[a-z0-9.-]+\.[a-z]+/gi)].map((m) => m[0].toLowerCase()))];
     ok(found.every((e) => emails.includes(e)), `contato: nenhum e-mail fora da lista oficial${found.filter((e) => !emails.includes(e)).length ? ` (${found.filter((e) => !emails.includes(e)).join(", ")})` : ""}`);
-    ok(html.includes(institutional.cnpj) && html.includes(institutional.brand) && html.includes(signature), "contato: marca, CNPJ e assinatura");
-    ok((html.match(/Pendente de validação cadastral/g) ?? []).length === [institutional.registeredName, institutional.address].filter((v) => v === null).length, "contato: nome empresarial e endereço pendentes, sem presunção");
+    ok(html.includes(institutional.cnpj) && html.includes(institutional.brand) && html.includes(signature) && html.includes(institutional.location), "contato: empresa operadora, CNPJ, localização e assinatura");
+    ok(!/Pendente|\[\[REVISAR|\bMEI\b/.test(html), "contato: nenhum placeholder cadastral exibido (dados não fornecidos ficam no controle interno)");
     ok(!/\bLTDA\b/i.test(html), "contato: sem sufixo LTDA");
     const broken = [...html.matchAll(/href="(\/[^"#]*)(#[^"]*)?"/g)].map((m) => m[1]).filter((h) => !/\.(ico|png|webp|svg|css|js)$/.test(h) && !h.startsWith("/assets/") && !routes.has(h));
     ok(broken.length === 0, `contato: links internos válidos${broken.length ? ` (quebrados: ${broken.join(", ")})` : ""}`);
@@ -87,7 +90,7 @@ for (const slug of pages) {
 // As sete páginas preliminares também precisam estar acessíveis pelo rodapé.
 const assets = join(dist, "assets");
 const js = readdirSync(assets).filter((f) => f.endsWith(".js")).map((f) => readFileSync(join(assets, f), "utf8")).join("\n");
-ok(pages.every((slug) => js.includes(slug)), "rodapé do site oferece os sete documentos com aviso de rascunho");
+ok(pages.every((slug) => js.includes(slug)), "rodapé do site oferece os sete documentos");
 
 if (failures.length) {
   console.error(`✗ check-legal: ${failures.length} problema(s)\n  ` + failures.join("\n  "));

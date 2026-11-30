@@ -15,6 +15,8 @@ export type FrontMatter = {
   version: string;
   updated: string;
   description: string;
+  /** Data de início de vigência (AAAA-MM-DD). Vazia até a publicação vigente. */
+  effective?: string;
 };
 
 export type TocItem = { id: string; text: string; level: 2 | 3 };
@@ -194,4 +196,8 @@ export function formatDateBR(iso: string): string {
   return m ? `${m[3]}/${m[2]}/${m[1]}` : iso;
 }
 
-export const isApproved = (meta: FrontMatter) => meta.status === "aprovado";
+/**
+ * Em vigor somente com status "vigente" E data efetiva válida. Redação final ("final") não é
+ * vigência: a data efetiva é registrada quando os requisitos legais de publicação forem atendidos.
+ */
+export const isApproved = (meta: FrontMatter) => meta.status === "vigente" && /^\d{4}-\d{2}-\d{2}$/.test(meta.effective ?? "");
