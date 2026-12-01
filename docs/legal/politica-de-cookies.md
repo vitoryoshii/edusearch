@@ -44,3 +44,7 @@ Novas tecnologias de armazenamento só serão usadas depois de atualizar esta Po
 ## 7. Contato
 
 Dúvidas sobre esta Política: [privacidade@edusearch.com.br](mailto:privacidade@edusearch.com.br).
+
+## Revisão e continuidade da vigência
+
+A revisão periódica deste documento ocorre a cada 12 meses, com a próxima revisão prevista para um ano após a data efetiva de publicação informada nesta página. A revisão não provoca expiração automática: o documento permanece vigente até ser substituído por versão posterior. Revisões extraordinárias poderão ocorrer sempre que necessárias.

@@ -10,6 +10,14 @@ O responsável pelo produto autorizou a publicação dos sete documentos V1.0 em
 
 Ordem de execução: resolver os requisitos → atualizar os sete documentos com a mesma data efetiva confirmada → verificar e gerar a migration → CI → publicar e conferir as sete URLs no website → aplicar a promoção → validar aceites reais de aluno e professor. Não declarar publicação retroativa caso a publicação efetiva ocorra em outra data.
 
+## Confirmação institucional e política de revisão
+
+O responsável reafirmou a autorização e os dados declarados: marca VyteTech Solutions, CNPJ 68.154.130/0001-12, enquadramento informado MEI e localização São Paulo – SP, Brasil. Não utilizar LTDA. A confirmação do produto não substitui a conferência do nome empresarial, endereço e CNAEs no comprovante oficial, ainda não disponibilizado nesta tarefa.
+
+Os sete documentos seguem revisão periódica a cada 12 meses, com próxima revisão um ano após a publicação efetiva, e revisão extraordinária quando necessária. Não há expiração automática. A data de próxima revisão só pode ser fechada quando a publicação efetiva for confirmada. O texto foi padronizado; os hashes da migration preparada foram regenerados. A promoção definitiva continua condicionada aos requisitos obrigatórios.
+
+Verificação técnica do ambiente hospedado: sete versões 1.0 em `candidate`, sem effective_at/content_sha256. Supabase em us-east-1. Estes fatos não comprovam mecanismo de transferência internacional, revisão jurídica ou homologação financeira.
+
 ## Situação
 
 | Documento | Arquivo | URL pública | Aceite |

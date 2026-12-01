@@ -40,3 +40,7 @@ Em risco imediato, procure os serviços públicos de emergência (190, 192 ou 19
 ## 7. Medidas e contestação
 
 Conforme a gravidade e as evidências, as medidas podem incluir orientação, remoção de conteúdo, suspensão do perfil, bloqueio de valores ainda não elegíveis, restrição temporária ou encerramento do acesso. A pessoa afetada é informada do motivo e pode contestar pelo canal [suporte@edusearch.com.br](mailto:suporte@edusearch.com.br), salvo quando o aviso comprometer a segurança de terceiros ou uma investigação. Nenhuma medida de conduta é aplicada automaticamente, sem análise humana.
+
+## Revisão e continuidade da vigência
+
+A revisão periódica deste documento ocorre a cada 12 meses, com a próxima revisão prevista para um ano após a data efetiva de publicação informada nesta página. A revisão não provoca expiração automática: o documento permanece vigente até ser substituído por versão posterior. Revisões extraordinárias poderão ocorrer sempre que necessárias.

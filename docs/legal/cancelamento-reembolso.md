@@ -47,3 +47,7 @@ Ausência do professor, falha técnica ou aula não realizada são tratadas pela
 ## 8. Atendimento
 
 Pagamentos e reembolsos: [financeiro@edusearch.com.br](mailto:financeiro@edusearch.com.br). Aulas, agenda e contestações: [suporte@edusearch.com.br](mailto:suporte@edusearch.com.br). Informe o código da reserva exibido no aplicativo.
+
+## Revisão e continuidade da vigência
+
+A revisão periódica deste documento ocorre a cada 12 meses, com a próxima revisão prevista para um ano após a data efetiva de publicação informada nesta página. A revisão não provoca expiração automática: o documento permanece vigente até ser substituído por versão posterior. Revisões extraordinárias poderão ocorrer sempre que necessárias.

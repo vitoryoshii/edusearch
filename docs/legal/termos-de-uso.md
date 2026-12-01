@@ -265,3 +265,7 @@ Para consumidores, fica assegurado o foro do seu domicílio, nos termos do Códi
 - Se alguma cláusula for considerada inválida, as demais continuam válidas.
 - A tolerância com o descumprimento de qualquer regra não significa renúncia a ela.
 - Estes Termos devem ser lidos em conjunto com a [Política de Privacidade](politica-de-privacidade.md), a [Política de Cookies](politica-de-cookies.md), os [Termos do Professor](termos-do-professor.md), a [Política de Cancelamento e Reembolso](cancelamento-reembolso.md), a [Política de Proteção de Aula](protecao-de-aula.md) e as [Diretrizes da Comunidade](diretrizes-da-comunidade.md).
+
+## Revisão e continuidade da vigência
+
+A revisão periódica deste documento ocorre a cada 12 meses, com a próxima revisão prevista para um ano após a data efetiva de publicação informada nesta página. A revisão não provoca expiração automática: o documento permanece vigente até ser substituído por versão posterior. Revisões extraordinárias poderão ocorrer sempre que necessárias.
