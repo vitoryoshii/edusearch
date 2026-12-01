@@ -208,7 +208,8 @@ def test_public_catalog_is_cacheable_and_invalidated_by_admin_changes(
     first = client.get("/v1/catalog")
     assert first.status_code == 200
     etag = first.headers["etag"]
-    assert "public" in first.headers["cache-control"]
+    # Pode ser guardado, mas é sempre revalidado pela versão (invalidação imediata).
+    assert first.headers["cache-control"] == "public, no-cache"
     assert client.get("/v1/catalog", headers={"If-None-Match": etag}).status_code == 304
     # Dados pessoais continuam sem cache.
     ops = operator(users, make_token, admin)
@@ -227,6 +228,16 @@ def test_public_catalog_is_cacheable_and_invalidated_by_admin_changes(
     assert again.status_code == 200 and again.headers["etag"] != etag
     listed = {s["slug"] for c in again.json()["categories"] for s in c["subjects"]}
     assert f"teste-cache-{scratch}" in listed
+    # Desativar no Admin também invalida na hora (nova versão → a disciplina some da leitura).
+    sid = created.json()["id"]
+    etag2 = again.headers["etag"]
+    off = client.put(f"/v1/admin/catalog/subjects/{sid}", json={"is_active": False}, headers=ops)
+    assert off.status_code == 200
+    third = client.get("/v1/catalog", headers={"If-None-Match": etag2})
+    assert third.status_code == 200 and third.headers["etag"] != etag2
+    assert f"teste-cache-{scratch}" not in {
+        s["slug"] for c in third.json()["categories"] for s in c["subjects"]
+    }
 
 
 # ------------------------------------------------------------------ onboarding do professor

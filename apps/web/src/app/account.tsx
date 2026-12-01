@@ -7,6 +7,7 @@ import type { AuthenticatedProfile } from "../lib/auth/profile";
 import { FEATURES } from "../lib/features";
 import { isForeignPrivateKey, queryKeys } from "../lib/query/keys";
 import { STALE_MS } from "../lib/query/policy";
+import { clearForeignCatalogDrafts } from "../lib/catalogDraft";
 import { useAuth } from "./auth";
 
 /**
@@ -48,6 +49,12 @@ export function AccountProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     qc.removeQueries({ predicate: (q) => isForeignPrivateKey(q.queryKey, userId) });
   }, [qc, userId]);
+  // Rascunhos do catálogo (sessionStorage): só depois que a sessão se resolve. Enquanto carrega,
+  // o id ainda é nulo e limpar apagaria o rascunho da própria conta ao recarregar a página.
+  useEffect(() => {
+    if (authStatus === "signedIn" && userId) clearForeignCatalogDrafts(userId);
+    else if (authStatus === "signedOut") clearForeignCatalogDrafts(null);
+  }, [authStatus, userId]);
 
   const me = useQuery({
     queryKey: queryKeys.me(userId ?? ""),

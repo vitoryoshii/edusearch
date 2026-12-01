@@ -440,6 +440,7 @@ await check(
   "payload do aluno segue o contrato (faixa R$ 50–80 → 5000/8000 centavos; nada descartado)",
 );
 await check(!(await b.evaluate(`${storageDump}.includes(${JSON.stringify(GOAL)})`)), "respostas não ficam no localStorage/sessionStorage");
+await check(await b.evaluate(`Object.keys(sessionStorage).filter((k) => k.startsWith('edusearch-catalog-draft:')).length === 0`), "rascunho do catálogo apagado ao salvar o cadastro");
 await axe("início da conta — aluno concluído");
 await shot("persist-conta-aluno", [320, 390, 1440]);
 
@@ -453,7 +454,9 @@ await continueStep();
 await check(await waitFor(stepIs("objetivo")) && (await fieldValue("Seu objetivo")) === GOAL, "6. ao reabrir o cadastro, as respostas salvas são carregadas (GET)");
 
 b.setStep("logout e novo login");
+await check(await b.evaluate(`Object.keys(sessionStorage).filter((k) => k.startsWith('edusearch-catalog-draft:')).length > 0`), "reabrir o cadastro volta a guardar as escolhas (rascunho)");
 await signOut();
+await check(await b.evaluate(`Object.keys(sessionStorage).filter((k) => k.startsWith('edusearch-catalog-draft:')).length === 0`), "sair da conta apaga os rascunhos do catálogo");
 await signIn("A");
 await check(await waitFor(`location.pathname === '/conta' && document.querySelector('[data-testid=student-status]')?.dataset.status === 'completed'`, 10000), "7. logout e novo login recuperam o cadastro de A");
 
@@ -464,6 +467,10 @@ const beforeB = apiLog.length;
 await signIn("B");
 await check(await waitFor(`location.pathname === '/conta/boas-vindas'`), "8. usuário B começa sem papel (não herda nada de A)");
 await check(apiLog.slice(beforeB).every((r) => r.sub === null || r.sub === USERS.B.id), "8. todas as chamadas de B usam só o token de B");
+// Troca de conta sem "Sair" (ex.: outra pessoa entra no mesmo navegador): rascunho de A não sobrevive.
+await b.evaluate(`sessionStorage.setItem('edusearch-catalog-draft:student:${USERS.A.id}', JSON.stringify({ subjects: ['matematica'], levels: {}, specialties: [] }))`);
+await b.go(base + "/conta", 1500);
+await check(await waitFor(`!sessionStorage.getItem('edusearch-catalog-draft:student:${USERS.A.id}')`), "troca de conta remove rascunhos de outra conta");
 await b.go(base + "/conta/cadastro/aluno", 1500);
 await check(await waitFor(`location.pathname === '/conta/boas-vindas'`), "403: sem papel de aluno no servidor, o cadastro de aluno volta às boas-vindas");
 await check(!(await b.evaluate(text(GOAL))), "8. B nunca vê os dados de A");
@@ -527,6 +534,7 @@ await continueStep();
 await check(await waitFor(`${stepIs("revisao")} && ${text("Pendente")}`), "revisão do professor: verificação pendente");
 await clickButton("Salvar perfil");
 await check(await waitFor(`location.pathname === '/conta' && document.querySelector('[data-testid=teacher-status]')?.dataset.status === 'completed'`), "5. cadastro de professor salvo");
+await check(await b.evaluate(`Object.keys(sessionStorage).filter((k) => k.startsWith('edusearch-catalog-draft:')).length === 0`), "rascunho do catálogo do professor apagado ao salvar");
 await check(
   await b.evaluate(`(() => { const t = document.querySelector('[data-testid=teacher-visibility]')?.innerText ?? ''; return t.includes('Em análise') && t.includes('não publicado'); })()`),
   "9. professor pendente: \"Em análise\" e perfil NÃO publicado",
