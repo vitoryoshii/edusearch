@@ -31,3 +31,9 @@ textarea{width:100%;min-height:7rem;border:1px solid var(--color-line-strong);bo
 .catalog .form{display:grid;gap:.8rem}.catalog .form .row{display:flex;flex-wrap:wrap;gap:.5rem}.catalog fieldset{border:1px solid var(--color-line);border-radius:.5rem;padding:.6rem .8rem;display:grid;gap:.4rem}.catalog .radio{display:flex!important;align-items:center;gap:.5rem;font-weight:400!important}.catalog .radio input{min-height:auto}
 
 @media(max-width:767px){.shell-collapsed .admin-sidebar>button:last-child{display:none}}
+/* Admin dialogs keep semantic foreground/surface tokens opaque throughout entry.
+   Fading the panel also fades text, breaking AA contrast in early animation frames. */
+dialog[open]{--animate-slide-up:es-admin-dialog-enter 200ms ease-out;color:var(--color-fg)}
+dialog[open]>div{background-color:var(--color-surface)}
+@keyframes es-admin-dialog-enter{from{transform:translateY(6px)}to{transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){dialog[open]{--animate-slide-up:none}}
