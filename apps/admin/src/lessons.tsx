@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Badge, Button, Card, ErrorState, LoadingState } from "@edusearch/ui";
+import { Badge, Button, Card, Dialog, ErrorState, LoadingState } from "@edusearch/ui";
 import { Table } from "./trust";
 
 type Request = (path: string, init?: RequestInit) => Promise<Response>;
@@ -154,7 +154,7 @@ export function LessonProtectionMonitor({ request }: { request: Request }) {
 
       {detail && <Case detail={detail} onClose={() => setDetail(null)} />}
       {action && (
-        <div className="modal" role="dialog" aria-modal="true" aria-label="Confirmar resolução da aula">
+        <Dialog open onClose={() => { if (!busy) setAction(null); }} title="Confirmar resolução da aula">
           <Card>
             <h2>{RESOLUTIONS.find(([v]) => v === action.resolution)?.[1]}</h2>
             <p>A justificativa fica registrada na auditoria e é exibida aos participantes. Nenhum estorno é executado automaticamente.</p>
@@ -172,7 +172,7 @@ export function LessonProtectionMonitor({ request }: { request: Request }) {
               Cancelar
             </Button>
           </Card>
-        </div>
+        </Dialog>
       )}
     </div>
   );
@@ -182,7 +182,7 @@ function Case({ detail, onClose }: { detail: Row; onClose: () => void }) {
   const payment = (detail.payment as Row) ?? {};
   const earning = (detail.earning as Row) ?? {};
   return (
-    <div className="modal" role="dialog" aria-modal="true" aria-label="Caso da aula">
+    <Dialog open onClose={onClose} title="Caso da aula" size="lg">
       <Card className="dossier">
         <h2>
           {String(detail.subject)} <Badge tone="warning">{STATUS_LABELS[String(detail.delivery_status)] ?? String(detail.delivery_status)}</Badge>
@@ -222,6 +222,6 @@ function Case({ detail, onClose }: { detail: Row; onClose: () => void }) {
           Fechar
         </Button>
       </Card>
-    </div>
+    </Dialog>
   );
 }
