@@ -119,17 +119,16 @@ def test_populated_upgrade_financial_boundaries_and_lossless_rollback(admin, use
             assert row["prosecdef"] and row["provolatile"] == "s"
             assert row["proconfig"] == ['search_path=""'] and not row["public_grant"]
 
-        # Same least-privileged role as the deployed API, within the rollback-only transaction.
-        # Use SQL reads within the transaction: HTTP connections cannot see uncommitted fixtures.
+        # The Supabase postgres role cannot SET ROLE edusearch_api. Keep this DDL/data
+        # rehearsal rollback-only as the installer. Explicit ACL assertions above and
+        # test_admin_db.py's independent HTTP connections verify the actual API role.
         # Isolate this financial cohort without deleting historical records left by other tests.
         def dashboard(environment):
             with admin.transaction():
-                admin.execute("set local role edusearch_api")
                 data = admin.execute(
                     "select private.admin_dashboard_v2(%s,transaction_timestamp(),%s) as data",
                     (operator, environment),
                 ).fetchone()["data"]
-                admin.execute("reset role")
             return data["finance"]
 
         production = dashboard("production")
@@ -173,7 +172,6 @@ def test_populated_upgrade_financial_boundaries_and_lossless_rollback(admin, use
         assert dashboard("production")["net_revenue_cents"] is None
         assert dashboard("sandbox") == sandbox
         with admin.transaction():
-            admin.execute("set local role edusearch_api")
             rows = admin.execute(
                 "select private.admin_financial_list_v2(%s,'payments',25,0,'production') as data",
                 (operator,),
@@ -181,7 +179,6 @@ def test_populated_upgrade_financial_boundaries_and_lossless_rollback(admin, use
             assert len(production_ids) == 4
             assert production_ids <= {row["id"] for row in rows}
             assert all(row["environment"] == "production" for row in rows)
-            admin.execute("reset role")
         after_reads = snapshot(admin)
         admin.execute(ROLLBACK.read_text(encoding="utf-8"))
         assert snapshot(admin) == after_reads
