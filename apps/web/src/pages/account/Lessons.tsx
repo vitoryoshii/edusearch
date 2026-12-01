@@ -10,8 +10,8 @@ import { FEATURES } from "../../lib/features";
  * mostram "Pagamento" e, no sandbox, não movimentam dinheiro real.
  */
 const LESSONS_NOTICE: Record<typeof FEATURES.payments, string> = {
-  off: "Aulas do piloto, sem cobrança.",
-  sandbox: "Aulas do piloto são gratuitas; aulas reservadas com Pix usam o ambiente de testes, sem dinheiro real.",
+  off: "Novos pagamentos Pix estão indisponíveis neste ambiente.",
+  sandbox: "Novas reservas Pix usam o ambiente de testes, sem dinheiro real. Consulte o ambiente de cada cobrança nos detalhes.",
   production: "O pagamento e a Proteção de Aula aparecem em cada aula.",
 };
 
