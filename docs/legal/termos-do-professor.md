@@ -71,3 +71,7 @@ Contas de menores de 18 anos não são aceitas, nem como alunos nem como profess
 ## 10. Atendimento e foro
 
 Dúvidas: [suporte@edusearch.com.br](mailto:suporte@edusearch.com.br); pagamentos e repasses: [financeiro@edusearch.com.br](mailto:financeiro@edusearch.com.br); notificações jurídicas: [juridico@edusearch.com.br](mailto:juridico@edusearch.com.br). Aplica-se a legislação brasileira e o foro competente definido pela legislação processual.
+
+## Revisão e continuidade da vigência
+
+A revisão periódica deste documento ocorre a cada 12 meses, com a próxima revisão prevista para um ano após a data efetiva de publicação informada nesta página. A revisão não provoca expiração automática: o documento permanece vigente até ser substituído por versão posterior. Revisões extraordinárias poderão ocorrer sempre que necessárias.

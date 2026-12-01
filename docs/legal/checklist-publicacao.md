@@ -2,6 +2,22 @@
 
 > **Documento interno.** Não é publicado no website. Reúne as verificações jurídicas, cadastrais e comerciais que antecedem a vigência dos documentos e a abertura comercial. Os documentos públicos não exibem marcadores nem anotações editoriais.
 
+## Autorização de publicação recebida em 30/11/2026
+
+O responsável pelo produto autorizou a publicação dos sete documentos V1.0 em 30/11/2026, conforme instrução expressa recebida nesta tarefa. Data pretendida de publicação: **30/11/2026**. Este registro comprova a autorização informada pelo produto; não comprova revisão por advogado nem o cumprimento dos itens cadastrais, jurídicos e financeiros abaixo.
+
+**Promoção pendente:** razão social e endereço seguem ausentes na fonte institucional; não foram apresentados os registros das verificações obrigatórias ainda abertas. Manter os documentos em `final`, sem data efetiva, até resolver esses requisitos. Não gerar nem aplicar migration definitiva antes disso.
+
+Ordem de execução: resolver os requisitos → atualizar os sete documentos com a mesma data efetiva confirmada → verificar e gerar a migration → CI → publicar e conferir as sete URLs no website → aplicar a promoção → validar aceites reais de aluno e professor. Não declarar publicação retroativa caso a publicação efetiva ocorra em outra data.
+
+## Confirmação institucional e política de revisão
+
+O responsável reafirmou a autorização e os dados declarados: marca VyteTech Solutions, CNPJ 68.154.130/0001-12, enquadramento informado MEI e localização São Paulo – SP, Brasil. Não utilizar LTDA. A confirmação do produto não substitui a conferência do nome empresarial, endereço e CNAEs no comprovante oficial, ainda não disponibilizado nesta tarefa.
+
+Os sete documentos seguem revisão periódica a cada 12 meses, com próxima revisão um ano após a publicação efetiva, e revisão extraordinária quando necessária. Não há expiração automática. A data de próxima revisão só pode ser fechada quando a publicação efetiva for confirmada. O texto foi padronizado; os hashes da migration preparada foram regenerados. A promoção definitiva continua condicionada aos requisitos obrigatórios.
+
+Verificação técnica do ambiente hospedado: sete versões 1.0 em `candidate`, sem effective_at/content_sha256. Supabase em us-east-1. Estes fatos não comprovam mecanismo de transferência internacional, revisão jurídica ou homologação financeira.
+
 ## Situação
 
 | Documento | Arquivo | URL pública | Aceite |
@@ -60,8 +76,8 @@ Ferramenta: `apps/api/scripts/legal_promotion.py` (nunca conecta a um banco).
 3. Em cada documento: `status: vigente` e `effective: AAAA-MM-DD`; conferir `version` e `updated`.
 4. `python scripts/legal_promotion.py render --effective AAAA-MM-DD > ../../supabase/migrations/<timestamp>_legal_v1_0_current.sql` — recusa enquanto algum documento não estiver `vigente` com a mesma data. A migration preparada para revisão fica em `supabase/pending/legal_v1_0_current.sql` (fora de `migrations/`: nunca aplicada pelo CI nem por `db push`).
 5. Hash = SHA-256 do **corpo** do documento (texto após o front matter, UTF-8, LF, sem BOM): não muda quando `status`/`effective` mudam e é o mesmo em Windows e Linux. Alterar o texto exige regenerar a migration preparada (`python scripts/legal_promotion.py pending`); o CI falha se estiver defasada.
-6. Aplicar a migration **somente com autorização jurídica registrada**. Ela é tudo-ou-nada (7 versões `candidate` → `current`, anterior → `superseded`), não apaga histórico e preserva aceites.
-7. Publicar o website; no app (Cloudflare Pages → `edusearch-app`), definir `VITE_LEGAL_TERMS_URL` e `VITE_LEGAL_PRIVACY_URL`.
+6. Publicar e conferir primeiro as sete páginas no website. Aplicar a migration **somente com autorização jurídica registrada e requisitos obrigatórios concluídos**. Ela é tudo-ou-nada (7 versões `candidate` → `current`, anterior → `superseded`), não apaga histórico e preserva aceites.
+7. Validar os aceites obrigatórios no app; no app (Cloudflare Pages → `edusearch-app`), definir `VITE_LEGAL_TERMS_URL` e `VITE_LEGAL_PRIVACY_URL`.
 
 ## Verificações obrigatórias antes da vigência e da abertura comercial
 

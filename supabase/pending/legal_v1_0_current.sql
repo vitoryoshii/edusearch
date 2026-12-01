@@ -24,13 +24,13 @@ begin
   update public.legal_document_versions as v
      set status = 'current', content_sha256 = h.sha256, effective_at = v_effective
     from (values
-      ('cancelamento-reembolso', '08f232c26e16ab415f64bd6603bfb57912f3b97825c0310144e1f728c69c9728'),
-      ('diretrizes-da-comunidade', 'dccc083c1a05a1c9f6002b4b81a356856e9a60d5e85ec587ac98d167a6901647'),
-      ('politica-de-cookies', '9beceb78d2537e4a520a02c6b5760fb1210754a7931eec772a2d6695c55768af'),
-      ('politica-de-privacidade', '088aa09492db32edfd5c96a3e6bb5a4258618e456ad4fde0a44219dfe9a00e4f'),
-      ('protecao-de-aula', '37e614c9aae332ebc15c1f8c21d07abeec3e62e5c89a3de6f77fb0ba138434eb'),
-      ('termos-de-uso', 'deeaf60e32aac640a4bb16283dcb3f972b40f14b35a8ef2324ca491183be0fa2'),
-      ('termos-do-professor', 'b9dcbdcb4a9faae48b47403dbb7e660382e8e1df31ea10fa3f34058823c42bdb')
+      ('cancelamento-reembolso', 'ab1fa5fa32e868b3ced4a25a65643931e3b6edd73fca092e7ec2cba5893bf3f5'),
+      ('diretrizes-da-comunidade', 'bddd44a2a5c86c1d9517bc7fba3808825ac52eea4c1179112c69ce9c0f0155ca'),
+      ('politica-de-cookies', '582c332e4690fb1af4cd4a2dd57542e232396f16a6df81126426a05d444f552f'),
+      ('politica-de-privacidade', '0c15b22cf24a6172d48b3c24b99309756e7c143e9dcf5fa6c6296b5bbe374880'),
+      ('protecao-de-aula', 'fe4d52be933f93d550effcefd510f30014d2203e0eb9be8689ce254f3abab4b3'),
+      ('termos-de-uso', '6c1bb350ba888815030d24311d13970a47bfaafb575194349434e2783462a1c4'),
+      ('termos-do-professor', '13be0c246da051e0cc1d4ca6a910776bfa753e1e03133d0b0a31e461240450d7')
     ) as h(document, sha256)
    where v.document = h.document and v.version = '1.0' and v.status = 'candidate';
   get diagnostics v_count = row_count;

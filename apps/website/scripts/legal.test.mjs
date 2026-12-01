@@ -157,8 +157,17 @@ describe("documentos-fonte (docs/legal)", () => {
       assert.ok(docs[slug].toc.some((item) => item.text.includes(heading)), `faltou a seção específica: ${heading}`);
     }
   });
+  test("revisão anual não expira os sete documentos", () => {
+    for (const d of all) {
+      assert.match(d.html, /revisão periódica deste documento ocorre a cada 12 meses/);
+      assert.match(d.html, /próxima revisão prevista para um ano após a data efetiva/);
+      assert.match(d.html, /não provoca expiração automática/);
+      assert.match(d.html, /permanece vigente até ser substituído/);
+      assert.match(d.html, /Revisões extraordinárias/);
+    }
+  });
   test("Termos preservam as 26 seções", () => {
-    assert.equal(terms.toc.filter((t) => t.level === 2).length, 26);
+    assert.equal(terms.toc.filter((t) => t.level === 2 && /^\d+\./.test(t.text)).length, 26);
     const all26 = terms.toc.map((t) => t.text).join(" | ");
     for (const k of ["Quem somos", "Crianças e adolescentes", "Comissão", "Cancelamento", "Repasses", "Aulas online", "indicações", "Condutas proibidas", "Propriedade intelectual", "foro", "Suspensão e encerramento"]) {
       assert.ok(all26.toLowerCase().includes(k.toLowerCase()), `faltou a seção: ${k}`);
@@ -220,6 +229,6 @@ describe("documentos-fonte (docs/legal)", () => {
     assert.match(toc, /Dados de alunos e professores/);
     assert.match(privacy.html, /sem IA generativa/);
     assert.match(privacy.html, /não são aceitas contas reais de menores de 18 anos/);
-    assert.ok(!/\b\d+\s*(dias|meses|anos)\b/.test(privacy.html.replace(/até 15 dias|(?:menor|menores|maior|maiores) de 18 anos/g, "")), "prazo de retenção não aprovado");
+    assert.ok(!/\b\d+\s*(dias|meses|anos)\b/.test(privacy.html.replace(/A revisão periódica deste documento ocorre a cada 12 meses|até 15 dias|(?:menor|menores|maior|maiores) de 18 anos/g, "")), "prazo de retenção não aprovado");
   });
 });
