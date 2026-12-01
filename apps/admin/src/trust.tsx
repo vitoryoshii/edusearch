@@ -1,5 +1,8 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Badge, Button, Card, Dialog, ErrorState, LoadingState } from "@edusearch/ui";
+
+import { format, fieldLabel } from "./display";
+import { justificationValid, responseError } from "./operations";
 
 type Request = (path: string, init?: RequestInit) => Promise<Response>;
 type Row = Record<string, unknown>;
@@ -29,7 +32,6 @@ const DECISION_TONE: Record<string, "success" | "warning" | "danger" | "neutral"
   rejected: "danger",
   upheld: "neutral",
 };
-const when = (value: unknown) => (typeof value === "string" ? new Date(value).toLocaleString("pt-BR") : "—");
 // Revisão humana nunca aprova: somente reprocessar, pedir correção, não aprovar ou manter.
 const RESOLUTIONS = [
   ["reprocess", "Reprocessar"],
@@ -46,6 +48,8 @@ export function TrustMonitor({ request }: { request: Request }) {
   const [action, setAction] = useState<{ kind: "resolve" | "reprocess"; id: string; resolution?: string } | null>(null);
   const [justification, setJustification] = useState("");
   const [busy, setBusy] = useState(false);
+  const mutationLock = useRef(false);
+  const [notice, setNotice] = useState<string | null>(null);
   const [refresh, setRefresh] = useState(0);
 
   useEffect(() => {
@@ -67,15 +71,18 @@ export function TrustMonitor({ request }: { request: Request }) {
 
   const openTeacher = useCallback(
     async (teacherId: unknown) => {
+      try {
       const r = await request(`/v1/admin/trust/teachers/${String(teacherId)}`);
       if (r.ok) setDetail((await r.json()) as Row);
       else setError("Não foi possível abrir o dossiê.");
+      } catch { setError("Falha de rede ao carregar as evidências."); }
     },
     [request],
   );
 
   const run = async () => {
-    if (!action || busy || justification.trim().length < 3) return;
+    if (!action || mutationLock.current || !justificationValid(justification)) return;
+    mutationLock.current = true;
     setBusy(true);
     try {
       const path =
@@ -83,22 +90,28 @@ export function TrustMonitor({ request }: { request: Request }) {
       const body = action.kind === "resolve" ? { resolution: action.resolution, justification } : { justification };
       const r = await request(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
       if (!r.ok) {
-        setError(r.status === 403 ? "Você não possui permissão para esta ação." : "A ação não foi concluída.");
+        setError(await responseError(r));
         return;
       }
       setAction(null);
       setJustification("");
       setDetail(null);
+      setNotice("Ação concluída e registrada na auditoria.");
       setRefresh((v) => v + 1);
+    } catch {
+      setError("Falha de rede. Atualize o registro antes de tentar novamente.");
     } finally {
+      mutationLock.current = false;
       setBusy(false);
     }
   };
 
-  if (error) return <ErrorState title="Dados indisponíveis" description={error} />;
+  if (error && !data) return <ErrorState title="Dados indisponíveis" description={error} />;
   if (!data) return <LoadingState label="Carregando Trust Engine" />;
   return (
     <div className="trust" data-testid="trust-monitor">
+      {error && !action && <ErrorState title="Operação não concluída" description={error} />}
+      {notice && <p role="status" className="success-notice">{notice}</p>}
       <div className="metrics">
         {Object.entries(data.counts).map(([key, value]) => (
           <Card key={key}>
@@ -153,6 +166,7 @@ export function TrustMonitor({ request }: { request: Request }) {
       {action && (
         <Dialog open onClose={() => { if (!busy) setAction(null); }} title="Confirmar ação do Trust Engine">
           <Card>
+            {error && <p role="alert">{error}</p>}
             <h2>{action.kind === "reprocess" ? "Reprocessar validação" : RESOLUTIONS.find(([v]) => v === action.resolution)?.[1]}</h2>
             <p>A justificativa fica registrada na auditoria. A revisão humana não aprova credenciamentos.</p>
             <textarea value={justification} onChange={(e) => setJustification(e.target.value)} placeholder="Justificativa obrigatória" aria-label="Justificativa" maxLength={500} minLength={3} />
@@ -168,11 +182,11 @@ export function TrustMonitor({ request }: { request: Request }) {
 export function Table({ rows, columns, render }: { rows: Row[]; columns: string[]; render?: (row: Row) => React.ReactNode }) {
   if (!rows.length) return <Card><p>Nenhum registro.</p></Card>;
   return (
-    <div className="table-wrap">
+    <div className="table-wrap" role="region" aria-label={`Registros: ${columns.map(fieldLabel).join(", ")}`} tabIndex={0}>
       <table>
         <thead>
           <tr>
-            {columns.map((c) => <th key={c}>{c.replaceAll("_", " ")}</th>)}
+            {columns.map((c) => <th key={c}>{fieldLabel(c)}</th>)}
             {render && <th>Ações</th>}
           </tr>
         </thead>
@@ -182,11 +196,9 @@ export function Table({ rows, columns, render }: { rows: Row[]; columns: string[
               {columns.map((c) => (
                 <td key={c}>
                   {c === "decision" ? (
-                    <Badge tone={DECISION_TONE[String(row[c])] ?? "neutral"}>{String(row[c])}</Badge>
-                  ) : c.endsWith("_at") ? (
-                    when(row[c])
+                    <Badge tone={DECISION_TONE[String(row[c])] ?? "neutral"}>{format(c, row[c])}</Badge>
                   ) : (
-                    String(row[c] ?? "—")
+                    format(c, row[c])
                   )}
                 </td>
               ))}

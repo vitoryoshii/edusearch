@@ -1,6 +1,8 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Badge, Button, Card, Dialog, ErrorState, LoadingState } from "@edusearch/ui";
 import { Table } from "./trust";
+
+import { justificationValid, responseError } from "./operations";
 
 type Request = (path: string, init?: RequestInit) => Promise<Response>;
 type Row = Record<string, unknown>;
@@ -44,6 +46,8 @@ export function LessonProtectionMonitor({ request }: { request: Request }) {
   const [action, setAction] = useState<{ lesson: string; resolution: string } | null>(null);
   const [justification, setJustification] = useState("");
   const [busy, setBusy] = useState(false);
+  const mutationLock = useRef(false);
+  const [notice, setNotice] = useState<string | null>(null);
   const [refresh, setRefresh] = useState(0);
 
   useEffect(() => {
@@ -65,15 +69,18 @@ export function LessonProtectionMonitor({ request }: { request: Request }) {
 
   const openCase = useCallback(
     async (lessonId: unknown) => {
+      try {
       const r = await request(`/v1/admin/lessons/${String(lessonId)}/case`);
       if (r.ok) setDetail((await r.json()) as Row);
       else setError("Não foi possível abrir o caso.");
+      } catch { setError("Falha de rede ao carregar as evidências."); }
     },
     [request],
   );
 
   const run = async () => {
-    if (!action || busy || justification.trim().length < 3) return;
+    if (!action || mutationLock.current || !justificationValid(justification)) return;
+    mutationLock.current = true;
     setBusy(true);
     try {
       const r = await request(`/v1/admin/lessons/${action.lesson}/resolve`, {
@@ -94,16 +101,22 @@ export function LessonProtectionMonitor({ request }: { request: Request }) {
       setAction(null);
       setJustification("");
       setDetail(null);
+      setNotice("Ação concluída e registrada na auditoria.");
       setRefresh((v) => v + 1);
+    } catch {
+      setError("Falha de rede. Atualize o registro antes de tentar novamente.");
     } finally {
+      mutationLock.current = false;
       setBusy(false);
     }
   };
 
-  if (error) return <ErrorState title="Dados indisponíveis" description={error} />;
+  if (error && !data) return <ErrorState title="Dados indisponíveis" description={error} />;
   if (!data) return <LoadingState label="Carregando Proteção de Aula" />;
   return (
     <div className="trust" data-testid="lesson-protection-monitor">
+      {error && !action && <ErrorState title="Operação não concluída" description={error} />}
+      {notice && <p role="status" className="success-notice">{notice}</p>}
       <div className="metrics">
         <Card>
           <small>Contestações abertas</small>
@@ -156,13 +169,14 @@ export function LessonProtectionMonitor({ request }: { request: Request }) {
       {action && (
         <Dialog open onClose={() => { if (!busy) setAction(null); }} title="Confirmar resolução da aula">
           <Card>
+            {error && <p role="alert">{error}</p>}
             <h2>{RESOLUTIONS.find(([v]) => v === action.resolution)?.[1]}</h2>
             <p>A justificativa fica registrada na auditoria e é exibida aos participantes. Nenhum estorno é executado automaticamente.</p>
             <textarea
               value={justification}
               onChange={(e) => setJustification(e.target.value)}
               placeholder="Justificativa obrigatória"
-              minLength={3}
+              minLength={3} maxLength={500}
               aria-label="Justificativa"
             />
             <Button onClick={() => void run()} disabled={busy || justification.trim().length < 3}>

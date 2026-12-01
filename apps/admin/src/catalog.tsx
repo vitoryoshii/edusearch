@@ -1,5 +1,5 @@
-import { useEffect, useState, type FormEvent } from "react";
-import { Badge, Button, Card, ErrorState, LoadingState } from "@edusearch/ui";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { Badge, Button, Card, Dialog, ErrorState, LoadingState } from "@edusearch/ui";
 
 type Request = (path: string, init?: RequestInit) => Promise<Response>;
 type Row = Record<string, unknown>;
@@ -103,10 +103,14 @@ export function CatalogManager({ request }: { request: Request }) {
     setRefresh((v) => v + 1);
     return (await r.json()) as Row;
   };
+  const actionLock = useRef(false);
   const act = (path: string, method: string, body: Row | undefined, done: string) => {
+    if (actionLock.current) return;
+    actionLock.current = true;
     void send(path, method, body)
       .then(() => setNotice(done))
-      .catch((e: unknown) => setError(e instanceof Error ? e.message : "A ação não foi concluída."));
+      .catch((e: unknown) => setError(e instanceof Error ? e.message : "A ação não foi concluída."))
+      .finally(() => { actionLock.current = false; });
   };
 
   const switchKind = (k: Kind) => {
@@ -293,10 +297,13 @@ function EditDialog({ kind, row, categories, onClose, onSave }: { kind: Kind; ro
     status: str("status") || "published",
   });
   const [busy, setBusy] = useState(false);
+  const mutationLock = useRef(false);
   const [error, setError] = useState<string | null>(null);
   const set = (k: string, v: string) => setForm((f) => ({ ...f, [k]: v }));
   const submit = async (e: FormEvent) => {
     e.preventDefault();
+    if (mutationLock.current) return;
+    mutationLock.current = true;
     setBusy(true);
     setError(null);
     const body: Row = {};
@@ -317,11 +324,12 @@ function EditDialog({ kind, row, categories, onClose, onSave }: { kind: Kind; ro
     } catch (err) {
       setError(err instanceof Error ? err.message : "Não foi possível salvar.");
     } finally {
+      mutationLock.current = false;
       setBusy(false);
     }
   };
   return (
-    <div className="modal" role="dialog" aria-modal="true" aria-label={row ? "Editar registro do catálogo" : "Novo registro do catálogo"}>
+    <Dialog open title={row ? "Editar registro do catálogo" : "Novo registro do catálogo"} onClose={() => { if (!busy) onClose(); }} size="lg">
       <Card>
         <form className="form" onSubmit={(e) => void submit(e)}>
           <h2>{row ? "Editar" : "Novo registro"}</h2>
@@ -369,7 +377,7 @@ function EditDialog({ kind, row, categories, onClose, onSave }: { kind: Kind; ro
           </div>
         </form>
       </Card>
-    </div>
+    </Dialog>
   );
 }
 
@@ -379,9 +387,12 @@ function ResolveDialog({ row, categories, request, onClose, onResolve }: { row: 
   const [subject, setSubject] = useState("");
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
+  const mutationLock = useRef(false);
   const [error, setError] = useState<string | null>(null);
   const submit = async (e: FormEvent) => {
     e.preventDefault();
+    if (mutationLock.current) return;
+    mutationLock.current = true;
     setBusy(true);
     setError(null);
     try {
@@ -399,11 +410,12 @@ function ResolveDialog({ row, categories, request, onClose, onResolve }: { row: 
     } catch (err) {
       setError(err instanceof Error ? err.message : "Não foi possível decidir.");
     } finally {
+      mutationLock.current = false;
       setBusy(false);
     }
   };
   return (
-    <div className="modal" role="dialog" aria-modal="true" aria-label="Decidir sugestão de disciplina">
+    <Dialog open title="Decidir sugestão de disciplina" onClose={() => { if (!busy) onClose(); }} size="lg">
       <Card>
         <form className="form" onSubmit={(e) => void submit(e)}>
           <h2>Sugestão: {String(row.name)}</h2>
@@ -442,6 +454,6 @@ function ResolveDialog({ row, categories, request, onClose, onResolve }: { row: 
           </div>
         </form>
       </Card>
-    </div>
+    </Dialog>
   );
 }
