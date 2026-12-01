@@ -5,7 +5,7 @@
  *
  * Uso: node tests/admin.e2e.mjs http://localhost:5195 ./screens
  */
-import { mkdirSync, readFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { launch, sleep } from "../../web/scripts/lib/cdp.mjs";
 
@@ -31,6 +31,49 @@ const waitFor = async (expression, timeout = 6000) => {
   return false;
 };
 const click = (selector) => b.evaluate(`document.querySelector(${JSON.stringify(selector)})?.click() ?? false`);
+const auditAccessibility = async (label) => {
+  await b.evaluate(readFileSync(new URL("../../web/node_modules/axe-core/axe.min.js", import.meta.url), "utf8"));
+  const report = await b.evaluate(`(async () => {
+    const result = await axe.run(document, {runOnly: {type:'tag',values:['wcag2a','wcag2aa','wcag21aa']}});
+    return {
+      userAgent: navigator.userAgent, theme: document.documentElement.dataset.theme,
+      width: innerWidth, height: innerHeight,
+      dialogPanels:[...document.querySelectorAll('dialog[open]>div')].map(p=>{const s=getComputedStyle(p);return {opacity:s.opacity,color:s.color,background:s.backgroundColor,animation:s.animationName};}),
+      contrastPasses:result.passes.filter(v=>v.id==='color-contrast').flatMap(v=>v.nodes.map(n=>({target:n.target,checks:[...n.any,...n.all,...n.none].filter(c=>c.id==='color-contrast').map(c=>c.data)}))),
+      violations: result.violations.map(v => ({id:v.id,impact:v.impact,description:v.description,helpUrl:v.helpUrl,
+        nodes:v.nodes.map(n => {
+          let element; try { element=document.querySelector(n.target[0]); } catch {}
+          const style=element ? getComputedStyle(element) : null;
+          const ancestors=[]; for(let e=element;e && ancestors.length<8;e=e.parentElement){const s=getComputedStyle(e);ancestors.push({tag:e.tagName,className:e.className,color:s.color,background:s.backgroundColor,opacity:s.opacity,animation:s.animationName});}
+          return {target:n.target,html:n.html,failureSummary:n.failureSummary,
+            checks:[...n.any,...n.all,...n.none].map(c=>({id:c.id,data:c.data,message:c.message})),
+            computed:style ? {color:style.color,background:style.backgroundColor,fontSize:style.fontSize,fontWeight:style.fontWeight,opacity:style.opacity} : null,ancestors};
+        })}))
+    };
+  })()`);
+  if (report.violations.length) console.log(`AXE_DIAGNOSTIC ${label} ${JSON.stringify(report)}`);
+  if (shots) writeFileSync(join(shots, `axe-${label.replace(/[^a-z0-9]+/gi, "-")}.json`), JSON.stringify(report, null, 2));
+  await check(report.violations.length === 0, `axe ${label}: ${report.violations.map(v=>v.id).join(', ') || 'sem violações'}`);
+};
+const auditDialogStates = async (label) => {
+  const previous = await b.evaluate("document.documentElement.dataset.theme");
+  for (const theme of ["light", "dark"]) {
+    await b.evaluate(`document.documentElement.dataset.theme=${JSON.stringify(theme)}`);
+    const panels = await b.evaluate(`(() => {
+      return [...document.querySelectorAll('dialog[open]>div')].map(panel=>{
+        panel.style.animation='none'; panel.getBoundingClientRect(); panel.style.removeProperty('animation');
+        const animations=panel.getAnimations().filter(a=>a.effect?.target===panel);
+        const frames=animations.flatMap(a=>a.effect.getKeyframes()).map(f=>f.opacity).filter(v=>v!==undefined);
+        animations.forEach(a=>{a.pause();a.currentTime=Number(a.effect.getTiming().duration)*0.25;});
+        return {opacity:getComputedStyle(panel).opacity,frames};
+      });
+    })()`);
+    await check(panels.length>0 && panels.every(p=>p.opacity==="1" && p.frames.every(o=>Number(o)===1)), `diálogo opaco durante animação: ${label} ${theme}`);
+    await auditAccessibility(`${label} ${theme} frame25`);
+    await b.evaluate("document.querySelectorAll('dialog[open]>div').forEach(p=>p.getAnimations().filter(a=>a.effect?.target===p).forEach(a=>a.finish()))");
+  }
+  await b.evaluate(`document.documentElement.dataset.theme=${JSON.stringify(previous)}`);
+};
 const setJustification = (value) => b.evaluate(`(() => { const area = document.querySelector('textarea'); if (!area) return false; Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set.call(area, ${JSON.stringify(value)}); area.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
 
 const MOCK = `(() => {
@@ -40,7 +83,7 @@ const MOCK = `(() => {
   const session = () => ({access_token:token(),refresh_token:"refresh-test",token_type:"bearer",expires_in:3600,expires_at:Math.floor(Date.now()/1000)+3600,user});
   const documentNumber = Number(sessionStorage.getItem("admin-e2e-document") || "0") + 1;
   sessionStorage.setItem("admin-e2e-document", String(documentNumber));
-  const state = window.__adminE2E = { documentNumber, authorized:true, api401:false, api403:false, network:false, badNonce:false, posts:0, page:0, teacher:{id:"22222222-2222-4222-8222-222222222222",display_name:"Professora E2E",account_status:"active",verification_status:"pending",is_published:false,price_cents:9000} };
+  const state = window.__adminE2E = { documentNumber, authorized:true, api401:false, api403:false, network:false, badNonce:false, posts:0, page:0, teacher:{id:"22222222-2222-4222-8222-222222222222",display_name:"Professora E2E",account_status:"active",verification_status:"pending",credential_status:"approved",can_approve:true,is_published:false,price_cents:9000} };
   let gisConfig;
   window.google = {accounts:{id:{
     initialize(config){ gisConfig=config; state.initialize=(state.initialize||0)+1; },
@@ -96,6 +139,9 @@ const MOCK = `(() => {
     if (url.includes("api.admin-e2e.test/v1/admin/trust")) return Response.json({counts:{processing:1,failed_jobs:1,pending_external:3,under_review:1,auto_approved:0,pending_documents:4,open_contestations:1,legacy_unpublished:0},jobs:[{id:"j2",teacher_id:state.teacher.id,teacher_name:"Professora E2E",status:"failed",attempts:10,error_code:"processing_error",created_at:"2026-11-26T00:00:00Z"}],decisions:[{id:"d1",teacher_id:state.teacher.id,teacher_name:"Professora E2E",decision:"pending_external",reasons:["identity.trusted_source_unavailable"],actor_kind:"service",rules_version:"trust-rules-2026.11-v1",decided_at:"2026-11-26T00:00:00Z"}],contestations:[{id:"c1",teacher_id:state.teacher.id,teacher_name:"Professora E2E",status:"open",reason:"Meu diploma pode ser validado no portal do emissor.",resolution:null,created_at:"2026-11-26T00:00:00Z"}],validator_failures:[{validator:"identity_validator",requirement:"identity.verified",result:"unavailable",reason_code:"identity.trusted_source_unavailable",occurrences:3}]});
     if (url.includes("api.admin-e2e.test/v1/admin/teachers/") && (init.method||"GET")==="POST") {
       state.posts++;
+      state.lastTeacherPayload=JSON.parse(init.body);
+      if(state.holdTeacher) await new Promise(resolve=>{state.releaseTeacher=resolve;});
+      if(state.blockApproval) return Response.json({code:"trust_credential_required"},{status:422});
       if (state.api403) return new Response("",{status:403});
       const action=url.split("/").at(-1);
       if(action==="approve"){state.teacher.verification_status="approved";state.teacher.is_published=true;}
@@ -105,7 +151,7 @@ const MOCK = `(() => {
       return Response.json(state.teacher);
     }
     if (url.includes("api.admin-e2e.test/v1/admin/teachers")) return Response.json({items:[state.teacher],limit:25,offset:state.page*25});
-    if (url.includes("api.admin-e2e.test/v1/admin/dashboard")) return Response.json({students:2,teachers:1,payments_paid:1,confirmed_volume_cents:9000});
+    if (url.includes("api.admin-e2e.test/v1/admin/dashboard")) {const environment=new URL(url).searchParams.get("environment") || "production"; const amount=environment==="sandbox"?900000:9000;return Response.json({students:2,teachers:1,teachers_approved:0,teachers_pending:1,lessons_scheduled:1,lessons_cancelled:0,financial_environment:environment,finance_available:true,finance:{payments_paid:1,payments_pending:0,transacted_volume_cents:amount,platform_commission_cents:amount*0.15,gateway_fees_cents:100,refunds_cents:0,refunded_commission_cents:0,net_revenue_cents:amount*0.15-100,fees_unknown_count:0,disputed_count:0}});}
     if (url.includes("api.admin-e2e.test/v1/admin/")) return Response.json({items:[],limit:25,offset:state.page*25});
     return originalFetch(input,init);
   };
@@ -133,10 +179,28 @@ for (const path of ["/students", "/teachers", "/trust", "/catalog", "/protection
 
 await b.go(base + "/teachers");
 await check(await waitFor("!![...document.querySelectorAll('button')].find((b)=>b.textContent==='Aprovar')"), "professor pendente expõe aprovação");
+
+await b.evaluate("window.__adminE2E.teacher.credential_status='draft';window.__adminE2E.teacher.can_approve=false;[...document.querySelectorAll('button')].find(b=>b.textContent==='Atualizar')?.click()");
+await check(await waitFor("!document.querySelector('[role=status]') && document.body.textContent.includes('Rascunho') && ![...document.querySelectorAll('button')].some(b=>b.textContent==='Aprovar')"), "rascunho Trust não oferece aprovação e orienta credenciamento");
+await b.evaluate("window.__adminE2E.teacher.credential_status='approved';window.__adminE2E.teacher.can_approve=true;window.__adminE2E.blockApproval=true;[...document.querySelectorAll('button')].find(b=>b.textContent==='Atualizar')?.click()");
+await waitFor("[...document.querySelectorAll('button')].some(b=>b.textContent==='Aprovar')");
+await b.evaluate("[...document.querySelectorAll('button')].find(b=>b.textContent==='Aprovar')?.click()");
+await setJustification("Credenciamento alterado no servidor");
+await b.evaluate("[...document.querySelectorAll('dialog[open] button')].find(b=>b.textContent==='Confirmar')?.click()");
+await check(await waitFor("document.querySelector('dialog[open] [role=alert]')?.textContent.includes('Trust Engine')"), "422 por evidência ausente permanece visível no diálogo");
+await auditDialogStates("confirmação administrativa erro 422");
+await check(await b.evaluate("window.__adminE2E.teacher.verification_status==='pending' && window.__adminE2E.lastTeacherPayload.justification==='Credenciamento alterado no servidor'"), "recusa preserva o professor e o payload corresponde ao FastAPI");
+await b.evaluate("window.__adminE2E.blockApproval=false;window.__adminE2E.posts=0;[...document.querySelectorAll('dialog[open] button')].find(b=>b.textContent==='Cancelar')?.click()");
+
 await b.evaluate("[...document.querySelectorAll('button')].find((b)=>b.textContent==='Aprovar')?.click()");
 await check(await waitFor("!!document.querySelector(':is(dialog[open],[role=dialog])')"), "confirmação de ação administrativa");
+await auditDialogStates("confirmação administrativa vazia");
 await setJustification("Documentos verificados");
-await b.evaluate("[...document.querySelectorAll(':is(dialog[open],[role=dialog]) button')].find((b)=>b.textContent==='Confirmar')?.click()");
+await b.evaluate("window.__adminE2E.holdTeacher=true");
+await b.evaluate("(() => {const button=[...document.querySelectorAll(':is(dialog[open],[role=dialog]) button')].find(b=>b.textContent==='Confirmar');button?.click();button?.click();})()");
+await check(await waitFor("document.querySelector('dialog[open]')?.textContent.includes('Enviando')"), "envio administrativo bloqueia nova submissão");
+await auditDialogStates("confirmação administrativa enviando");
+await b.evaluate("window.__adminE2E.holdTeacher=false;window.__adminE2E.releaseTeacher?.()");
 await check(await waitFor("!document.querySelector(':is(dialog[open],[role=dialog])') && window.__adminE2E.posts===1"), "aprovação atualiza a listagem sem reenvio");
 
 // Exercita as outras transições reais com o mesmo endpoint; cada caso começa no estado aplicável.
@@ -159,7 +223,7 @@ await b.evaluate("[...document.querySelectorAll(':is(dialog[open],[role=dialog])
 await check(await waitFor("document.body.textContent.includes('não possui permissão')"), "HTTP 403 fica restrito à operação");
 
 await b.evaluate("window.__adminE2E.api403=false;window.__adminE2E.network=true;history.replaceState({},'', '/payments');window.dispatchEvent(new PopStateEvent('popstate'))");
-await check(await waitFor("document.body.textContent.includes('Não foi possível carregar os dados')"), "falha de rede apresenta estado de erro");
+await check(await waitFor("document.querySelector('[role=alert]')?.textContent.includes('network down') || document.querySelector('[role=alert]')?.textContent.includes('Não foi possível')"), "falha de rede apresenta estado de erro");
 await b.evaluate("window.__adminE2E.network=false;window.__adminE2E.api401=true;[...document.querySelectorAll('a')].find((a)=>a.getAttribute('href')==='/students')?.click()");
 await check(await waitFor("document.querySelector('.gate h1')?.textContent.includes('Acesso administrativo')"), "HTTP 401 encerra a sessão administrativa");
 
@@ -178,6 +242,7 @@ await check(await b.evaluate("document.querySelector('[data-testid=trust-monitor
 await check(await b.evaluate("![...document.querySelectorAll('[data-testid=trust-monitor] button')].some(x => /aprovar/i.test(x.textContent) && !/não aprovar/i.test(x.textContent))"), "Trust Engine: nenhuma ação humana de aprovação");
 await b.evaluate("[...document.querySelectorAll('button')].find(x => x.textContent === 'Evidências')?.click()");
 await check(await waitFor("document.querySelector('dialog[open]')?.textContent.includes('identity.trusted_source_unavailable')"), "Trust Engine: evidências do dossiê sem conteúdo de documento");
+await auditDialogStates("dossiê Trust");
 if (shots) await b.screenshot(join(shots, "admin-trust-dossier.png"));
 await b.evaluate("[...document.querySelectorAll('button')].find(x => x.textContent === 'Fechar')?.click()");
 await b.evaluate("[...document.querySelectorAll('button')].find(x => x.textContent === 'Reprocessar')?.click()");
@@ -191,6 +256,7 @@ await check(await b.evaluate("document.querySelector('[data-testid=lesson-protec
 await check(await b.evaluate("![...document.querySelectorAll('[data-testid=lesson-protection-monitor] button')].some(x => /estornar|reembolsar agora/i.test(x.textContent))"), "Proteção de Aula: nenhuma ação de estorno automático");
 await b.evaluate("[...document.querySelectorAll('button')].find(x => x.textContent === 'Evidências')?.click()");
 await check(await waitFor("document.querySelector('dialog[open]')?.textContent.includes('O professor não entrou na chamada.')"), "Proteção de Aula: evidências de presença, contestação e ledger");
+await auditDialogStates("caso de Proteção de Aula");
 if (shots) await b.screenshot(join(shots, "admin-protecao-caso.png"));
 await b.evaluate("[...document.querySelectorAll('button')].find(x => x.textContent === 'Fechar')?.click()");
 await b.evaluate("[...document.querySelectorAll('button')].find(x => x.textContent === 'Não realizada: reembolso devido')?.click()");
@@ -209,17 +275,20 @@ await check(await b.evaluate("![...document.querySelectorAll('[data-testid=catal
 await b.evaluate("[...document.querySelectorAll('[data-testid=catalog-manager] button')].find((x) => x.textContent === 'Desativar')?.click()");
 await check(await waitFor("window.__adminE2E.catalogPosts?.some((p) => p.method === 'PUT' && p.url === 'subjects/s1' && p.body.is_active === false)"), "Catálogo: desativar envia PUT is_active=false");
 await b.evaluate("[...document.querySelectorAll('[data-testid=catalog-manager] button')].find((x) => x.textContent === 'Novo')?.click()");
-await check(await waitFor("!!document.querySelector('[aria-label=\"Novo registro do catálogo\"]')"), "Catálogo: formulário de cadastro");
-await b.evaluate(`(() => { const f = document.querySelector('[aria-label="Novo registro do catálogo"] form'); const set = (el, v) => { const proto = el.tagName === 'SELECT' ? HTMLSelectElement.prototype : HTMLInputElement.prototype; Object.getOwnPropertyDescriptor(proto, 'value').set.call(el, v); el.dispatchEvent(new Event(el.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true })); };
+await check(await waitFor("!!document.querySelector('dialog[open]')"), "Catálogo: formulário de cadastro");
+await auditDialogStates("formulário do catálogo vazio inválido");
+await b.evaluate(`(() => { const f = document.querySelector('dialog[open] form'); const set = (el, v) => { const proto = el.tagName === 'SELECT' ? HTMLSelectElement.prototype : HTMLInputElement.prototype; Object.getOwnPropertyDescriptor(proto, 'value').set.call(el, v); el.dispatchEvent(new Event(el.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true })); };
   set(f.querySelector('input'), 'Matemática'); set(f.querySelector('select'), 'c1'); f.requestSubmit(); })()`);
-await check(await waitFor("document.querySelector('[aria-label=\"Novo registro do catálogo\"] [role=alert]')?.textContent.includes('Já existe')"), "Catálogo: duplicidade recusada com mensagem clara (409)");
-await b.evaluate(`(() => { const f = document.querySelector('[aria-label="Novo registro do catálogo"] form'); const i = f.querySelector('input'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(i, 'Libras Avançada'); i.dispatchEvent(new Event('input', { bubbles: true })); f.requestSubmit(); })()`);
-await check(await waitFor("window.__adminE2E.catalogPosts?.some((p) => p.method === 'POST' && p.url === 'subjects' && p.body.name === 'Libras Avançada' && p.body.category_id === 'c1') && !document.querySelector('[aria-label=\"Novo registro do catálogo\"]')"), "Catálogo: disciplina criada com categoria");
+await check(await waitFor("document.querySelector('dialog[open] [role=alert]')?.textContent.includes('Já existe')"), "Catálogo: duplicidade recusada com mensagem clara (409)");
+await auditDialogStates("formulário do catálogo erro 409");
+await b.evaluate(`(() => { const f = document.querySelector('dialog[open] form'); const i = f.querySelector('input'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(i, 'Libras Avançada'); i.dispatchEvent(new Event('input', { bubbles: true })); f.requestSubmit(); })()`);
+await check(await waitFor("window.__adminE2E.catalogPosts?.some((p) => p.method === 'POST' && p.url === 'subjects' && p.body.name === 'Libras Avançada' && p.body.category_id === 'c1') && !document.querySelector('dialog[open]')"), "Catálogo: disciplina criada com categoria");
 await b.evaluate("[...document.querySelectorAll('[data-testid=catalog-manager] [role=tab]')].find((x) => x.textContent === 'Solicitações')?.click()");
 await check(await waitFor("document.querySelector('[data-testid=catalog-manager] tbody')?.textContent.includes('Libras avançada')"), "Catálogo: solicitações pendentes");
 await b.evaluate("[...document.querySelectorAll('[data-testid=catalog-manager] button')].find((x) => x.textContent === 'Decidir')?.click()");
-await check(await waitFor("!!document.querySelector('[aria-label=\"Decidir sugestão de disciplina\"]')"), "Catálogo: decisão de sugestão");
-await b.evaluate("document.querySelector('[aria-label=\"Decidir sugestão de disciplina\"] form').requestSubmit()");
+await check(await waitFor("!!document.querySelector('dialog[open]')"), "Catálogo: decisão de sugestão");
+await auditDialogStates("decisão de sugestão válida");
+await b.evaluate("document.querySelector('dialog[open] form').requestSubmit()");
 await check(await waitFor("window.__adminE2E.catalogPosts?.some((p) => p.url === 'requests/r1/resolve' && p.body.resolution === 'approve' && p.body.category_id === 'c1')"), "Catálogo: aprovação de sugestão com categoria");
 for (const tab of ["Categorias", "Especialidades", "Sinônimos", "Níveis de ensino", "Objetivos"]) {
   await b.evaluate(`[...document.querySelectorAll('[data-testid=catalog-manager] [role=tab]')].find((x) => x.textContent === ${JSON.stringify(tab)})?.click()`);
@@ -234,16 +303,21 @@ for (const [width, dark] of [[320,true],[360,false],[390,false],[768,true],[1024
 }
 await b.viewport(1440, { dark: false });
 
-for (const [width, dark] of [[1920,false],[1920,true],[1440,false],[768,true],[390,false],[320,true]]) {
+await b.go(base + "/");
+await check(await waitFor("document.body.textContent.includes('Receita líquida calculada')"), "dashboard usa o contrato financeiro separado");
+await b.evaluate("(() => {const select=document.querySelector('.module-toolbar select');Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(select,'sandbox');select.dispatchEvent(new Event('change',{bubbles:true}));})()");
+await check(await waitFor("document.body.textContent.includes('Sandbox: valores de teste') && document.querySelector('.section-heading + .metric-context') !== null && document.body.textContent.includes('9.000,00')"), "ambiente sandbox é explícito e separado do financeiro de produção");
+
+for (const [width, dark] of [...[360,768,1024,1280,1440,1920].flatMap(width=>[[width,false],[width,true]])]) {
   await b.viewport(width, { dark });
-  await b.go(base + "/teachers");
+  for (const route of ["/", "/teachers", "/payments"]) {
+  await b.go(base + route);
   await check(await waitFor("!!document.querySelector('aside') && !document.querySelector('[role=status]')"), `painel autorizado carregado em ${width}px`);
-  await b.evaluate(readFileSync(new URL("../../web/node_modules/axe-core/axe.min.js", import.meta.url), "utf8"));
-  const accessibility = await b.evaluate("(async () => (await axe.run(document, {runOnly: {type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21aa']}})).violations.map(v => v.id))()");
-  await check(accessibility.length === 0, `axe Admin ${width}px: ${accessibility.join(', ') || 'sem violações'}`);
+  await auditAccessibility(`Admin ${route} ${width}px ${dark ? "dark" : "light"}`);
   const geometry = await b.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth");
   await check(geometry, `sem overflow horizontal em ${width}px`);
-  if (shots) await b.screenshot(join(shots, `admin-${width}-${dark ? "dark" : "light"}.png`));
+  if (shots) await b.screenshot(join(shots, `admin-${route.replaceAll("/", "") || "dashboard"}-${width}-${dark ? "dark" : "light"}.png`));
+}
 }
 
 await b.close();

@@ -1,0 +1,54 @@
+EDUSEARCH ADMIN V2.1 — HOTFIX CONTRASTE
+
+REPRODUÇÃO
+Falhas originais no HEAD 307e503, job 142344607478.
+Repetição com relatório detalhado no HEAD 40c3fde, Ubuntu GitHub Actions,
+HeadlessChrome/158.0.0.0 Linux x86_64:
+https://github.com/vitoryoshii/edusearch/actions/runs/46561861560/job/142351050202
+Relatório completo extraído em docs/evidence/admin-v21/axe-before-linux.json.
+
+ELEMENTOS E MEDIÇÕES DO AXE (TEMA CLARO)
+- Proteção de Aula: .rounded-full, texto 12px normal,
+  foreground #c57a3e, background #fdfbef, razão 3.24:1, exigido 4.5:1.
+- Proteção de Aula: .table-wrap[role="region"]:nth-child(5) > table > thead > tr > th:nth-child(1),
+  foreground #7e8b9b, background #f3f6fa, razão 3.2:1, exigido 4.5:1.
+- Catálogo: .form > h2 e .form > label:nth-child(2),
+  foreground #cacdd3, background #ffffff, razão 1.59:1, exigido 4.5:1.
+
+CAUSA RAIZ
+O Dialog compartilhado usa animate-slide-up com opacidade de 0 a 1 por 200ms.
+O fade é aplicado ao painel inteiro, incluindo textos, badges, labels e controles.
+O Chromium/Linux inicia o axe enquanto essa animação ainda está ativa. O tema claro
+expõe o texto composto com o fundo claro; a transparência reduz o contraste mesmo
+quando foreground e background dos tokens isolados satisfazem AA.
+Os relatórios mostram o ancestral do painel com es-slide-up e opacidade parcial
+(0.906653 ao final da coleta da Proteção e 0.378405 no Catálogo). As medições axe e
+a leitura dos estilos ocorrem em instantes diferentes da animação, explicando seus
+valores de composição; não se trata de um token hexadecimal errado na paleta.
+As primeiras verificações locais usavam tema escuro e máquina Windows mais lenta,
+medindo o modal depois da entrada; isto não reproduzia a janela problemática do CI.
+
+CORREÇÃO RESTRITA AO ADMIN
+apps/admin/src/styles.css aplica explicitamente os tokens --color-fg e --color-surface
+aos diálogos e substitui o token de animação somente no Admin por es-admin-dialog-enter.
+A animação mantém o deslocamento de 6px, sem alterar opacidade do painel ou do texto.
+Reduced motion não anima. O backdrop continua separado, sem afetar a superfície opaca.
+Nenhum token global em packages/ui ou arquivo do app público/HackBrasil foi alterado.
+Não escurecer artificialmente a identidade: garantir o foreground/surface correto em
+TODOS os frames resolve a causa; aguardar um timeout no teste esconderia o defeito.
+
+REGRESSÃO E DIAGNÓSTICOS
+apps/admin/tests/admin.e2e.mjs agora registra JSON do axe com seletores, HTML, foreground,
+background, contraste medido/exigido, fonte, tema, viewport, user-agent e estilos dos
+ancestrais. Em falhas, estes dados também aparecem no log do CI. Os JSONs são incluídos
+no artefato de capturas do Admin. Casos aprovados guardam as medições de contraste.
+Os testes reabrem/pausam a animação real no frame de 25%, verificam opacidade 1 e ausência
+de keyframes transparentes, e executam axe nos temas claro e escuro. Não há regra desligada,
+limiar reduzido, continue-on-error ou exceção de contraste.
+Casos: confirmação vazia, erro 422, envio/controles desabilitados, dossiê Trust,
+caso de Proteção, catálogo vazio/inválido, erro 409 e decisão de sugestão válida.
+As páginas de sucesso, tabelas e indicadores continuam na matriz de 360,768,1024,1280,
+1440,1920, nos dois temas. WCAG AA: 4.5:1 texto normal e 3:1 texto grande.
+Execução local da correção: sem violações, incluindo frame de entrada. Mínimo observado
+no caso de Proteção claro 4.84:1; no formulário de Catálogo claro 10.35:1. A validação
+remota definitiva pertence ao CI do commit corretivo, registrado na descrição da PR.

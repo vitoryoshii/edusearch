@@ -367,8 +367,8 @@ def test_database_trigger_is_the_final_guarantee(people, versions, admin) -> Non
     with pytest.raises(psycopg.errors.RaiseException) as exc:
         admin.execute(
             "insert into public.lessons (teacher_id, student_id, subject_id, starts_at, ends_at,"
-            " idempotency_key) values (%s, %s, %s, now() + interval '3 days',"
-            " now() + interval '3 days 1 hour', gen_random_uuid())",
+            " idempotency_key) values (%s, %s, %s, (date_trunc('day', now() at time zone 'America/Sao_Paulo') + interval '3 days 12 hours') at time zone 'America/Sao_Paulo',"
+            " (date_trunc('day', now() at time zone 'America/Sao_Paulo') + interval '3 days 13 hours') at time zone 'America/Sao_Paulo', gen_random_uuid())",
             (people["teacher"], people["s1"], subject["id"]),
         )
     assert exc.value.diag.message_primary == "legal_acceptance_required"

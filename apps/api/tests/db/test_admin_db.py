@@ -250,7 +250,11 @@ def test_payments_keep_environment_and_outbox_hides_recipient_data(
     headers = auth(make_token(operator))
     payments = client.get("/v1/admin/payments", headers=headers)
     assert payments.status_code == 200, payments.text
-    assert {row["environment"] for row in payments.json()["items"]} >= {"sandbox", "production"}
+    assert {row["environment"] for row in payments.json()["items"]} == {"production"}
+    sandbox = client.get("/v1/admin/payments?environment=sandbox", headers=headers)
+    assert sandbox.status_code == 200
+    assert {row["environment"] for row in sandbox.json()["items"]} == {"sandbox"}
+    assert client.get("/v1/admin/payments?environment=invalid", headers=headers).status_code == 422
 
     # finance_admin intentionally has no notification capability; a support admin may read only
     # the sanitized projection, never recipient/body/template variables.
@@ -349,3 +353,92 @@ def test_common_users_are_never_admins(client, users, make_token) -> None:
     uid = users.create("Usuário Comum")
     h = {"Authorization": f"Bearer {make_token(uid)}"}
     assert client.get("/v1/admin/me", headers=h).status_code == 403
+
+
+def test_teacher_eligibility_and_justification_contract(client, users, make_token, admin):
+    operator = users.create("Operações elegibilidade", email_confirmed=True)
+    grant_admin(admin, operator, "operations_admin")
+    teacher = make_teacher(admin, users)
+    headers = auth(make_token(operator))
+    page = client.get("/v1/admin/teachers", headers=headers).json()
+    row = next(item for item in page["items"] if item["id"] == str(teacher))
+    assert row["can_approve"] is False
+    assert row["credential_status"] in ("not_started", "draft")
+    for payload in (
+        {},
+        {"justification": "  x  "},
+        {"justification": "x" * 501},
+        {"justification": "Motivo", "extra": True},
+    ):
+        result = client.post(f"/v1/admin/teachers/{teacher}/approve", headers=headers, json=payload)
+        assert (result.status_code, result.json()["code"]) == (422, "validation_error")
+    credential_approved(admin, teacher)  # Fixture ONLY in the disposable test database.
+    page = client.get("/v1/admin/teachers", headers=headers).json()
+    row = next(item for item in page["items"] if item["id"] == str(teacher))
+    assert row["credential_status"] == "approved" and row["can_approve"] is True
+    dashboard = client.get("/v1/admin/dashboard", headers=headers).json()
+    assert dashboard["finance_available"] is False and dashboard["finance"] is None
+
+
+def test_financial_dashboard_separates_environment_and_unknown_fees(
+    client, users, make_token, admin
+):
+    operator = users.create("Financeiro totais", email_confirmed=True)
+    grant_admin(admin, operator, "super_admin")
+    student = users.create("Aluno financeiro", email_confirmed=True)
+    teacher = make_teacher(admin, users)
+    headers = auth(make_token(operator))
+
+    def dashboard(environment="production"):
+        r = client.get(f"/v1/admin/dashboard?environment={environment}", headers=headers)
+        assert r.status_code == 200, r.text
+        return r.json()["finance"]
+
+    before = dashboard()
+
+    def insert(environment, status, amount, fee):
+        admin.execute(
+            """insert into public.payment_intents
+            (student_id,teacher_id,amount_cents,commission_cents,teacher_share_cents,environment,status,
+             idempotency_key,expires_at,paid_at,paid_amount_cents,gateway_fee_cents)
+            values (%s,%s,%s,%s,%s,%s,%s,%s,now()+interval '1 hour',now(),%s,%s)""",
+            (
+                student,
+                teacher,
+                amount,
+                amount * 15 // 100,
+                amount * 85 // 100,
+                environment,
+                status,
+                uuid.uuid4(),
+                amount,
+                fee,
+            ),
+        )
+
+    try:
+        insert("production", "paid", 10000, 200)
+        insert("production", "refunded", 10000, 100)
+        insert("sandbox", "paid", 1000000, 20)
+        after = dashboard()
+        for key, delta in {
+            "transacted_volume_cents": 20000,
+            "platform_commission_cents": 3000,
+            "gateway_fees_cents": 300,
+            "refunds_cents": 10000,
+            "refunded_commission_cents": 1500,
+        }.items():
+            assert after[key] - before[key] == delta, key
+        if before["net_revenue_cents"] is not None:
+            assert after["net_revenue_cents"] - before["net_revenue_cents"] == 1200
+        rows = client.get("/v1/admin/payments", headers=headers).json()["items"]
+        assert all(item["environment"] == "production" for item in rows)
+        insert("production", "paid", 10000, None)
+        assert dashboard()["net_revenue_cents"] is None
+        assert dashboard()["fees_unknown_count"] >= 1
+        assert (
+            client.get("/v1/admin/dashboard?environment=invalid", headers=headers).status_code
+            == 422
+        )
+    finally:
+        admin.execute("delete from public.payment_intents where student_id=%s", (student,))

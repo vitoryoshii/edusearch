@@ -18,6 +18,7 @@ _ERRORS = {
     401: {"model": ErrorResponse},
     403: {"model": ErrorResponse},
     404: {"model": ErrorResponse},
+    503: {"model": ErrorResponse},
 }
 
 
@@ -33,9 +34,12 @@ def me(user: CurrentUser, service: Service) -> dict:
 
 @router.get("/dashboard", responses=_ERRORS)
 def dashboard(
-    user: CurrentUser, service: Service, days: Annotated[int, Query(ge=1, le=365)] = 30
+    user: CurrentUser,
+    service: Service,
+    days: Annotated[int, Query(ge=1, le=365)] = 30,
+    environment: Literal["production", "sandbox"] = "production",
 ) -> dict:
-    return service.dashboard(user, days)
+    return service.dashboard(user, days, environment)
 
 
 @router.get("/teachers", responses=_ERRORS)
@@ -95,8 +99,9 @@ def payments(
     service: Service,
     limit: Annotated[int, Query(ge=1, le=100)] = 25,
     offset: Annotated[int, Query(ge=0)] = 0,
+    environment: Literal["production", "sandbox"] = "production",
 ) -> dict:
-    return _list("payments", user, service, limit, offset, None)
+    return service.financial_list(user, "payments", limit, offset, environment)
 
 
 @router.get("/payout-accounts", responses=_ERRORS)
@@ -105,8 +110,9 @@ def payout_accounts(
     service: Service,
     limit: Annotated[int, Query(ge=1, le=100)] = 25,
     offset: Annotated[int, Query(ge=0)] = 0,
+    environment: Literal["production", "sandbox"] = "production",
 ) -> dict:
-    return _list("payout-accounts", user, service, limit, offset, None)
+    return service.financial_list(user, "payout-accounts", limit, offset, environment)
 
 
 @router.get("/notifications", responses=_ERRORS)

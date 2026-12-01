@@ -1,0 +1,1081 @@
+[
+  {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+    "theme": "light",
+    "width": 780,
+    "height": 437,
+    "violations": [
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "description": "Ensure the contrast between foreground and background colors meets WCAG 2 AA minimum contrast ratio thresholds",
+        "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axeAPI",
+        "nodes": [
+          {
+            "target": [
+              ".rounded-full"
+            ],
+            "html": "<span class=\"inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium whitespace-nowrap [&amp;&gt;svg]:h-3.5 [&amp;&gt;svg]:w-3.5 bg-warning-soft text-warning-text\">Não realizadas</span>",
+            "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 3.24 (foreground color: #c57a3e, background color: #fdfbef, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1",
+            "checks": [
+              {
+                "id": "color-contrast",
+                "data": {
+                  "fgColor": "#c57a3e",
+                  "bgColor": "#fdfbef",
+                  "contrastRatio": 3.24,
+                  "fontSize": "9.0pt (12px)",
+                  "fontWeight": "normal",
+                  "messageKey": null,
+                  "expectedContrastRatio": "4.5:1"
+                },
+                "message": "Element has insufficient color contrast of 3.24 (foreground color: #c57a3e, background color: #fdfbef, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1"
+              }
+            ],
+            "computed": {
+              "color": "rgb(180, 83, 9)",
+              "background": "rgb(255, 251, 235)",
+              "fontSize": "12px",
+              "fontWeight": "500",
+              "opacity": "1"
+            },
+            "ancestors": [
+              {
+                "tag": "SPAN",
+                "className": "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium whitespace-nowrap [&>svg]:h-3.5 [&>svg]:w-3.5 bg-warning-soft text-warning-text",
+                "color": "rgb(180, 83, 9)",
+                "background": "rgb(255, 251, 235)",
+                "opacity": "1",
+                "animation": "none"
+              },
+              {
+                "tag": "H2",
+                "className": "",
+                "color": "rgb(51, 65, 85)",
+                "background": "rgba(0, 0, 0, 0)",
+                "opacity": "1",
+                "animation": "none"
+              },
+              {
+                "tag": "DIV",
+                "className": "rounded-card border shadow-card border-line bg-surface p-5 sm:p-6 dossier",
+                "color": "rgb(51, 65, 85)",
+                "background": "rgb(255, 255, 255)",
+                "opacity": "1",
+                "animation": "none"
+              },
+              {
+                "tag": "DIV",
+                "className": "overflow-y-auto px-5 py-5 sm:px-6",
+                "color": "rgb(51, 65, 85)",
+                "background": "rgba(0, 0, 0, 0)",
+                "opacity": "1",
+                "animation": "none"
+              },
+              {
+                "tag": "DIV",
+                "className": "flex max-h-[90dvh] w-full animate-slide-up flex-col border border-line bg-surface shadow-overlay rounded-panel",
+                "color": "rgb(51, 65, 85)",
+                "background": "rgb(255, 255, 255)",
+                "opacity": "0.906653",
+                "animation": "es-slide-up"
+              },
+              {
+                "tag": "DIALOG",
+                "className": "m-0 max-h-[100dvh] w-full max-w-none bg-transparent p-0 text-fg backdrop:animate-fade-in open:flex m-auto px-4 sm:mx-auto sm:px-0 sm:max-w-2xl",
+                "color": "rgb(51, 65, 85)",
+                "background": "rgba(0, 0, 0, 0)",
+                "opacity": "1",
+                "animation": "none"
+              },
+              {
+                "tag": "DIV",
+                "className": "trust",
+                "color": "rgb(51, 65, 85)",
+                "background": "rgba(0, 0, 0, 0)",
+                "opacity": "1",
+                "animation": "none"
+              },
+              {
+                "tag": "MAIN",
+                "className": "admin-content",
+                "color": "rgb(51, 65, 85)",
+                "background": "rgba(0, 0, 0, 0)",
+                "opacity": "1",
+                "animation": "none"
+              }
+            ]
+          },
+          {
+            "target": [
+              ".table-wrap[role=\"region\"]:nth-child(5) > table > thead > tr > th:nth-child(1)"
+            ],
+            "html": "<th>Entrada do professor</th>",
+            "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 3.2 (foreground color: #7e8b9b, background color: #f3f6fa, font size: 9.6pt (12.8px), font weight: normal). Expected contrast ratio of 4.5:1",
+            "checks": [
+              {
+                "id": "color-contrast",
+                "data": {
+                  "fgColor": "#7e8b9b",
+                  "bgColor": "#f3f6fa",
+                  "contrastRatio": 3.2,
+                  "fontSize": "9.6pt (12.8px)",
+                  "fontWeight": "normal",
+                  "messageKey": null,
+                  "expectedContrastRatio": "4.5:1"
+                },
+                "message": "Element has insufficient color contrast of 3.2 (foreground color: #7e8b9b, background color: #f3f6fa, font size: 9.6pt (12.8px), font weight: normal). Expected contrast ratio of 4.5:1"
+              }
+            ],
+            "computed": {
+              "color": "rgb(91, 107, 127)",
+              "background": "rgb(241, 245, 249)",
+              "fontSize": "12.8px",
+              "fontWeight": "600",
+              "opacity": "1"
+            },
+            "ancestors": [
+              {
+                "tag": "TH",
+                "className": "",
+                "color": "rgb(91, 107, 127)",
+                "background": "rgb(241, 245, 249)",
+                "opacity": "1",
+                "animation": "none"
+              },
+              {
+                "tag": "TR",
+                "className": "",
+                "color": "rgb(51, 65, 85)",
+                "background": "rgba(0, 0, 0, 0)",
+                "opacity": "1",
+                "animation": "none"
+              },
+              {
+                "tag": "THEAD",
+                "className": "",
+                "color": "rgb(51, 65, 85)",
+                "background": "rgba(0, 0, 0, 0)",
+                "opacity": "1",
+                "animation": "none"
+              },
+              {
+                "tag": "TABLE",
+                "className": "",
+                "color": "rgb(51, 65, 85)",
+                "background": "rgba(0, 0, 0, 0)",
+                "opacity": "1",
+                "animation": "none"
+              },
+              {
+                "tag": "DIV",
+                "className": "table-wrap",
+                "color": "rgb(51, 65, 85)",
+                "background": "rgb(255, 255, 255)",
+                "opacity": "1",
+                "animation": "none"
+              },
+              {
+                "tag": "DIV",
+                "className": "rounded-card border shadow-card border-line bg-surface p-5 sm:p-6 dossier",
+                "color": "rgb(51, 65, 85)",
+                "background": "rgb(255, 255, 255)",
+                "opacity": "1",
+                "animation": "none"
+              },
+              {
+                "tag": "DIV",
+                "className": "overflow-y-auto px-5 py-5 sm:px-6",
+                "color": "rgb(51, 65, 85)",
+                "background": "rgba(0, 0, 0, 0)",
+                "opacity": "1",
+                "animation": "none"
+              },
+              {
+                "tag": "DIV",
+                "className": "flex max-h-[90dvh] w-full animate-slide-up flex-col border border-line bg-surface shadow-overlay rounded-panel",
+                "color": "rgb(51, 65, 85)",
+                "background": "rgb(255, 255, 255)",
+                "opacity": "0.906653",
+                "animation": "es-slide-up"
+              }
+            ]
+          },
+          {
+            "target": [
+              ".table-wrap[role=\"region\"]:nth-child(5) > table > thead > tr > th:nth-child(2)"
+            ],
+            "html": "<th>Entrada do aluno</th>",
+            "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 3.2 (foreground color: #7e8b9b, background color: #f3f6fa, font size: 9.6pt (12.8px), font weight: normal). Expected contrast ratio of 4.5:1",
+            "checks": [
+              {
+                "id": "color-contrast",
+                "data": {
+                  "fgColor": "#7e8b9b",
+                  "bgColor": "#f3f6fa",
+                  "contrastRatio": 3.2,
+                  "fontSize": "9.6pt (12.8px)",
+                  "fontWeight": "normal",
+                  "messageKey": null,
+                  "expectedContrastRatio": "4.5:1"
+                },
+                "message": "Element has insufficient color contrast of 3.2 (foreground color: #7e8b9b, background color: #f3f6fa, font size: 9.6pt (12.8px), font weight: normal). Expected contrast ratio of 4.5:1"
+              }
+            ],
+            "computed": {
+              "color": "rgb(91, 107, 127)",
+              "background": "rgb(241, 245, 249)",
+              "fontSize": "12.8px",
+              "fontWeight": "600",
+              "opacity": "1"
+            },
+            "ancestors": [
+              {
+                "tag": "TH",
+                "className": "",
+                "color": "rgb(91, 107, 127)",
+                "background": "rgb(241, 245, 249)",
+                "opacity": "1",
+                "animation": "none"
+              },
+              {
+                "tag": "TR",
+                "className": "",
+                "color": "rgb(51, 65, 85)",
+                "background": "rgba(0, 0, 0, 0)",
+                "opacity": "1",
+                "animation": "none"
+              },
+              {
+                "tag": "THEAD",
+                "className": "",
+                "color": "rgb(51, 65, 85)",
+                "background": "rgba(0, 0, 0, 0)",
+                "opacity": "1",
+                "animation": "none"
+              },
+              {
+                "tag": "TABLE",
+                "className": "",
+                "color": "rgb(51, 65, 85)",
+                "background": "rgba(0, 0, 0, 0)",
+                "opacity": "1",
+                "animation": "none"
+              },
+              {
+                "tag": "DIV",
+                "className": "table-wrap",
+                "color": "rgb(51, 65, 85)",
+                "background": "rgb(255, 255, 255)",
+                "opacity": "1",
+                "animation": "none"
+              },
+              {
+                "tag": "DIV",
+                "className": "rounded-card border shadow-card border-line bg-surface p-5 sm:p-6 dossier",
+                "color": "rgb(51, 65, 85)",
+                "background": "rgb(255, 255, 255)",
+                "opacity": "1",
+                "animation": "none"
+              },
+              {
+                "tag": "DIV",
+                "className": "overflow-y-auto px-5 py-5 sm:px-6",
+                "color": "rgb(51, 65, 85)",
+                "background": "rgba(0, 0, 0, 0)",
+                "opacity": "1",
+                "animation": "none"
+              },
+              {
+                "tag": "DIV",
+                "className": "flex max-h-[90dvh] w-full animate-slide-up flex-col border border-line bg-surface shadow-overlay rounded-panel",
+                "color": "rgb(51, 65, 85)",
+                "background": "rgb(255, 255, 255)",
+                "opacity": "0.906653",
+                "animation": "es-slide-up"
+              }
+            ]
+          },
+          {
+            "target": [
+              ".table-wrap[role=\"region\"]:nth-child(5) > table > thead > tr > th:nth-child(3)"
+            ],
+            "html": "<th>Relato do professor</th>",
+            "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 3.2 (foreground color: #7e8b9b, background color: #f3f6fa, font size: 9.6pt (12.8px), font weight: normal). Expected contrast ratio of 4.5:1",
+            "checks": [
+              {
+                "id": "color-contrast",
+                "data": {
+                  "fgColor": "#7e8b9b",
+                  "bgColor": "#f3f6fa",
+                  "contrastRatio": 3.2,
+                  "fontSize": "9.6pt (12.8px)",
+                  "fontWeight": "normal",
+                  "messageKey": null,
+                  "expectedContrastRatio": "4.5:1"
+                },
+                "message": "Element has insufficient color contrast of 3.2 (foreground color: #7e8b9b, background color: #f3f6fa, font size: 9.6pt (12.8px), font weight: normal). Expected contrast ratio of 4.5:1"
+              }
+            ],
+            "computed": {
+              "color": "rgb(91, 107, 127)",
+              "background": "rgb(241, 245, 249)",
+              "fontSize": "12.8px",
+              "fontWeight": "600",
+              "opacity": "1"
+            },
+            "ancestors": [
+              {
+                "tag": "TH",
+                "className": "",
+                "color": "rgb(91, 107, 127)",
+                "background": "rgb(241, 245, 249)",
+                "opacity": "1",
+                "animation": "none"
+              },
+              {
+                "tag": "TR",
+                "className": "",
+                "color": "rgb(51, 65, 85)",
+                "background": "rgba(0, 0, 0, 0)",
+                "opacity": "1",
+                "animation": "none"
+              },
+              {
+                "tag": "THEAD",
+                "className": "",
+                "color": "rgb(51, 65, 85)",
+                "background": "rgba(0, 0, 0, 0)",
+                "opacity": "1",
+                "animation": "none"
+              },
+              {
+                "tag": "TABLE",
+                "className": "",
+                "color": "rgb(51, 65, 85)",
+                "background": "rgba(0, 0, 0, 0)",
+                "opacity": "1",
+                "animation": "none"
+              },
+              {
+                "tag": "DIV",
+                "className": "table-wrap",
+                "color": "rgb(51, 65, 85)",
+                "background": "rgb(255, 255, 255)",
+                "opacity": "1",
+                "animation": "none"
+              },
+              {
+                "tag": "DIV",
+                "className": "rounded-card border shadow-card border-line bg-surface p-5 sm:p-6 dossier",
+                "color": "rgb(51, 65, 85)",
+                "background": "rgb(255, 255, 255)",
+                "opacity": "1",
+                "animation": "none"
+              },
+              {
+                "tag": "DIV",
+                "className": "overflow-y-auto px-5 py-5 sm:px-6",
+                "color": "rgb(51, 65, 85)",
+                "background": "rgba(0, 0, 0, 0)",
+                "opacity": "1",
+                "animation": "none"
+              },
+              {
+                "tag": "DIV",
+                "className": "flex max-h-[90dvh] w-full animate-slide-up flex-col border border-line bg-surface shadow-overlay rounded-panel",
+                "color": "rgb(51, 65, 85)",
+                "background": "rgb(255, 255, 255)",
+                "opacity": "0.906653",
+                "animation": "es-slide-up"
+              }
+            ]
+          },
+          {
+            "target": [
+              ".table-wrap[role=\"region\"]:nth-child(5) > table > thead > tr > th:nth-child(4)"
+            ],
+            "html": "<th>Confirmação do aluno</th>",
+            "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 3.2 (foreground color: #7e8b9b, background color: #f3f6fa, font size: 9.6pt (12.8px), font weight: normal). Expected contrast ratio of 4.5:1",
+            "checks": [
+              {
+                "id": "color-contrast",
+                "data": {
+                  "fgColor": "#7e8b9b",
+                  "bgColor": "#f3f6fa",
+                  "contrastRatio": 3.2,
+                  "fontSize": "9.6pt (12.8px)",
+                  "fontWeight": "normal",
+                  "messageKey": null,
+                  "expectedContrastRatio": "4.5:1"
+                },
+                "message": "Element has insufficient color contrast of 3.2 (foreground color: #7e8b9b, background color: #f3f6fa, font size: 9.6pt (12.8px), font weight: normal). Expected contrast ratio of 4.5:1"
+              }
+            ],
+            "computed": {
+              "color": "rgb(91, 107, 127)",
+              "background": "rgb(241, 245, 249)",
+              "fontSize": "12.8px",
+              "fontWeight": "600",
+              "opacity": "1"
+            },
+            "ancestors": [
+              {
+                "tag": "TH",
+                "className": "",
+                "color": "rgb(91, 107, 127)",
+                "background": "rgb(241, 245, 249)",
+                "opacity": "1",
+                "animation": "none"
+              },
+              {
+                "tag": "TR",
+                "className": "",
+                "color": "rgb(51, 65, 85)",
+                "background": "rgba(0, 0, 0, 0)",
+                "opacity": "1",
+                "animation": "none"
+              },
+              {
+                "tag": "THEAD",
+                "className": "",
+                "color": "rgb(51, 65, 85)",
+                "background": "rgba(0, 0, 0, 0)",
+                "opacity": "1",
+                "animation": "none"
+              },
+              {
+                "tag": "TABLE",
+                "className": "",
+                "color": "rgb(51, 65, 85)",
+                "background": "rgba(0, 0, 0, 0)",
+                "opacity": "1",
+                "animation": "none"
+              },
+              {
+                "tag": "DIV",
+                "className": "table-wrap",
+                "color": "rgb(51, 65, 85)",
+                "background": "rgb(255, 255, 255)",
+                "opacity": "1",
+                "animation": "none"
+              },
+              {
+                "tag": "DIV",
+                "className": "rounded-card border shadow-card border-line bg-surface p-5 sm:p-6 dossier",
+                "color": "rgb(51, 65, 85)",
+                "background": "rgb(255, 255, 255)",
+                "opacity": "1",
+                "animation": "none"
+              },
+              {
+                "tag": "DIV",
+                "className": "overflow-y-auto px-5 py-5 sm:px-6",
+                "color": "rgb(51, 65, 85)",
+                "background": "rgba(0, 0, 0, 0)",
+                "opacity": "1",
+                "animation": "none"
+              },
+              {
+                "tag": "DIV",
+                "className": "flex max-h-[90dvh] w-full animate-slide-up flex-col border border-line bg-surface shadow-overlay rounded-panel",
+                "color": "rgb(51, 65, 85)",
+                "background": "rgb(255, 255, 255)",
+                "opacity": "0.906653",
+                "animation": "es-slide-up"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "case": "caso de Proteção de Aula"
+  },
+  {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+    "theme": "light",
+    "width": 780,
+    "height": 437,
+    "violations": [
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "description": "Ensure the contrast between foreground and background colors meets WCAG 2 AA minimum contrast ratio thresholds",
+        "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axeAPI",
+        "nodes": [
+          {
+            "target": [
+              ".form > h2"
+            ],
+            "html": "<h2>Novo registro</h2>",
+            "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 1.59 (foreground color: #cacdd3, background color: #ffffff, font size: 12.0pt (16px), font weight: normal). Expected contrast ratio of 4.5:1",
+            "checks": [
+              {
+                "id": "color-contrast",
+                "data": {
+                  "fgColor": "#cacdd3",
+                  "bgColor": "#ffffff",
+                  "contrastRatio": 1.59,
+                  "fontSize": "12.0pt (16px)",
+                  "fontWeight": "normal",
+                  "messageKey": null,
+                  "expectedContrastRatio": "4.5:1"
+                },
+                "message": "Element has insufficient color contrast of 1.59 (foreground color: #cacdd3, background color: #ffffff, font size: 12.0pt (16px), font weight: normal). Expected contrast ratio of 4.5:1"
+              }
+            ],
+            "computed": {
+              "color": "rgb(51, 65, 85)",
+              "background": "rgba(0, 0, 0, 0)",
+              "fontSize": "16px",
+              "fontWeight": "400",
+              "opacity": "1"
+            },
+            "ancestors": [
+              {
+                "tag": "H2",
+                "className": "",
+                "color": "rgb(51, 65, 85)",
+                "background": "rgba(0, 0, 0, 0)",
+                "opacity": "1",
+                "animation": "none"
+              },
+              {
+                "tag": "FORM",
+                "className": "form",
+                "color": "rgb(51, 65, 85)",
+                "background": "rgba(0, 0, 0, 0)",
+                "opacity": "1",
+                "animation": "none"
+              },
+              {
+                "tag": "DIV",
+                "className": "rounded-card border shadow-card border-line bg-surface p-5 sm:p-6",
+                "color": "rgb(51, 65, 85)",
+                "background": "rgb(255, 255, 255)",
+                "opacity": "1",
+                "animation": "none"
+              },
+              {
+                "tag": "DIV",
+                "className": "overflow-y-auto px-5 py-5 sm:px-6",
+                "color": "rgb(51, 65, 85)",
+                "background": "rgba(0, 0, 0, 0)",
+                "opacity": "1",
+                "animation": "none"
+              },
+              {
+                "tag": "DIV",
+                "className": "flex max-h-[90dvh] w-full animate-slide-up flex-col border border-line bg-surface shadow-overlay rounded-panel",
+                "color": "rgb(51, 65, 85)",
+                "background": "rgb(255, 255, 255)",
+                "opacity": "0.378405",
+                "animation": "es-slide-up"
+              },
+              {
+                "tag": "DIALOG",
+                "className": "m-0 max-h-[100dvh] w-full max-w-none bg-transparent p-0 text-fg backdrop:animate-fade-in open:flex m-auto px-4 sm:mx-auto sm:px-0 sm:max-w-2xl",
+                "color": "rgb(51, 65, 85)",
+                "background": "rgba(0, 0, 0, 0)",
+                "opacity": "1",
+                "animation": "none"
+              },
+              {
+                "tag": "DIV",
+                "className": "catalog",
+                "color": "rgb(51, 65, 85)",
+                "background": "rgba(0, 0, 0, 0)",
+                "opacity": "1",
+                "animation": "none"
+              },
+              {
+                "tag": "MAIN",
+                "className": "admin-content",
+                "color": "rgb(51, 65, 85)",
+                "background": "rgba(0, 0, 0, 0)",
+                "opacity": "1",
+                "animation": "none"
+              }
+            ]
+          },
+          {
+            "target": [
+              ".form > label:nth-child(2)"
+            ],
+            "html": "<label>Nome<input required=\"\" minlength=\"2\" maxlength=\"80\" value=\"\"></label>",
+            "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 1.59 (foreground color: #cacdd3, background color: #ffffff, font size: 10.2pt (13.6px), font weight: normal). Expected contrast ratio of 4.5:1",
+            "checks": [
+              {
+                "id": "color-contrast",
+                "data": {
+                  "fgColor": "#cacdd3",
+                  "bgColor": "#ffffff",
+                  "contrastRatio": 1.59,
+                  "fontSize": "10.2pt (13.6px)",
+                  "fontWeight": "normal",
+                  "messageKey": null,
+                  "expectedContrastRatio": "4.5:1"
+                },
+                "message": "Element has insufficient color contrast of 1.59 (foreground color: #cacdd3, background color: #ffffff, font size: 10.2pt (13.6px), font weight: normal). Expected contrast ratio of 4.5:1"
+              }
+            ],
+            "computed": {
+              "color": "rgb(51, 65, 85)",
+              "background": "rgba(0, 0, 0, 0)",
+              "fontSize": "13.6px",
+              "fontWeight": "600",
+              "opacity": "1"
+            },
+            "ancestors": [
+              {
+                "tag": "LABEL",
+                "className": "",
+                "color": "rgb(51, 65, 85)",
+                "background": "rgba(0, 0, 0, 0)",
+                "opacity": "1",
+                "animation": "none"
+              },
+              {
+                "tag": "FORM",
+                "className": "form",
+                "color": "rgb(51, 65, 85)",
+                "background": "rgba(0, 0, 0, 0)",
+                "opacity": "1",
+                "animation": "none"
+              },
+              {
+                "tag": "DIV",
+                "className": "rounded-card border shadow-card border-line bg-surface p-5 sm:p-6",
+                "color": "rgb(51, 65, 85)",
+                "background": "rgb(255, 255, 255)",
+                "opacity": "1",
+                "animation": "none"
+              },
+              {
+                "tag": "DIV",
+                "className": "overflow-y-auto px-5 py-5 sm:px-6",
+                "color": "rgb(51, 65, 85)",
+                "background": "rgba(0, 0, 0, 0)",
+                "opacity": "1",
+                "animation": "none"
+              },
+              {
+                "tag": "DIV",
+                "className": "flex max-h-[90dvh] w-full animate-slide-up flex-col border border-line bg-surface shadow-overlay rounded-panel",
+                "color": "rgb(51, 65, 85)",
+                "background": "rgb(255, 255, 255)",
+                "opacity": "0.378405",
+                "animation": "es-slide-up"
+              },
+              {
+                "tag": "DIALOG",
+                "className": "m-0 max-h-[100dvh] w-full max-w-none bg-transparent p-0 text-fg backdrop:animate-fade-in open:flex m-auto px-4 sm:mx-auto sm:px-0 sm:max-w-2xl",
+                "color": "rgb(51, 65, 85)",
+                "background": "rgba(0, 0, 0, 0)",
+                "opacity": "1",
+                "animation": "none"
+              },
+              {
+                "tag": "DIV",
+                "className": "catalog",
+                "color": "rgb(51, 65, 85)",
+                "background": "rgba(0, 0, 0, 0)",
+                "opacity": "1",
+                "animation": "none"
+              },
+              {
+                "tag": "MAIN",
+                "className": "admin-content",
+                "color": "rgb(51, 65, 85)",
+                "background": "rgba(0, 0, 0, 0)",
+                "opacity": "1",
+                "animation": "none"
+              }
+            ]
+          },
+          {
+            "target": [
+              "label:nth-child(3)"
+            ],
+            "html": "<label>Slug (opcional, permanente)<input pattern=\"[a-z0-9]+(-[a-z0-9]+)*\" maxlength=\"60\" placeholder=\"gerado a partir do nome\" value=\"\"></label>",
+            "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 1.59 (foreground color: #cacdd3, background color: #ffffff, font size: 10.2pt (13.6px), font weight: normal). Expected contrast ratio of 4.5:1",
+            "checks": [
+              {
+                "id": "color-contrast",
+                "data": {
+                  "fgColor": "#cacdd3",
+                  "bgColor": "#ffffff",
+                  "contrastRatio": 1.59,
+                  "fontSize": "10.2pt (13.6px)",
+                  "fontWeight": "normal",
+                  "messageKey": null,
+                  "expectedContrastRatio": "4.5:1"
+                },
+                "message": "Element has insufficient color contrast of 1.59 (foreground color: #cacdd3, background color: #ffffff, font size: 10.2pt (13.6px), font weight: normal). Expected contrast ratio of 4.5:1"
+              }
+            ],
+            "computed": {
+              "color": "rgb(51, 65, 85)",
+              "background": "rgba(0, 0, 0, 0)",
+              "fontSize": "13.6px",
+              "fontWeight": "600",
+              "opacity": "1"
+            },
+            "ancestors": [
+              {
+                "tag": "LABEL",
+                "className": "",
+                "color": "rgb(51, 65, 85)",
+                "background": "rgba(0, 0, 0, 0)",
+                "opacity": "1",
+                "animation": "none"
+              },
+              {
+                "tag": "FORM",
+                "className": "form",
+                "color": "rgb(51, 65, 85)",
+                "background": "rgba(0, 0, 0, 0)",
+                "opacity": "1",
+                "animation": "none"
+              },
+              {
+                "tag": "DIV",
+                "className": "rounded-card border shadow-card border-line bg-surface p-5 sm:p-6",
+                "color": "rgb(51, 65, 85)",
+                "background": "rgb(255, 255, 255)",
+                "opacity": "1",
+                "animation": "none"
+              },
+              {
+                "tag": "DIV",
+                "className": "overflow-y-auto px-5 py-5 sm:px-6",
+                "color": "rgb(51, 65, 85)",
+                "background": "rgba(0, 0, 0, 0)",
+                "opacity": "1",
+                "animation": "none"
+              },
+              {
+                "tag": "DIV",
+                "className": "flex max-h-[90dvh] w-full animate-slide-up flex-col border border-line bg-surface shadow-overlay rounded-panel",
+                "color": "rgb(51, 65, 85)",
+                "background": "rgb(255, 255, 255)",
+                "opacity": "0.378405",
+                "animation": "es-slide-up"
+              },
+              {
+                "tag": "DIALOG",
+                "className": "m-0 max-h-[100dvh] w-full max-w-none bg-transparent p-0 text-fg backdrop:animate-fade-in open:flex m-auto px-4 sm:mx-auto sm:px-0 sm:max-w-2xl",
+                "color": "rgb(51, 65, 85)",
+                "background": "rgba(0, 0, 0, 0)",
+                "opacity": "1",
+                "animation": "none"
+              },
+              {
+                "tag": "DIV",
+                "className": "catalog",
+                "color": "rgb(51, 65, 85)",
+                "background": "rgba(0, 0, 0, 0)",
+                "opacity": "1",
+                "animation": "none"
+              },
+              {
+                "tag": "MAIN",
+                "className": "admin-content",
+                "color": "rgb(51, 65, 85)",
+                "background": "rgba(0, 0, 0, 0)",
+                "opacity": "1",
+                "animation": "none"
+              }
+            ]
+          },
+          {
+            "target": [
+              "label:nth-child(4)"
+            ],
+            "html": "<label>Categoria<select required=\"\"><option value=\"\">Selecione</option><option value=\"c1\">Idiomas</option></select></label>",
+            "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 1.59 (foreground color: #cacdd3, background color: #ffffff, font size: 10.2pt (13.6px), font weight: normal). Expected contrast ratio of 4.5:1",
+            "checks": [
+              {
+                "id": "color-contrast",
+                "data": {
+                  "fgColor": "#cacdd3",
+                  "bgColor": "#ffffff",
+                  "contrastRatio": 1.59,
+                  "fontSize": "10.2pt (13.6px)",
+                  "fontWeight": "normal",
+                  "messageKey": null,
+                  "expectedContrastRatio": "4.5:1"
+                },
+                "message": "Element has insufficient color contrast of 1.59 (foreground color: #cacdd3, background color: #ffffff, font size: 10.2pt (13.6px), font weight: normal). Expected contrast ratio of 4.5:1"
+              }
+            ],
+            "computed": {
+              "color": "rgb(51, 65, 85)",
+              "background": "rgba(0, 0, 0, 0)",
+              "fontSize": "13.6px",
+              "fontWeight": "600",
+              "opacity": "1"
+            },
+            "ancestors": [
+              {
+                "tag": "LABEL",
+                "className": "",
+                "color": "rgb(51, 65, 85)",
+                "background": "rgba(0, 0, 0, 0)",
+                "opacity": "1",
+                "animation": "none"
+              },
+              {
+                "tag": "FORM",
+                "className": "form",
+                "color": "rgb(51, 65, 85)",
+                "background": "rgba(0, 0, 0, 0)",
+                "opacity": "1",
+                "animation": "none"
+              },
+              {
+                "tag": "DIV",
+                "className": "rounded-card border shadow-card border-line bg-surface p-5 sm:p-6",
+                "color": "rgb(51, 65, 85)",
+                "background": "rgb(255, 255, 255)",
+                "opacity": "1",
+                "animation": "none"
+              },
+              {
+                "tag": "DIV",
+                "className": "overflow-y-auto px-5 py-5 sm:px-6",
+                "color": "rgb(51, 65, 85)",
+                "background": "rgba(0, 0, 0, 0)",
+                "opacity": "1",
+                "animation": "none"
+              },
+              {
+                "tag": "DIV",
+                "className": "flex max-h-[90dvh] w-full animate-slide-up flex-col border border-line bg-surface shadow-overlay rounded-panel",
+                "color": "rgb(51, 65, 85)",
+                "background": "rgb(255, 255, 255)",
+                "opacity": "0.378405",
+                "animation": "es-slide-up"
+              },
+              {
+                "tag": "DIALOG",
+                "className": "m-0 max-h-[100dvh] w-full max-w-none bg-transparent p-0 text-fg backdrop:animate-fade-in open:flex m-auto px-4 sm:mx-auto sm:px-0 sm:max-w-2xl",
+                "color": "rgb(51, 65, 85)",
+                "background": "rgba(0, 0, 0, 0)",
+                "opacity": "1",
+                "animation": "none"
+              },
+              {
+                "tag": "DIV",
+                "className": "catalog",
+                "color": "rgb(51, 65, 85)",
+                "background": "rgba(0, 0, 0, 0)",
+                "opacity": "1",
+                "animation": "none"
+              },
+              {
+                "tag": "MAIN",
+                "className": "admin-content",
+                "color": "rgb(51, 65, 85)",
+                "background": "rgba(0, 0, 0, 0)",
+                "opacity": "1",
+                "animation": "none"
+              }
+            ]
+          },
+          {
+            "target": [
+              "select[required=\"\"]"
+            ],
+            "html": "<select required=\"\"><option value=\"\">Selecione</option><option value=\"c1\">Idiomas</option></select>",
+            "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 1.59 (foreground color: #cacdd3, background color: #ffffff, font size: 10.2pt (13.6px), font weight: normal). Expected contrast ratio of 4.5:1",
+            "checks": [
+              {
+                "id": "color-contrast",
+                "data": {
+                  "fgColor": "#cacdd3",
+                  "bgColor": "#ffffff",
+                  "contrastRatio": 1.59,
+                  "fontSize": "10.2pt (13.6px)",
+                  "fontWeight": "normal",
+                  "messageKey": null,
+                  "expectedContrastRatio": "4.5:1"
+                },
+                "message": "Element has insufficient color contrast of 1.59 (foreground color: #cacdd3, background color: #ffffff, font size: 10.2pt (13.6px), font weight: normal). Expected contrast ratio of 4.5:1"
+              }
+            ],
+            "computed": {
+              "color": "rgb(51, 65, 85)",
+              "background": "rgb(255, 255, 255)",
+              "fontSize": "13.6px",
+              "fontWeight": "400",
+              "opacity": "1"
+            },
+            "ancestors": [
+              {
+                "tag": "SELECT",
+                "className": "",
+                "color": "rgb(51, 65, 85)",
+                "background": "rgb(255, 255, 255)",
+                "opacity": "1",
+                "animation": "none"
+              },
+              {
+                "tag": "LABEL",
+                "className": "",
+                "color": "rgb(51, 65, 85)",
+                "background": "rgba(0, 0, 0, 0)",
+                "opacity": "1",
+                "animation": "none"
+              },
+              {
+                "tag": "FORM",
+                "className": "form",
+                "color": "rgb(51, 65, 85)",
+                "background": "rgba(0, 0, 0, 0)",
+                "opacity": "1",
+                "animation": "none"
+              },
+              {
+                "tag": "DIV",
+                "className": "rounded-card border shadow-card border-line bg-surface p-5 sm:p-6",
+                "color": "rgb(51, 65, 85)",
+                "background": "rgb(255, 255, 255)",
+                "opacity": "1",
+                "animation": "none"
+              },
+              {
+                "tag": "DIV",
+                "className": "overflow-y-auto px-5 py-5 sm:px-6",
+                "color": "rgb(51, 65, 85)",
+                "background": "rgba(0, 0, 0, 0)",
+                "opacity": "1",
+                "animation": "none"
+              },
+              {
+                "tag": "DIV",
+                "className": "flex max-h-[90dvh] w-full animate-slide-up flex-col border border-line bg-surface shadow-overlay rounded-panel",
+                "color": "rgb(51, 65, 85)",
+                "background": "rgb(255, 255, 255)",
+                "opacity": "0.378405",
+                "animation": "es-slide-up"
+              },
+              {
+                "tag": "DIALOG",
+                "className": "m-0 max-h-[100dvh] w-full max-w-none bg-transparent p-0 text-fg backdrop:animate-fade-in open:flex m-auto px-4 sm:mx-auto sm:px-0 sm:max-w-2xl",
+                "color": "rgb(51, 65, 85)",
+                "background": "rgba(0, 0, 0, 0)",
+                "opacity": "1",
+                "animation": "none"
+              },
+              {
+                "tag": "DIV",
+                "className": "catalog",
+                "color": "rgb(51, 65, 85)",
+                "background": "rgba(0, 0, 0, 0)",
+                "opacity": "1",
+                "animation": "none"
+              }
+            ]
+          },
+          {
+            "target": [
+              "label:nth-child(5)"
+            ],
+            "html": "<label>Descrição (opcional)<textarea maxlength=\"300\"></textarea></label>",
+            "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 1.59 (foreground color: #cacdd3, background color: #ffffff, font size: 10.2pt (13.6px), font weight: normal). Expected contrast ratio of 4.5:1",
+            "checks": [
+              {
+                "id": "color-contrast",
+                "data": {
+                  "fgColor": "#cacdd3",
+                  "bgColor": "#ffffff",
+                  "contrastRatio": 1.59,
+                  "fontSize": "10.2pt (13.6px)",
+                  "fontWeight": "normal",
+                  "messageKey": null,
+                  "expectedContrastRatio": "4.5:1"
+                },
+                "message": "Element has insufficient color contrast of 1.59 (foreground color: #cacdd3, background color: #ffffff, font size: 10.2pt (13.6px), font weight: normal). Expected contrast ratio of 4.5:1"
+              }
+            ],
+            "computed": {
+              "color": "rgb(51, 65, 85)",
+              "background": "rgba(0, 0, 0, 0)",
+              "fontSize": "13.6px",
+              "fontWeight": "600",
+              "opacity": "1"
+            },
+            "ancestors": [
+              {
+                "tag": "LABEL",
+                "className": "",
+                "color": "rgb(51, 65, 85)",
+                "background": "rgba(0, 0, 0, 0)",
+                "opacity": "1",
+                "animation": "none"
+              },
+              {
+                "tag": "FORM",
+                "className": "form",
+                "color": "rgb(51, 65, 85)",
+                "background": "rgba(0, 0, 0, 0)",
+                "opacity": "1",
+                "animation": "none"
+              },
+              {
+                "tag": "DIV",
+                "className": "rounded-card border shadow-card border-line bg-surface p-5 sm:p-6",
+                "color": "rgb(51, 65, 85)",
+                "background": "rgb(255, 255, 255)",
+                "opacity": "1",
+                "animation": "none"
+              },
+              {
+                "tag": "DIV",
+                "className": "overflow-y-auto px-5 py-5 sm:px-6",
+                "color": "rgb(51, 65, 85)",
+                "background": "rgba(0, 0, 0, 0)",
+                "opacity": "1",
+                "animation": "none"
+              },
+              {
+                "tag": "DIV",
+                "className": "flex max-h-[90dvh] w-full animate-slide-up flex-col border border-line bg-surface shadow-overlay rounded-panel",
+                "color": "rgb(51, 65, 85)",
+                "background": "rgb(255, 255, 255)",
+                "opacity": "0.378405",
+                "animation": "es-slide-up"
+              },
+              {
+                "tag": "DIALOG",
+                "className": "m-0 max-h-[100dvh] w-full max-w-none bg-transparent p-0 text-fg backdrop:animate-fade-in open:flex m-auto px-4 sm:mx-auto sm:px-0 sm:max-w-2xl",
+                "color": "rgb(51, 65, 85)",
+                "background": "rgba(0, 0, 0, 0)",
+                "opacity": "1",
+                "animation": "none"
+              },
+              {
+                "tag": "DIV",
+                "className": "catalog",
+                "color": "rgb(51, 65, 85)",
+                "background": "rgba(0, 0, 0, 0)",
+                "opacity": "1",
+                "animation": "none"
+              },
+              {
+                "tag": "MAIN",
+                "className": "admin-content",
+                "color": "rgb(51, 65, 85)",
+                "background": "rgba(0, 0, 0, 0)",
+                "opacity": "1",
+                "animation": "none"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "case": "formulário do catálogo"
+  }
+]

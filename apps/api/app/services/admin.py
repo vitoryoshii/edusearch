@@ -11,7 +11,7 @@ from psycopg.types.json import Jsonb
 from app.auth.dependencies import get_database
 from app.auth.jwt import AuthenticatedUser
 from app.db import BaseDatabase, as_connection_role
-from app.errors import ApiError, forbidden, not_found
+from app.errors import ApiError, forbidden, not_found, service_unavailable
 from app.services.lesson_protection import AdminLessonProtection
 
 
@@ -49,25 +49,43 @@ class AdminService:
             )
         return {"id": user.id, "role": role}
 
-    def dashboard(self, user: AuthenticatedUser, days: int) -> dict[str, Any]:
+    def _read_v2(self, query: str, params: tuple[object, ...]) -> dict[str, Any]:
+        try:
+            with self._db.service_transaction() as conn:
+                return conn.execute(query, params).fetchone()["data"]
+        except psycopg.errors.UndefinedFunction as exc:
+            raise service_unavailable(
+                "admin_schema_update_required",
+                "O módulo administrativo aguarda a atualização revisada do banco.",
+            ) from exc
+
+    def dashboard(
+        self, user: AuthenticatedUser, days: int, environment: str = "production"
+    ) -> dict[str, Any]:
         self._permission(user, "dashboard.read")
         since = datetime.now(UTC) - timedelta(days=days)
-        with self._db.service_transaction() as conn:
-            row = conn.execute(
-                "select private.admin_dashboard(%s, %s) as data", (user.id, since)
-            ).fetchone()
-        return row["data"] or {}
+        return self._read_v2(
+            "select private.admin_dashboard_v2(%s, %s, %s) as data",
+            (user.id, since, environment),
+        )
+
+    def financial_list(
+        self, user: AuthenticatedUser, kind: str, limit: int, offset: int, environment: str
+    ) -> dict[str, Any]:
+        self._permission(user, "payments.read")
+        return self._read_v2(
+            "select private.admin_financial_list_v2(%s, %s, %s, %s, %s) as data",
+            (user.id, kind.replace("-", "_"), limit, offset, environment),
+        )
 
     def teachers(
         self, user: AuthenticatedUser, limit: int, offset: int, status: str | None
     ) -> dict[str, Any]:
         self._permission(user, "teachers.read")
-        with self._db.service_transaction() as conn:
-            row = conn.execute(
-                "select private.admin_list_teachers(%s, %s, %s, %s) as data",
-                (user.id, limit, offset, status),
-            ).fetchone()
-        return row["data"] or {"items": [], "limit": limit, "offset": offset}
+        return self._read_v2(
+            "select private.admin_teachers_v2(%s, %s, %s, %s) as data",
+            (user.id, limit, offset, status),
+        )
 
     def teacher_transition(
         self, user: AuthenticatedUser, teacher_id: UUID, action: str, justification: str

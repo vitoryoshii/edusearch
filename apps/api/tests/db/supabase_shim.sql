@@ -88,6 +88,9 @@ create table if not exists storage.objects (
   created_at timestamptz default now()
 );
 alter table storage.objects enable row level security;
+-- Match Supabase Storage's authenticated SELECT grant; RLS still isolates document paths.
+-- Without this local grant the isolation test fails before exercising the policies.
+grant select on storage.objects to authenticated;
 create or replace function storage.foldername(name text) returns text[] language sql immutable as $$
   select (string_to_array(name, '/'))[1:greatest(array_length(string_to_array(name, '/'), 1) - 1, 0)]
 $$;

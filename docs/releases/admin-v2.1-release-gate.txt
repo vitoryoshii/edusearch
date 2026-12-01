@@ -1,0 +1,130 @@
+EDUSEARCH ADMIN V2.1 — RELEASE GATE E RUNBOOK
+
+ESCOPO
+PR #58, fix/admin-v2-production-stabilization. Nenhuma operação deste documento autoriza
+cobrança, saque, aprovação artificial, mudança de secrets, aplicação automática em produção
+ou merge automático. Os exemplos de testes usam somente PostgreSQL descartável local.
+
+MIGRATION REVISADA
+supabase/migrations/20261202100000_admin_stabilization_reads.sql
+Cria três funções privadas de leitura, sem alterar tabelas, índices, enums, policies,
+triggers, funções anteriores ou dados. SECURITY DEFINER, STABLE, search_path vazio;
+EXECUTE revogado de PUBLIC/anon/authenticated e concedido somente a edusearch_api.
+As funções verificam a permissão do ator recebido pela API após validar o JWT.
+1. admin_teachers_v2: projeta status do Trust; can_approve exige estado approved, perfil
+   pending e teachers.approve. Isto NÃO concede aprovação: a mutação anterior mantém
+   sua própria verificação, bloqueios e auditoria.
+2. admin_dashboard_v2: preserva indicadores operacionais da função anterior; remove os
+   totais financeiros anteriores e calcula novamente por ambiente. Exige payments.read
+   para expor o financeiro, além de dashboard.read.
+3. admin_financial_list_v2: filtra payments/payout_accounts no servidor pelo ambiente
+   antes de ordenar/paginar. Não modifica informações do processador.
+O prefixo 20261202100000 é único; a primeira tentativa com prefixo colidente foi corrigida
+antes de qualquer aplicação em produção. A migration não é idempotente por design:
+Supabase registra a execução uma vez. Não reaplicar manualmente sobre funções existentes.
+
+FINANCEIRO — CONTRATO EXATO
+Coorte: cobranças criadas após p_since (30 dias no Admin), separadas por environment.
+Não se trata de fluxo de caixa por data do estorno, disponibilidade de saldo ou fechamento
+contábil. Valores em centavos inteiros; sem arredondamentos adicionais de comissão.
+- Volume: soma amount_cents de cobranças com paid_at (inclui as posteriormente estornadas
+  ou disputadas; não é receita líquida).
+- Comissão bruta: soma commission_cents da mesma coorte paga, antes de reversões.
+- Tarifas: soma gateway_fee_cents conhecidos. Valores NULL não equivalem a tarifa zero;
+  fees_unknown_count explicita quantos não possuem tarifa.
+- Estornos: amount_cents de status refunded, correspondente ao modelo de reembolso integral.
+  Solicitações requested/approved/processing não são exibidas como estorno confirmado.
+- Comissão revertida: commission_cents de cobranças refunded.
+- Receita líquida calculada: comissão bruta - comissão revertida - tarifas registradas.
+  É NULL se houver disputa ou tarifa desconhecida em qualquer cobrança paga da coorte.
+  Uma cobrança somente estornada mantém o custo da tarifa registrada; o resultado pode
+  ser negativo. Devolução de tarifa pelo processador não é presumida: exige conciliação.
+- Disputas: sobem disputed_count; a comissão não é classificada como definitivamente
+  revertida até o estado refunded; a receita líquida fica indisponível nesse intervalo.
+Casos sintéticos verificados no gate de upgrade:
+  4 sandbox pagos: volume 36000, comissão 5400, tarifas 320, líquido calculado 5080.
+  Produção vazia ao mesmo tempo: zero, sem os quatro registros sandbox.
+  Pago produção 10000/1500/tarifa200: líquido1300.
+  Mais estorno produção 10000/1500/tarifa100: volume20000, comissão3000, tarifas300,
+  estornos10000, comissão revertida1500, líquido1200.
+  Mais disputa: líquidoNULL. Mais tarifa desconhecida: líquidoNULL.
+Não usar o cálculo como saldo liberado para saque nem como prova de repasse conciliado.
+
+COMPATIBILIDADE DE PRODUÇÃO (CONSULTAS SOMENTE LEITURA)
+Comparar 114 colunas das nove tabelas dependentes, 28 labels de enums, flags RLS, signatures,
+search_path, SECURITY DEFINER e ACL das funções anteriores. Confrontar especialmente
+admin_dashboard, admin_has_permission, admin_role_for, admin_operational_list e
+admin_transition_teacher. Conferir também a presença de admin_list_teachers e admin_audit.
+Conferência realizada: colunas/enums/RLS e cinco definições/ACL anteriores coincidem.
+As três funções novas ainda não estão instaladas em produção.
+Papel edusearch_api: NOSUPERUSER, NOBYPASSRLS e NOINHERIT. No shim PostgreSQL local, anon e
+authenticated são NOINHERIT, enquanto no Supabase têm INHERIT; isto é uma diferença de
+infraestrutura de testes registrada, não uma mudança introduzida pela migration. O CI
+usa a imagem oficial Supabase. Conferir memberships e privilégios efetivos em cada alvo.
+No snapshot inspecionado havia quatro registros pagos sandbox (36000/5400/320 centavos)
+e nenhum registro production. A projeção candidata WHERE environment='production'
+retornou zero. Não alterar nem remover esses registros de teste.
+
+ENSAIO DE UPGRADE COM DADOS EXISTENTES
+Testar em banco isolado com o schema anterior e quatro cobranças sandbox sintéticas.
+O teste test_admin_release_gate_db.py remove SOMENTE os leitores novos dentro de uma
+transação rollback-only, prepara os dados anteriores, reaplica a migration e compara
+hashes de dados de nove tabelas, definições/ACL anteriores, RLS e policies.
+Confere EXECUTE/SECURITY DEFINER/STABLE/search_path, filtros financeiros, ausência de
+efeito nos registros anteriores, rollback sem CASCADE e reaplicação local.
+Nenhum registro pessoal de produção foi copiado; nenhum gateway foi acionado.
+Os testes HTTP independentes em test_admin_db.py comprovam 422 trust_credential_required
+com payload válido para professor sem credenciamento, preservando pending/is_published=false.
+
+ORDEM DE DEPLOYMENT — SUPABASE -> API -> ADMIN
+1. Fixar SHA aprovado e checks do HEAD; confirmar revisão humana, backup/PITR e identidade
+   do projeto Supabase. Capturar counts/hashes financeiros, versões anteriores dos três
+   deploys e configuração atual. Não imprimir secrets nem exportar dados pessoais em logs.
+2. Preparar artefatos API e Admin do MESMO SHA, validar previews e preservar as versões
+   anteriores para rollback. Coordenar janela de manutenção apenas do host Admin para
+   evitar o Admin antigo consumindo o contrato novo durante a troca. O app público segue ativo.
+3. SUPABASE: operador autorizado revisa/aplica somente a migration nova. Para CLI, conferir
+   antes a lista pendente e dry-run; não executar db push se houver outras migrations sem
+   revisão. Aplicar com transação única, preservando o registro de migration do Supabase.
+   Acompanhar erro/lock; abortar a transação se qualquer CREATE/REVOKE/GRANT falhar.
+   Validar as três signatures, dono/grants/search_path e counts/hashes inalterados.
+4. API: promover o artefato do SHA aprovado. Confirmar health, JWT inválido=401, não-admin=403,
+   financeiro sem permissão=403, filtros de ambiente e pendências de credenciamento.
+   Uma API nova sem a migration deve responder 503 admin_schema_update_required; não usar
+   fallback para totais misturados. Não testar aprovação real ou pagamento real em produção.
+5. ADMIN: promover o artefato correspondente, validar carregamento, marca/tema, módulos e
+   leituras por ambiente com conta administrativa autorizada. Confirmar os quatro sandbox
+   ausentes do resumo production. Liberar o host Admin após as verificações de leitura.
+6. Confirmar app público e demonstração, monitorar 4xx/5xx e conferir auditoria de ações
+   efetivamente autorizadas. Não alterar flags financeiras, saques, Cron ou secrets.
+Merge manual não substitui esta sequência: conferir previamente os deploys automáticos
+configurados nos provedores para impedir promoção de API/Admin antes da migration revisada.
+Este trabalho não promove nem desabilita deploys automaticamente.
+
+ROLLBACK SEM PERDA DE DADOS
+Preferido: colocar SOMENTE o host Admin em manutenção; reverter Admin e depois API às
+versões capturadas. Manter as funções novas instaladas: são aditivas e não escrevem dados.
+O app público, banco, aceites, auditoria, pagamentos e credenciamentos não devem ser revertidos
+por restauração integral de backup. Não reabrir módulos financeiros antigos que misturam
+ambientes; mantê-los indisponíveis até roll-forward corrigido.
+Se for realmente necessário retirar as funções novas, usar o conteúdo de
+supabase/rollback/20261202_admin_stabilization_reads_down.sql em NOVA migration compensatória,
+revisada e transacional, somente após retirar todos os consumidores. Não usar CASCADE.
+Não apagar nem reparar arbitrariamente a versão 20261202100000 do histórico. Uma nova
+implantação posterior deve recriar os leitores via nova migration forward aprovada.
+Qualquer dependência inesperada deve abortar o rollback e levar à revisão.
+Validar counts/hashes e funções antigas antes/depois. O ensaio local verifica que dados,
+ACL anteriores, RLS e policies permanecem idênticos, e que a reaplicação local funciona.
+
+APP PÚBLICO E HACKBRASIL
+Nenhum arquivo de apps/web, apps/website ou packages/ui deve mudar nesta release; conferir
+git diff do merge-base. A API muda somente /v1/admin e AdminService; enums, triggers e
+funções usadas pelo app público não são substituídos. Testes jurídicos/pagamentos alterados
+apenas para usar 12h-13h nos testes e não cruzar meia-noite. A demonstração permanece isolada.
+Não chamar aprovação, reservas pagas, cobrança, estorno ou saques reais na homologação.
+
+ACEITE DO GATE
+Somente Ready for Review após suíte completa sem falhas, testes de upgrade/rollback,
+E2E/Admin/axe nos dois temas, checks obrigatórios do HEAD aprovados e ausência de conflitos.
+Ready for Review permite revisão/merge manual; não autoriza aplicação ou promoção automática.
+O status definitivo e os links dos workflows são registrados na descrição da PR #58.

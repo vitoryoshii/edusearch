@@ -13,15 +13,15 @@ export function AppShell({ path, title, pages, navigate, signOut, children }: {
   path: string; title: string; pages: readonly Page[]; navigate: (path: string) => void;
   signOut: () => Promise<void>; children: ReactNode;
 }) {
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsed, setCollapsed] = useState(() => matchMedia("(max-width: 767px)").matches);
   const { resolved, setPreference } = useTheme();
   const environment = location.hostname === "admin.edusearch.com.br" ? "Produção" : location.hostname === "localhost" || location.hostname === "127.0.0.1" ? "Local" : "Preview / ambiente externo";
   return <div className={`shell${collapsed ? " shell-collapsed" : ""}`}>
     <a className="skip-link" href="#admin-content">Ir para o conteúdo</a>
     <aside className="admin-sidebar">
-      <a className="brand" href="/" aria-label="EduSearch — visão geral" onClick={e => { e.preventDefault(); navigate("/"); }}><Logo surface="dark" variant={collapsed ? "symbol" : "full"} /></a>
+      <a className="brand" href="/" aria-label="EduSearch — visão geral" onClick={e => { e.preventDefault(); navigate("/"); }}><Logo surface="dark" variant={collapsed && !matchMedia("(max-width: 767px)").matches ? "symbol" : "full"} /></a>
       <Button variant="secondary" size="sm" aria-expanded={!collapsed} aria-controls="admin-navigation" onClick={() => setCollapsed(value => !value)}>{collapsed ? "Abrir menu" : "Recolher menu"}</Button>
-      <nav id="admin-navigation" aria-label="Navegação administrativa">{groups.map(group => <div className="nav-group" key={group.label}><p>{group.label}</p>{pages.filter(([p]) => group.paths.includes(p)).map(([p, label]) => <a key={p} href={p} title={label} aria-current={path === p ? "page" : undefined} onClick={e => { e.preventDefault(); navigate(p); }}>{collapsed ? label.slice(0, 2) : label}</a>)}</div>)}</nav>
+      <nav id="admin-navigation" aria-label="Navegação administrativa">{groups.map(group => <div className="nav-group" key={group.label}><p>{group.label}</p>{pages.filter(([p]) => group.paths.includes(p)).map(([p, label]) => <a key={p} href={p} title={label} aria-label={label} aria-current={path === p ? "page" : undefined} onClick={e => { e.preventDefault(); navigate(p); }}>{collapsed ? label.slice(0, 2) : label}</a>)}</div>)}</nav>
       <Button variant="secondary" onClick={() => void signOut()}>Sair</Button>
     </aside>
     <div className="admin-workspace">
