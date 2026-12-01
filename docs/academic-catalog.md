@@ -1,5 +1,11 @@
 # Catálogo Acadêmico V1
 
+> **Status: V1.1 concluída e operacional em produção** (commit `401ea4e`, merge `7efd6ab`).
+> Migrations `20261202090000`–`20261202090500` aplicadas em produção — não reaplicar. A atualização do
+> banco com dados existentes foi confirmada em produção pelo responsável pelo projeto, sem teste
+> automatizado específico de upgrade. Registro completo, evidências e decisões:
+> [releases/academic-catalog-v1.1.md](releases/academic-catalog-v1.1.md).
+
 Catálogo centralizado de **categorias, disciplinas, sinônimos, especialidades, níveis de ensino e
 objetivos**, administrável no Admin sem novo deploy. Substitui as listas estáticas do onboarding e
 do filtro do Marketplace. Nenhum serviço pago novo: Postgres (Supabase), API FastAPI e cache HTTP.
