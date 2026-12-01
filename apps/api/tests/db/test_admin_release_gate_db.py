@@ -65,12 +65,14 @@ def test_populated_upgrade_financial_boundaries_and_lossless_rollback(admin, use
         teacher = make_teacher(admin, users, "Release gate uncredentialed teacher")
         student = users.create("Release gate student", email_confirmed=True)
 
+        production_ids = set()
+
         def payment(environment, status="paid", fee=80, amount=9000):
-            admin.execute(
+            row = admin.execute(
                 "insert into public.payment_intents "
                 "(student_id,teacher_id,amount_cents,commission_cents,teacher_share_cents,"
                 "environment,status,idempotency_key,expires_at,paid_at,paid_amount_cents,gateway_fee_cents) "
-                "values (%s,%s,%s,%s,%s,%s,%s,%s,now()+interval '1 hour',now(),%s,%s)",
+                "values (%s,%s,%s,%s,%s,%s,%s,%s,now()+interval '1 hour',now(),%s,%s) returning id",
                 (
                     student,
                     teacher,
@@ -83,7 +85,9 @@ def test_populated_upgrade_financial_boundaries_and_lossless_rollback(admin, use
                     amount,
                     fee,
                 ),
-            )
+            ).fetchone()
+            if environment == "production":
+                production_ids.add(str(row["id"]))
 
         # Same aggregate as inspected in production: four paid sandbox records,
         # BRL 360 nominal, 54 commission, 3.20 known fees. No production data copied.
@@ -117,11 +121,12 @@ def test_populated_upgrade_financial_boundaries_and_lossless_rollback(admin, use
 
         # Same least-privileged role as the deployed API, within the rollback-only transaction.
         # Use SQL reads within the transaction: HTTP connections cannot see uncommitted fixtures.
+        # Isolate this financial cohort without deleting historical records left by other tests.
         def dashboard(environment):
             with admin.transaction():
                 admin.execute("set local role edusearch_api")
                 data = admin.execute(
-                    "select private.admin_dashboard_v2(%s,now()-interval '30 days',%s) as data",
+                    "select private.admin_dashboard_v2(%s,transaction_timestamp(),%s) as data",
                     (operator, environment),
                 ).fetchone()["data"]
                 admin.execute("reset role")
@@ -173,7 +178,9 @@ def test_populated_upgrade_financial_boundaries_and_lossless_rollback(admin, use
                 "select private.admin_financial_list_v2(%s,'payments',25,0,'production') as data",
                 (operator,),
             ).fetchone()["data"]["items"]
-            assert len(rows) == 4 and all(row["environment"] == "production" for row in rows)
+            assert len(production_ids) == 4
+            assert production_ids <= {row["id"] for row in rows}
+            assert all(row["environment"] == "production" for row in rows)
             admin.execute("reset role")
         after_reads = snapshot(admin)
         admin.execute(ROLLBACK.read_text(encoding="utf-8"))
