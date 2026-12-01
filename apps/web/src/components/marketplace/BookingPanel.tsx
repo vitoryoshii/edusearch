@@ -150,7 +150,7 @@ export function BookingPanel({ teacher, subjectName, onBooked }: { teacher: Offe
       <p className="text-xs text-fg-muted">
         {paid
           ? `O horário fica reservado enquanto o Pix estiver válido.${FEATURES.payments === "sandbox" ? " Ambiente de testes: sem dinheiro real." : ""}`
-          : "Aula do piloto, sem cobrança. Você pode cancelar em Minhas aulas."}
+          : "Reserva sem pagamento Pix. Você pode cancelar em Minhas aulas."}
       </p>
       <LegalLinks flow="booking" lead={paid ? "Antes de pagar, consulte os" : "Consulte os"} />
     </div>
@@ -225,7 +225,7 @@ function BookingSummary({ teacher, subjectName, subject, duration, slot, paid }:
           </div>
         ))}
       </dl>
-      <p className="mt-4 text-xs leading-relaxed text-fg-muted">{paid ? "O valor e o Pix são definidos com segurança pelo servidor na próxima etapa." : "Aula do piloto, sem cobrança."}</p>
+      <p className="mt-4 text-xs leading-relaxed text-fg-muted">{paid ? "O valor e o Pix são definidos com segurança pelo servidor na próxima etapa." : "Reserva sem pagamento Pix."}</p>
     </Card>
   );
 }

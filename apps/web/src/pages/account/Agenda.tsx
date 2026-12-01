@@ -32,8 +32,8 @@ import {
 } from "../../lib/scheduling";
 
 /**
- * Agenda REAL (Fase 3A): Google Agenda/Meet do professor, disponibilidade semanal e aulas de
- * TESTE (sem cobrança). Só existe com VITE_STAGE_SCHEDULING=testing; a API tem o próprio
+ * Agenda real: Google Agenda/Meet do professor, disponibilidade semanal e aulas.
+ * Disponível conforme VITE_STAGE_SCHEDULING; a API tem o próprio
  * interruptor (API_SCHEDULING_STAGE). Nada aqui usa dados da demonstração.
  */
 export default function AccountAgenda() {
@@ -55,8 +55,8 @@ function AgendaPage() {
         description={
           <>
             Conecte a Google Agenda e defina quando você pode dar aulas. Horários de Brasília.{" "}
-            {FEATURES.payments === "off" && (
-              <span data-testid="scheduling-test-notice">Aulas do piloto, sem cobrança.</span>
+            {FEATURES.scheduling === "testing" && (
+              <span data-testid="scheduling-test-notice">Agenda em fase de testes.</span>
             )}
           </>
         }
