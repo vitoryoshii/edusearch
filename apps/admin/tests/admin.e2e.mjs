@@ -5,7 +5,7 @@
  *
  * Uso: node tests/admin.e2e.mjs http://localhost:5195 ./screens
  */
-import { mkdirSync, readFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { launch, sleep } from "../../web/scripts/lib/cdp.mjs";
 
@@ -33,8 +33,25 @@ const waitFor = async (expression, timeout = 6000) => {
 const click = (selector) => b.evaluate(`document.querySelector(${JSON.stringify(selector)})?.click() ?? false`);
 const auditAccessibility = async (label) => {
   await b.evaluate(readFileSync(new URL("../../web/node_modules/axe-core/axe.min.js", import.meta.url), "utf8"));
-  const violations = await b.evaluate("(async () => (await axe.run(document, {runOnly: {type:'tag',values:['wcag2a','wcag2aa','wcag21aa']}})).violations.map(v=>v.id))()");
-  await check(violations.length === 0, `axe ${label}: ${violations.join(', ') || 'sem violações'}`);
+  const report = await b.evaluate(`(async () => {
+    const result = await axe.run(document, {runOnly: {type:'tag',values:['wcag2a','wcag2aa','wcag21aa']}});
+    return {
+      userAgent: navigator.userAgent, theme: document.documentElement.dataset.theme,
+      width: innerWidth, height: innerHeight,
+      violations: result.violations.map(v => ({id:v.id,impact:v.impact,description:v.description,helpUrl:v.helpUrl,
+        nodes:v.nodes.map(n => {
+          let element; try { element=document.querySelector(n.target[0]); } catch {}
+          const style=element ? getComputedStyle(element) : null;
+          const ancestors=[]; for(let e=element;e && ancestors.length<8;e=e.parentElement){const s=getComputedStyle(e);ancestors.push({tag:e.tagName,className:e.className,color:s.color,background:s.backgroundColor,opacity:s.opacity,animation:s.animationName});}
+          return {target:n.target,html:n.html,failureSummary:n.failureSummary,
+            checks:[...n.any,...n.all,...n.none].map(c=>({id:c.id,data:c.data,message:c.message})),
+            computed:style ? {color:style.color,background:style.backgroundColor,fontSize:style.fontSize,fontWeight:style.fontWeight,opacity:style.opacity} : null,ancestors};
+        })}))
+    };
+  })()`);
+  if (report.violations.length) console.log(`AXE_DIAGNOSTIC ${label} ${JSON.stringify(report)}`);
+  if (shots) writeFileSync(join(shots, `axe-${label.replace(/[^a-z0-9]+/gi, "-")}.json`), JSON.stringify(report, null, 2));
+  await check(report.violations.length === 0, `axe ${label}: ${report.violations.map(v=>v.id).join(', ') || 'sem violações'}`);
 };
 const setJustification = (value) => b.evaluate(`(() => { const area = document.querySelector('textarea'); if (!area) return false; Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set.call(area, ${JSON.stringify(value)}); area.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
 
@@ -266,9 +283,7 @@ for (const [width, dark] of [...[360,768,1024,1280,1440,1920].flatMap(width=>[[w
   for (const route of ["/", "/teachers", "/payments"]) {
   await b.go(base + route);
   await check(await waitFor("!!document.querySelector('aside') && !document.querySelector('[role=status]')"), `painel autorizado carregado em ${width}px`);
-  await b.evaluate(readFileSync(new URL("../../web/node_modules/axe-core/axe.min.js", import.meta.url), "utf8"));
-  const accessibility = await b.evaluate("(async () => (await axe.run(document, {runOnly: {type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21aa']}})).violations.map(v => v.id))()");
-  await check(accessibility.length === 0, `axe Admin ${width}px: ${accessibility.join(', ') || 'sem violações'}`);
+  await auditAccessibility(`Admin ${route} ${width}px ${dark ? "dark" : "light"}`);
   const geometry = await b.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth");
   await check(geometry, `sem overflow horizontal em ${width}px`);
   if (shots) await b.screenshot(join(shots, `admin-${route.replaceAll("/", "") || "dashboard"}-${width}-${dark ? "dark" : "light"}.png`));
