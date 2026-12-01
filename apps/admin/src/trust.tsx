@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Badge, Button, Card, ErrorState, LoadingState } from "@edusearch/ui";
+import { Badge, Button, Card, Dialog, ErrorState, LoadingState } from "@edusearch/ui";
 
 type Request = (path: string, init?: RequestInit) => Promise<Response>;
 type Row = Record<string, unknown>;
@@ -151,15 +151,15 @@ export function TrustMonitor({ request }: { request: Request }) {
 
       {detail && <Dossier detail={detail} onClose={() => setDetail(null)} onReprocess={() => setAction({ kind: "reprocess", id: String(detail.teacher_id) })} />}
       {action && (
-        <div className="modal" role="dialog" aria-modal="true" aria-label="Confirmar ação do Trust Engine">
+        <Dialog open onClose={() => { if (!busy) setAction(null); }} title="Confirmar ação do Trust Engine">
           <Card>
             <h2>{action.kind === "reprocess" ? "Reprocessar validação" : RESOLUTIONS.find(([v]) => v === action.resolution)?.[1]}</h2>
             <p>A justificativa fica registrada na auditoria. A revisão humana não aprova credenciamentos.</p>
-            <textarea value={justification} onChange={(e) => setJustification(e.target.value)} placeholder="Justificativa obrigatória" minLength={3} />
+            <textarea value={justification} onChange={(e) => setJustification(e.target.value)} placeholder="Justificativa obrigatória" aria-label="Justificativa" maxLength={500} minLength={3} />
             <Button onClick={() => void run()} disabled={busy || justification.trim().length < 3}>{busy ? "Enviando…" : "Confirmar"}</Button>
             <Button variant="secondary" disabled={busy} onClick={() => setAction(null)}>Cancelar</Button>
           </Card>
-        </div>
+        </Dialog>
       )}
     </div>
   );
@@ -203,7 +203,7 @@ function Dossier({ detail, onClose, onReprocess }: { detail: Row; onClose: () =>
   const jobs = (detail.jobs as Row[]) ?? [];
   const evidence = (jobs[0]?.evidence as Row[]) ?? [];
   return (
-    <div className="modal" role="dialog" aria-modal="true" aria-label="Dossiê de credenciamento">
+    <Dialog open onClose={onClose} title="Dossiê de credenciamento" size="lg">
       <Card className="dossier">
         <h2>{String(detail.teacher_name)} — {String(detail.status)}</h2>
         <p>{String(detail.qualification ?? "")} · {String(detail.institution ?? "")}</p>
@@ -216,6 +216,6 @@ function Dossier({ detail, onClose, onReprocess }: { detail: Row; onClose: () =>
         {detail.status === "pending_external" && <Button variant="secondary" onClick={onReprocess}>Reprocessar</Button>}
         <Button variant="secondary" onClick={onClose}>Fechar</Button>
       </Card>
-    </div>
+    </Dialog>
   );
 }

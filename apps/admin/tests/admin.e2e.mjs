@@ -5,7 +5,7 @@
  *
  * Uso: node tests/admin.e2e.mjs http://localhost:5195 ./screens
  */
-import { mkdirSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { launch, sleep } from "../../web/scripts/lib/cdp.mjs";
 
@@ -115,7 +115,7 @@ await b.send("Page.addScriptToEvaluateOnNewDocument", { source: MOCK });
 await b.go(base);
 await check(await waitFor("!!document.querySelector('[data-e2e-google]')"), "tela de login e GIS simulado disponíveis");
 await click("[data-e2e-google]");
-await check(await waitFor("document.querySelector('aside')?.textContent.includes('EduSearch Admin')"), "login autorizado valida /v1/admin/me");
+await check(await waitFor("!!document.querySelector('aside nav[aria-label]')"), "login autorizado valida /v1/admin/me");
 await check(await b.evaluate("window.__adminE2E.initialize === 1"), "GIS inicializado uma única vez");
 
 const documentNumber = () => b.evaluate("Number(sessionStorage.getItem('admin-e2e-document') || 0)");
@@ -124,7 +124,7 @@ const logOutDocument = await documentNumber();
 await b.evaluate("[...document.querySelectorAll('button')].find((b)=>b.textContent==='Sair')?.click()");
 await check(await waitForNewDocument(logOutDocument), "logout remove a sessão e reinicia a jornada administrativa");
 await click("[data-e2e-google]");
-await check(await waitFor("document.querySelector('aside')?.textContent.includes('EduSearch Admin')"), "novo login após logout valida o servidor");
+await check(await waitFor("!!document.querySelector('aside nav[aria-label]')"), "novo login após logout valida o servidor");
 
 for (const path of ["/students", "/teachers", "/trust", "/catalog", "/protection", "/lessons", "/payments", "/payout-accounts", "/notifications", "/audit", "/administrators"]) {
   await b.go(base + path);
@@ -134,20 +134,20 @@ for (const path of ["/students", "/teachers", "/trust", "/catalog", "/protection
 await b.go(base + "/teachers");
 await check(await waitFor("!![...document.querySelectorAll('button')].find((b)=>b.textContent==='Aprovar')"), "professor pendente expõe aprovação");
 await b.evaluate("[...document.querySelectorAll('button')].find((b)=>b.textContent==='Aprovar')?.click()");
-await check(await waitFor("!!document.querySelector('[role=dialog]')"), "confirmação de ação administrativa");
+await check(await waitFor("!!document.querySelector(':is(dialog[open],[role=dialog])')"), "confirmação de ação administrativa");
 await setJustification("Documentos verificados");
-await b.evaluate("[...document.querySelectorAll('[role=dialog] button')].find((b)=>b.textContent==='Confirmar')?.click()");
-await check(await waitFor("!document.querySelector('[role=dialog]') && window.__adminE2E.posts===1"), "aprovação atualiza a listagem sem reenvio");
+await b.evaluate("[...document.querySelectorAll(':is(dialog[open],[role=dialog]) button')].find((b)=>b.textContent==='Confirmar')?.click()");
+await check(await waitFor("!document.querySelector(':is(dialog[open],[role=dialog])') && window.__adminE2E.posts===1"), "aprovação atualiza a listagem sem reenvio");
 
 // Exercita as outras transições reais com o mesmo endpoint; cada caso começa no estado aplicável.
 for (const [state, label] of [["pending", "Rejeitar"], ["approved", "Suspender"], ["suspended", "Reativar"]]) {
   await b.evaluate(`window.__adminE2E.teacher.account_status=${JSON.stringify(state === "suspended" ? "suspended" : "active")};window.__adminE2E.teacher.verification_status=${JSON.stringify(state)};history.pushState({},'', '/students');window.dispatchEvent(new PopStateEvent('popstate'));setTimeout(()=>{history.pushState({},'', '/teachers');window.dispatchEvent(new PopStateEvent('popstate'))}, 50)`);
   await waitFor(`!![...document.querySelectorAll('button')].find((b)=>b.textContent===${JSON.stringify(label)})`);
   await b.evaluate(`([...document.querySelectorAll('button')].find((b)=>b.textContent===${JSON.stringify(label)}))?.click()`);
-  await waitFor("!!document.querySelector('[role=dialog]')");
+  await waitFor("!!document.querySelector(':is(dialog[open],[role=dialog])')");
   await setJustification("Operação autorizada");
-  await b.evaluate("[...document.querySelectorAll('[role=dialog] button')].find((b)=>b.textContent==='Confirmar')?.click()");
-  await check(await waitFor("!document.querySelector('[role=dialog]')"), `${label.toLowerCase()} envia uma mutação única`);
+  await b.evaluate("[...document.querySelectorAll(':is(dialog[open],[role=dialog]) button')].find((b)=>b.textContent==='Confirmar')?.click()");
+  await check(await waitFor("!document.querySelector(':is(dialog[open],[role=dialog])')"), `${label.toLowerCase()} envia uma mutação única`);
 }
 
 await b.evaluate("window.__adminE2E.api403=true;window.__adminE2E.teacher.verification_status='pending';window.__adminE2E.teacher.account_status='active';window.dispatchEvent(new PopStateEvent('popstate'))");
@@ -155,7 +155,7 @@ await b.evaluate("history.pushState({},'', '/students');window.dispatchEvent(new
 await waitFor("!![...document.querySelectorAll('button')].find((b)=>b.textContent==='Aprovar')");
 await b.evaluate("[...document.querySelectorAll('button')].find((b)=>b.textContent==='Aprovar')?.click()");
 await setJustification("Sem permissão");
-await b.evaluate("[...document.querySelectorAll('[role=dialog] button')].find((b)=>b.textContent==='Confirmar')?.click()");
+await b.evaluate("[...document.querySelectorAll(':is(dialog[open],[role=dialog]) button')].find((b)=>b.textContent==='Confirmar')?.click()");
 await check(await waitFor("document.body.textContent.includes('não possui permissão')"), "HTTP 403 fica restrito à operação");
 
 await b.evaluate("window.__adminE2E.api403=false;window.__adminE2E.network=true;history.replaceState({},'', '/payments');window.dispatchEvent(new PopStateEvent('popstate'))");
@@ -177,7 +177,7 @@ await check(await waitFor("!!document.querySelector('[data-testid=trust-monitor]
 await check(await b.evaluate("document.querySelector('[data-testid=trust-monitor]').textContent.includes('Aguardando fonte oficial')"), "Trust Engine: contadores exibidos");
 await check(await b.evaluate("![...document.querySelectorAll('[data-testid=trust-monitor] button')].some(x => /aprovar/i.test(x.textContent) && !/não aprovar/i.test(x.textContent))"), "Trust Engine: nenhuma ação humana de aprovação");
 await b.evaluate("[...document.querySelectorAll('button')].find(x => x.textContent === 'Evidências')?.click()");
-await check(await waitFor("document.querySelector('[aria-label=\"Dossiê de credenciamento\"]')?.textContent.includes('identity.trusted_source_unavailable')"), "Trust Engine: evidências do dossiê sem conteúdo de documento");
+await check(await waitFor("document.querySelector('dialog[open]')?.textContent.includes('identity.trusted_source_unavailable')"), "Trust Engine: evidências do dossiê sem conteúdo de documento");
 if (shots) await b.screenshot(join(shots, "admin-trust-dossier.png"));
 await b.evaluate("[...document.querySelectorAll('button')].find(x => x.textContent === 'Fechar')?.click()");
 await b.evaluate("[...document.querySelectorAll('button')].find(x => x.textContent === 'Reprocessar')?.click()");
@@ -190,7 +190,7 @@ await check(await waitFor("!!document.querySelector('[data-testid=lesson-protect
 await check(await b.evaluate("document.querySelector('[data-testid=lesson-protection-monitor]').textContent.includes('Exposição da plataforma')"), "Proteção de Aula: valores bloqueados e exposição exibidos");
 await check(await b.evaluate("![...document.querySelectorAll('[data-testid=lesson-protection-monitor] button')].some(x => /estornar|reembolsar agora/i.test(x.textContent))"), "Proteção de Aula: nenhuma ação de estorno automático");
 await b.evaluate("[...document.querySelectorAll('button')].find(x => x.textContent === 'Evidências')?.click()");
-await check(await waitFor("document.querySelector('[aria-label=\"Caso da aula\"]')?.textContent.includes('O professor não entrou na chamada.')"), "Proteção de Aula: evidências de presença, contestação e ledger");
+await check(await waitFor("document.querySelector('dialog[open]')?.textContent.includes('O professor não entrou na chamada.')"), "Proteção de Aula: evidências de presença, contestação e ledger");
 if (shots) await b.screenshot(join(shots, "admin-protecao-caso.png"));
 await b.evaluate("[...document.querySelectorAll('button')].find(x => x.textContent === 'Fechar')?.click()");
 await b.evaluate("[...document.querySelectorAll('button')].find(x => x.textContent === 'Não realizada: reembolso devido')?.click()");
@@ -234,10 +234,13 @@ for (const [width, dark] of [[320,true],[360,false],[390,false],[768,true],[1024
 }
 await b.viewport(1440, { dark: false });
 
-for (const [width, dark] of [[1440,false],[768,true],[390,false],[320,true]]) {
+for (const [width, dark] of [[1920,false],[1920,true],[1440,false],[768,true],[390,false],[320,true]]) {
   await b.viewport(width, { dark });
   await b.go(base + "/teachers");
   await check(await waitFor("!!document.querySelector('aside') && !document.querySelector('[role=status]')"), `painel autorizado carregado em ${width}px`);
+  await b.evaluate(readFileSync(new URL("../../web/node_modules/axe-core/axe.min.js", import.meta.url), "utf8"));
+  const accessibility = await b.evaluate("(async () => (await axe.run(document, {runOnly: {type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21aa']}})).violations.map(v => v.id))()");
+  await check(accessibility.length === 0, `axe Admin ${width}px: ${accessibility.join(', ') || 'sem violações'}`);
   const geometry = await b.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth");
   await check(geometry, `sem overflow horizontal em ${width}px`);
   if (shots) await b.screenshot(join(shots, `admin-${width}-${dark ? "dark" : "light"}.png`));
