@@ -56,11 +56,11 @@ export type Features = {
    */
   profilePersistence: Stage;
   /**
-   * Agenda real (Fase 3A): Google Agenda/Meet do professor, disponibilidade e aulas de TESTE.
-   * Padrão "off". Exige a persistência real do perfil. Nunca passa de "testing" nesta fase
-   * (aulas comerciais e pagamentos seguem desligados). A API tem o próprio interruptor.
+   * Agenda real: Google Agenda/Meet do professor, disponibilidade e aulas.
+   * Padrão "off". Exige persistência e autenticação reais. Produção exige documentos
+   * publicados e pré-requisitos em produção. A API tem o próprio interruptor.
    */
-  scheduling: "off" | "testing";
+  scheduling: Stage;
   /**
    * Pagamentos Pix reais (Fase 5): "off" (padrão) | "sandbox" (Modo Teste da AbacatePay, sem
    * dinheiro real) | "production". Exige a agenda real. "production" exige documentos publicados;
@@ -84,7 +84,8 @@ export function resolveFeatures(env: FeatureEnv, inputs: FeatureInputs): Feature
   const realAuth = googleAuth !== "off" || emailAuth !== "off";
   const profilePersistence = realAuth ? guard(parseStage(env.VITE_STAGE_PROFILE_PERSISTENCE, "off"), inputs.legalPublished) : "off";
   const schedulingStage = profilePersistence !== "off" ? parseStage(env.VITE_STAGE_SCHEDULING, "off") : "off";
-  const scheduling = schedulingStage === "off" ? "off" : "testing";
+  const authStage = min(googleAuth === "off" ? emailAuth : googleAuth, profilePersistence);
+  const scheduling = min(guard(schedulingStage, inputs.legalPublished), authStage);
   const paymentsStage = scheduling === "off" ? "off" : parsePaymentsStage(env.VITE_STAGE_PAYMENTS);
   const payments = paymentsStage === "production" && !inputs.legalPublished ? "off" : paymentsStage;
   return {

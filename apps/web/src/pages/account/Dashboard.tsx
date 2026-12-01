@@ -168,14 +168,15 @@ function TeacherStatus({ teacher }: { teacher: NonNullable<Me["onboarding"]["tea
   );
 }
 
-/** Uma linha sobre o piloto: aulas sem cobrança e pagamentos desligados (bloqueio comercial mantido). */
+/** Disponibilidade dos recursos conforme os estágios efetivos do build. */
 function PilotNote() {
+  if (FEATURES.scheduling === "production") return null;
   return (
     <p className="flex items-center gap-2 px-1 text-xs text-fg-muted" data-testid="pilot-note">
       <ShieldIcon className="h-3.5 w-3.5 shrink-0" />
       {FEATURES.scheduling !== "off"
-        ? "Piloto EduSearch: aulas sem cobrança; pagamentos desativados."
-        : "Piloto EduSearch: agendamento e pagamentos ainda não estão disponíveis."}
+        ? "Agenda em fase de testes. Consulte o ambiente de cada pagamento nos detalhes."
+        : "Agendamento indisponível neste ambiente."}
     </p>
   );
 }

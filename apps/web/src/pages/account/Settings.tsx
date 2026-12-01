@@ -80,11 +80,11 @@ export default function AccountSettings() {
             <div className="flex flex-wrap gap-2">
               <Badge tone="primary">Sessão autenticada</Badge>
               {session?.emailVerified && <Badge tone="success">E-mail verificado pelo Google</Badge>}
-              <Badge tone="warning">Ambiente de testes</Badge>
+              {(FEATURES.googleAuth === "testing" || FEATURES.profilePersistence === "testing") && <Badge tone="warning">Conta em fase de testes</Badge>}
             </div>
             <p className="text-sm leading-relaxed text-fg-muted">
               Sua sessão é renovada automaticamente enquanto o aplicativo estiver em uso. Se ela expirar, pediremos que
-              você entre novamente com o Google. Nenhuma permissão de Agenda, Meet, Drive ou Gmail foi solicitada.
+              você entre novamente com o Google. O login usa sua identidade Google. A conexão com Google Agenda e Meet é autorizada separadamente pelo professor e pode ser consultada ou desconectada em Minha agenda.
             </p>
             <Button variant="danger" onClick={exit} loading={leaving}>
               <LogoutIcon className="h-4 w-4" />

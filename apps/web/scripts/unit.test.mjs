@@ -546,6 +546,10 @@ describe("estágios por recurso", () => {
     assert.equal(resolveFeatures(on, ready).scheduling, "testing");
     const prod = { VITE_STAGE_PROFILE_PERSISTENCE: "production", VITE_STAGE_SCHEDULING: "production" };
     assert.equal(resolveFeatures(prod, { ...ready, legalPublished: true }).scheduling, "testing");
+    const full = { ...prod, VITE_STAGE_GOOGLE_AUTH: "production" };
+    assert.equal(resolveFeatures(full, { ...ready, legalPublished: true }).scheduling, "production");
+    assert.equal(resolveFeatures(full, ready).scheduling, "testing");
+    assert.equal(resolveFeatures(full, { ...ready, googleReady: false }).scheduling, "off");
     assert.equal(resolveFeatures({ ...on, VITE_STAGE_SCHEDULING: "sim" }, ready).scheduling, "off");
   });
   test("valores inválidos caem no padrão", () => {
