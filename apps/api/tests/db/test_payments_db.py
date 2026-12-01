@@ -1094,8 +1094,8 @@ def test_suspended_teacher_receives_no_new_bookings(client, people, abacate, adm
         with pytest.raises(psycopg.errors.RaiseException) as exc:
             admin.execute(
                 "insert into public.lessons (teacher_id, student_id, subject_id, starts_at, ends_at,"
-                " idempotency_key) select %s, %s, id, now() + interval '4 days',"
-                " now() + interval '4 days 1 hour', gen_random_uuid()"
+                " idempotency_key) select %s, %s, id, (date_trunc('day', now() at time zone 'America/Sao_Paulo') + interval '4 days 12 hours') at time zone 'America/Sao_Paulo',"
+                " (date_trunc('day', now() at time zone 'America/Sao_Paulo') + interval '4 days 13 hours') at time zone 'America/Sao_Paulo', gen_random_uuid()"
                 " from public.subjects where slug = 'matematica'",
                 (teacher, people["s1"]),
             )
@@ -1129,8 +1129,8 @@ def test_uncredentialed_teacher_cannot_receive_bookings(people, admin) -> None:
     with pytest.raises(psycopg.errors.RaiseException) as exc:
         admin.execute(
             "insert into public.lessons (teacher_id, student_id, subject_id, starts_at, ends_at,"
-            " idempotency_key) select %s, %s, id, now() + interval '4 days',"
-            " now() + interval '4 days 1 hour', gen_random_uuid()"
+            " idempotency_key) select %s, %s, id, (date_trunc('day', now() at time zone 'America/Sao_Paulo') + interval '4 days 12 hours') at time zone 'America/Sao_Paulo',"
+            " (date_trunc('day', now() at time zone 'America/Sao_Paulo') + interval '4 days 13 hours') at time zone 'America/Sao_Paulo', gen_random_uuid()"
             " from public.subjects where slug = 'matematica'",
             (teacher, people["s1"]),
         )
