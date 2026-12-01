@@ -10,6 +10,7 @@ import { NONCE_MAX_AGE_MS, NonceVault, checkCredential, classifySupabaseError, c
 import { toAuthenticatedProfile, toSessionInfo, type AuthenticatedProfile, type SessionInfo } from "../lib/auth/profile";
 import { getSupabase } from "../lib/auth/supabase";
 import { FEATURES } from "../lib/features";
+import { clearCatalogDrafts } from "../lib/catalogDraft";
 
 /**
  * Sessão AUTENTICADA: Google Identity Services (ID token) + Supabase Auth,
@@ -213,6 +214,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     leavingRef.current = true;
     // Antes de qualquer mudança de estado: RequireAuth da tela atual não deve gravar `next`.
     setSignedOutByUser(true);
+    clearCatalogDrafts();
     try {
       const sb = await client();
       // "local": encerra a sessão deste dispositivo e revoga o refresh token dele.

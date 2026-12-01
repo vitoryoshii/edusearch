@@ -92,6 +92,11 @@ export type StudentDraft = {
 export type TeacherDraft = {
   bio: string;
   subjects: string[];
+  /** Níveis atendidos por disciplina (catálogo acadêmico); vazio = não informado. */
+  subjectLevels: Record<string, Level[]>;
+  /** Especialidades do catálogo (slugs). Não credenciam: a verificação é do servidor. */
+  specialtySlugs: string[];
+  /** Texto livre legado ("Especialidades"), preservado para cadastros existentes. */
   specialties: string;
   education: string;
   experience: ExperienceRange | null;
@@ -119,6 +124,8 @@ export const emptyStudentDraft = (): StudentDraft => ({
 export const emptyTeacherDraft = (): TeacherDraft => ({
   bio: "",
   subjects: [],
+  subjectLevels: {},
+  specialtySlugs: [],
   specialties: "",
   education: "",
   experience: null,
@@ -285,6 +292,8 @@ export function studentPayloadToDraft(p: StudentApiShape): StudentDraft {
 export type TeacherApiShape = {
   bio: string;
   subjects: string[];
+  subject_levels?: Record<string, Level[]>;
+  specialty_slugs?: string[];
   specialties: string | null;
   academic_background: string;
   experience: ExperienceRange;
@@ -301,9 +310,13 @@ export type TeacherApiShape = {
 export function teacherDraftToPayload(d: TeacherDraft): TeacherApiShape {
   const cents = parsePriceToCents(d.price);
   if (cents === null || !d.experience || !d.modality) throw new Error("rascunho do professor incompleto");
+  // Só níveis de disciplinas escolhidas (o servidor recusa os demais).
+  const subjectLevels = Object.fromEntries(Object.entries(d.subjectLevels).filter(([s, l]) => d.subjects.includes(s) && l.length));
   return {
     bio: d.bio.trim(),
     subjects: [...d.subjects],
+    subject_levels: subjectLevels,
+    specialty_slugs: [...d.specialtySlugs],
     specialties: optionalText(d.specialties),
     academic_background: d.education.trim(),
     experience: d.experience,
@@ -321,6 +334,8 @@ export function teacherPayloadToDraft(p: TeacherApiShape): TeacherDraft {
   return {
     bio: p.bio,
     subjects: [...p.subjects],
+    subjectLevels: Object.fromEntries(Object.entries(p.subject_levels ?? {}).map(([s, l]) => [s, [...l]])),
+    specialtySlugs: [...(p.specialty_slugs ?? [])],
     specialties: p.specialties ?? "",
     education: p.academic_background,
     experience: p.experience,

@@ -1,7 +1,10 @@
 """Seed do Catálogo Acadêmico V1: dados reais e a migration idempotente gerada a partir deles.
 
     python scripts/catalog_seed.py   (em apps/api) → regrava
-    supabase/migrations/20261202090200_academic_catalog_seed.sql
+    supabase/migrations/20261202090500_academic_catalog_seed_v1_1.sql
+
+A carga inicial (20261202090200) já está em main e não é editada: esta migration leva o banco ao
+estado descrito aqui (adiciona o que falta e move só as disciplinas reorganizadas na V1.1).
 
 O CI confere que a migration está em dia com estes dados e que não há duplicidades (nomes, slugs,
 chaves sem acento, sinônimos que colidem com nomes). Idempotente: ``on conflict do nothing`` —
@@ -20,7 +23,11 @@ sys.path.insert(0, str(API))
 from app.catalog import catalog_key, catalog_slug  # noqa: E402
 
 REPO = API.parents[1]
-OUTPUT = REPO / "supabase" / "migrations" / "20261202090200_academic_catalog_seed.sql"
+OUTPUT = REPO / "supabase" / "migrations" / "20261202090500_academic_catalog_seed_v1_1.sql"
+# Categorias da carga inicial que foram reorganizadas na V1.1: só disciplinas delas são movidas
+# (nenhuma categoria escolhida no Admin é sobrescrita). "ciencias-exatas" foi dividida em duas.
+RESTRUCTURED = ("ciencias-exatas", "ciencias-humanas", "cursos-tecnicos", "habilidades-e-lazer")
+RETIRED = ("ciencias-exatas",)
 
 # Disciplinas já existentes (migration 20261119120000): slug e nome não mudam.
 LEGACY = {
@@ -55,13 +62,16 @@ CATEGORIES: list[tuple[str, str, str, list[S]]] = [
         s("História"), s("Geografia"), s("Filosofia"), s("Sociologia"), s("Artes"), s("Educação Física"),
         s("Alfabetização", "Letramento"),
     ]),
-    ("ciencias-exatas", "Ciências exatas", "Matemática, física e química do ensino superior.", [
+    ("matematica-e-estatistica", "Matemática e estatística", "Matemática do ensino superior, estatística e otimização.", [
         s("Cálculo Diferencial e Integral", "Cálculo", "Cálculo I"), s("Cálculo Vetorial", "Cálculo III"),
         s("Álgebra Linear"), s("Geometria Analítica"), s("Equações Diferenciais", "EDO"), s("Estatística"),
         s("Probabilidade"), s("Matemática Discreta"), s("Análise Real"), s("Cálculo Numérico", "Métodos Numéricos"),
-        s("Pesquisa Operacional"), s("Mecânica Clássica"), s("Eletromagnetismo"), s("Física Moderna"),
-        s("Mecânica Quântica", "Física Quântica"), s("Química Orgânica"), s("Química Inorgânica"),
-        s("Química Analítica"), s("Físico-Química"), s("Astronomia"), s("Geologia"),
+        s("Pesquisa Operacional"),
+    ]),
+    ("fisica-quimica-e-terra", "Física, química e ciências da Terra", "Física, química e geociências do ensino superior.", [
+        s("Mecânica Clássica"), s("Eletromagnetismo"), s("Física Moderna"), s("Mecânica Quântica", "Física Quântica"),
+        s("Química Orgânica"), s("Química Inorgânica"), s("Química Analítica"), s("Físico-Química"),
+        s("Astronomia"), s("Geologia"),
     ]),
     ("engenharias", "Engenharias", "Disciplinas dos cursos de engenharia.", [
         s("Desenho Técnico"), s("Resistência dos Materiais"), s("Mecânica Geral", "Estática"), s("Termodinâmica"),
@@ -72,6 +82,10 @@ CATEGORIES: list[tuple[str, str, str, list[S]]] = [
         s("Processos de Fabricação"), s("Elementos de Máquinas"), s("Sinais e Sistemas"),
         s("Engenharia Econômica"), s("Sistemas Embarcados", "Microcontroladores", "Arduino"),
         s("Instrumentação Industrial"),
+    ]),
+    ("arquitetura-e-urbanismo", "Arquitetura e urbanismo", "Projeto, urbanismo, paisagismo e tecnologia da construção.", [
+        s("Projeto Arquitetônico"), s("Urbanismo", "Planejamento Urbano"), s("Paisagismo"), s("Conforto Ambiental"),
+        s("BIM", "Modelagem da Informação da Construção"), s("História da Arquitetura"), s("Técnicas Construtivas"),
     ]),
     ("tecnologia", "Tecnologia e computação", "Programação, dados, infraestrutura e ferramentas digitais.", [
         s("Programação", "Programação de computadores"), s("Lógica de Programação"),
@@ -109,6 +123,10 @@ CATEGORIES: list[tuple[str, str, str, list[S]]] = [
         s("Teatro", "Artes Cênicas"), s("Dança"), s("Balé", "Ballet"), s("História da Arte"), s("Escultura"),
         s("Cerâmica"), s("Modelagem 3D"), s("Animação"), s("Caligrafia"), s("Costura"), s("Design de Interiores"),
     ]),
+    ("comunicacao-e-midias", "Comunicação e mídias", "Jornalismo, publicidade, conteúdo e roteiro.", [
+        s("Jornalismo"), s("Publicidade e Propaganda"), s("Relações Públicas"), s("Produção de Conteúdo Digital"),
+        s("Roteiro"),
+    ]),
     ("negocios-e-financas", "Negócios e finanças", "Gestão, economia, contabilidade e mercado.", [
         s("Administração"), s("Contabilidade"), s("Contabilidade de Custos"), s("Economia"), s("Microeconomia"),
         s("Macroeconomia"), s("Matemática Financeira"), s("Finanças Pessoais", "Educação Financeira"),
@@ -131,15 +149,21 @@ CATEGORIES: list[tuple[str, str, str, list[S]]] = [
         s("Saúde Pública", "Saúde Coletiva"), s("Enfermagem"), s("Nutrição"), s("Primeiros Socorros"),
     ]),
     ("ciencias-humanas", "Ciências humanas e sociais", "Humanidades e ciências sociais do ensino superior.", [
-        s("Psicologia"), s("Antropologia"), s("Ciência Política"), s("Pedagogia"), s("Didática"),
-        s("Metodologia Científica"), s("Linguística"), s("Teoria Literária"), s("Relações Internacionais"),
-        s("Jornalismo"), s("Teologia"), s("Educação Inclusiva", "Educação Especial"),
+        s("Psicologia"), s("Antropologia"), s("Ciência Política"), s("Metodologia Científica"), s("Linguística"),
+        s("Teoria Literária"), s("Relações Internacionais"), s("Teologia"),
+    ]),
+    ("educacao-e-docencia", "Educação e docência", "Formação de professores, pedagogia e educação inclusiva.", [
+        s("Pedagogia"), s("Didática"), s("Educação Inclusiva", "Educação Especial"), s("Psicopedagogia"),
+        s("Tecnologias Educacionais"), s("Educação Infantil"),
+    ]),
+    ("ciencias-agrarias-e-ambientais", "Ciências agrárias e ambientais", "Produção agropecuária, solo e meio ambiente.", [
+        s("Agronomia"), s("Zootecnia"), s("Ciência do Solo"), s("Gestão Ambiental"), s("Silvicultura"),
+        s("Agropecuária"),
     ]),
     ("cursos-tecnicos", "Cursos técnicos", "Formação técnica e profissionalizante.", [
         s("Eletrotécnica"), s("Mecatrônica"), s("Edificações"), s("Segurança do Trabalho"),
         s("Instalações Elétricas"), s("Mecânica Automotiva"), s("Refrigeração e Climatização"), s("Soldagem"),
         s("Radiologia"), s("Análises Clínicas"), s("Automação Industrial", "CLP"), s("Gastronomia"),
-        s("Agropecuária"),
     ]),
     ("concursos", "Concursos públicos", "Disciplinas típicas de editais.", [
         s("Raciocínio Lógico", "Raciocínio Lógico-Matemático", "RLM"), s("Atualidades"),
@@ -152,63 +176,208 @@ CATEGORIES: list[tuple[str, str, str, list[S]]] = [
         s("Orientação de Carreira", "Orientação Vocacional"), s("Liderança"), s("Negociação"),
         s("Inteligência Emocional"), s("Produtividade e Gestão do Tempo"),
     ]),
+    ("esportes-e-atividades-fisicas", "Esportes e atividades físicas", "Modalidades com professor ou instrutor.", [
+        s("Natação"), s("Yoga"), s("Pilates"), s("Treinamento Funcional"), s("Musculação"), s("Judô"),
+        s("Jiu-jitsu", "Jiu-jitsu brasileiro"), s("Tênis"),
+    ]),
     ("habilidades-e-lazer", "Habilidades e lazer", "Jogos, culinária, bem-estar e artesanato.", [
-        s("Xadrez"), s("Culinária"), s("Yoga"), s("Meditação"), s("Tricô e Crochê"), s("Natação"),
+        s("Xadrez"), s("Culinária"), s("Meditação"), s("Tricô e Crochê"),
     ]),
 ]
 
 # (nome, slug da disciplina ou None para especialidade geral)
 SPECIALTIES: list[tuple[str, str | None]] = [
+    # Gerais
     ("ENEM", None), ("Vestibulares tradicionais", None), ("Reforço escolar", None),
     ("Educação de Jovens e Adultos (EJA)", None), ("Aprendizagem inclusiva (TDAH, dislexia, TEA)", None),
-    ("Residência médica", None), ("Revalida", None), ("Exame da OAB – 1ª fase", None),
+    ("Residência médica", None), ("Residência multiprofissional em saúde", None), ("Revalida", None),
+    ("Exame da OAB – 1ª fase", None), ("Aulas para crianças", None), ("Homeschooling", None),
+    # Educação básica
     ("Matemática básica", "matematica"), ("Álgebra", "matematica"), ("Geometria", "matematica"),
-    ("Trigonometria", "matematica"), ("Funções", "matematica"), ("Análise combinatória", "matematica"),
-    ("OBMEP", "matematica"), ("Matemática para concursos", "matematica"),
+    ("Geometria espacial", "matematica"), ("Trigonometria", "matematica"), ("Funções", "matematica"),
+    ("Análise combinatória", "matematica"), ("Frações e porcentagem", "matematica"),
+    ("Progressões aritméticas e geométricas", "matematica"), ("Matrizes e determinantes", "matematica"),
+    ("Logaritmos", "matematica"), ("Números complexos", "matematica"), ("OBMEP", "matematica"),
+    ("Matemática para concursos", "matematica"),
     ("Gramática", "portugues"), ("Interpretação de texto", "portugues"), ("Português para concursos", "portugues"),
+    ("Ortografia e acentuação", "portugues"), ("Concordância e regência", "portugues"), ("Crase", "portugues"),
+    ("Pontuação", "portugues"), ("Sintaxe", "portugues"),
     ("Redação para o ENEM", "redacao"), ("Redação para vestibulares", "redacao"), ("Redação oficial", "redacao"),
+    ("Redação para concursos", "redacao"), ("Revisão de textos", "redacao"),
     ("Literatura brasileira", "literatura"), ("Literatura portuguesa", "literatura"),
+    ("Obras obrigatórias de vestibulares", "literatura"), ("Análise literária", "literatura"),
     ("Cinemática e dinâmica", "fisica"), ("Eletricidade", "fisica"), ("Óptica", "fisica"), ("Termologia", "fisica"),
-    ("Ondulatória", "fisica"), ("Olimpíada Brasileira de Física (OBF)", "fisica"),
+    ("Ondulatória", "fisica"), ("Hidrostática", "fisica"), ("Gravitação", "fisica"),
+    ("Olimpíada Brasileira de Física (OBF)", "fisica"),
     ("Estequiometria", "quimica"), ("Eletroquímica", "quimica"), ("Química orgânica no ensino médio", "quimica"),
+    ("Soluções", "quimica"), ("Termoquímica", "quimica"), ("Cinética química", "quimica"),
+    ("Equilíbrio químico", "quimica"), ("Química ambiental", "quimica"),
     ("Citologia", "biologia"), ("Ecologia", "biologia"), ("Evolução", "biologia"), ("Botânica", "biologia"),
-    ("Zoologia", "biologia"),
+    ("Zoologia", "biologia"), ("Biologia molecular", "biologia"), ("Biotecnologia", "biologia"),
+    ("Corpo humano", "ciencias"), ("Experimentos de ciências", "ciencias"),
     ("História do Brasil", "historia"), ("História geral", "historia"), ("História contemporânea", "historia"),
+    ("História antiga", "historia"), ("História medieval", "historia"), ("História da América", "historia"),
+    ("História da África", "historia"),
     ("Geopolítica", "geografia"), ("Cartografia", "geografia"), ("Geografia física", "geografia"),
-    ("Cálculo para engenharia", "calculo-diferencial-e-integral"), ("Estatística para concursos", "estatistica"),
+    ("Geografia humana", "geografia"), ("Geografia do Brasil", "geografia"), ("Climatologia", "geografia"),
+    ("Ética", "filosofia"), ("Filosofia política", "filosofia"), ("Lógica formal", "filosofia"),
+    ("Filosofia antiga", "filosofia"), ("Sociologia clássica", "sociologia"), ("Movimentos sociais", "sociologia"),
+    ("Método fônico", "alfabetizacao"), ("Consciência fonológica", "alfabetizacao"),
+    # Matemática e estatística; física e química do ensino superior
+    ("Limites e derivadas", "calculo-diferencial-e-integral"), ("Integrais", "calculo-diferencial-e-integral"),
+    ("Séries", "calculo-diferencial-e-integral"), ("Cálculo para engenharia", "calculo-diferencial-e-integral"),
+    ("Autovalores e autovetores", "algebra-linear"), ("Inferência estatística", "estatistica"),
+    ("Regressão linear", "estatistica"), ("Estatística para concursos", "estatistica"),
+    ("Mecânica lagrangiana", "mecanica-classica"), ("Reações orgânicas", "quimica-organica"),
+    ("Nomenclatura orgânica", "quimica-organica"),
+    # Engenharias e arquitetura
+    ("AutoCAD", "desenho-tecnico"), ("Leitura de projetos", "desenho-tecnico"),
+    ("Análise de circuitos CC", "circuitos-eletricos"), ("Circuitos CA", "circuitos-eletricos"),
+    ("FPGA e VHDL", "eletronica-digital"), ("Projetos com Arduino", "sistemas-embarcados"),
+    ("ESP32 e IoT", "sistemas-embarcados"), ("Raspberry Pi", "sistemas-embarcados"),
+    ("Georreferenciamento", "topografia"), ("Dimensionamento de vigas e lajes", "concreto-armado"),
+    ("Revit", "bim"), ("Renderização (Lumion e V-Ray)", "projeto-arquitetonico"),
+    ("Acessibilidade (NBR 9050)", "projeto-arquitetonico"), ("Plano diretor", "urbanismo"),
+    # Tecnologia
+    ("Programação para iniciantes", "programacao"), ("Programação para crianças", "programacao"),
+    ("Portugol", "logica-de-programacao"), ("Programação competitiva", "algoritmos-e-estruturas-de-dados"),
+    ("Entrevistas técnicas de programação", "algoritmos-e-estruturas-de-dados"),
+    ("Análise de dados com pandas", "python"), ("Django", "python"), ("FastAPI", "python"),
+    ("Automação com Python", "python"), ("Web scraping", "python"), ("Python para finanças", "python"),
+    ("React", "javascript"), ("Node.js", "javascript"), ("Vue.js", "javascript"), ("Next.js", "javascript"),
+    ("Angular", "typescript"), ("NestJS", "typescript"), ("Spring Boot", "java"),
+    ("Programação orientada a objetos", "java"), (".NET", "csharp"), ("Unity com C#", "csharp"),
+    ("Laravel", "php"), ("WordPress", "php"), ("Ruby on Rails", "ruby"),
+    ("Visualização de dados com ggplot2", "linguagem-r"), ("PostgreSQL", "sql-e-bancos-de-dados"),
+    ("MySQL", "sql-e-bancos-de-dados"), ("MongoDB e NoSQL", "sql-e-bancos-de-dados"),
+    ("Modelagem de dados", "sql-e-bancos-de-dados"), ("Tailwind CSS", "html-e-css"),
+    ("Acessibilidade web", "html-e-css"), ("APIs REST", "desenvolvimento-web"),
+    ("Arquitetura de microsserviços", "desenvolvimento-back-end"), ("Flutter", "desenvolvimento-mobile"),
+    ("React Native", "desenvolvimento-mobile"), ("Android nativo", "desenvolvimento-mobile"),
+    ("iOS nativo", "desenvolvimento-mobile"), ("Análise exploratória de dados", "ciencia-de-dados"),
+    ("Dashboards", "analise-de-dados"), ("Tableau", "analise-de-dados"), ("Looker Studio", "analise-de-dados"),
+    ("Visão computacional", "machine-learning"), ("Processamento de linguagem natural", "machine-learning"),
+    ("Scikit-learn", "machine-learning"), ("MLOps", "machine-learning"),
+    ("IA generativa e LLMs", "inteligencia-artificial"), ("Engenharia de prompts", "inteligencia-artificial"),
+    ("PyTorch", "deep-learning"), ("TensorFlow", "deep-learning"),
+    ("AWS", "computacao-em-nuvem"), ("Microsoft Azure", "computacao-em-nuvem"), ("Google Cloud", "computacao-em-nuvem"),
+    ("Docker", "devops"), ("Kubernetes", "devops"), ("CI/CD", "devops"), ("Terraform", "devops"),
+    ("CCNA", "redes-de-computadores"), ("Testes de invasão (pentest)", "seguranca-da-informacao"),
+    ("Segurança em aplicações web (OWASP)", "seguranca-da-informacao"), ("CompTIA Security+", "seguranca-da-informacao"),
+    ("Shell script", "linux"), ("Certificação LPI", "linux"), ("Fluxos de trabalho com Git", "git-e-controle-de-versao"),
+    ("Arquitetura de software", "engenharia-de-software"), ("Código limpo e refatoração", "engenharia-de-software"),
+    ("UML e modelagem", "engenharia-de-software"), ("Testes automatizados", "testes-de-software"),
+    ("Testes end-to-end", "testes-de-software"), ("Fórmulas avançadas", "excel"), ("Tabelas dinâmicas", "excel"),
+    ("VBA e macros", "excel"), ("Power Query", "excel"), ("Excel para finanças", "excel"),
+    ("DAX", "power-bi"), ("Informática para idosos", "informatica-basica"), ("Digitação", "informatica-basica"),
+    ("Microsoft Word", "pacote-office"), ("PowerPoint", "pacote-office"), ("Google Workspace", "pacote-office"),
+    ("Unreal Engine", "desenvolvimento-de-jogos"), ("Godot", "desenvolvimento-de-jogos"),
+    ("Robótica educacional", "robotica"), ("Olimpíada Brasileira de Robótica (OBR)", "robotica"),
+    # Idiomas
     ("Conversação em inglês", "ingles"), ("Inglês para negócios", "ingles"), ("TOEFL", "ingles"),
     ("IELTS", "ingles"), ("Exames de Cambridge", "ingles"), ("Inglês para viagens", "ingles"),
     ("Inglês para crianças", "ingles"), ("Pronúncia em inglês", "ingles"), ("Entrevistas de emprego em inglês", "ingles"),
-    ("Conversação em espanhol", "espanhol"), ("DELE", "espanhol"), ("Espanhol para negócios", "espanhol"),
-    ("DELF e DALF", "frances"), ("Goethe-Zertifikat", "alemao"), ("JLPT", "japones"), ("HSK", "mandarim"),
-    ("Celpe-Bras", "portugues-para-estrangeiros"),
-    ("Análise de dados com pandas", "python"), ("Django", "python"), ("FastAPI", "python"),
-    ("Automação com Python", "python"), ("React", "javascript"), ("Node.js", "javascript"), ("Vue.js", "javascript"),
-    ("Angular", "typescript"), ("Spring Boot", "java"), ("PostgreSQL", "sql-e-bancos-de-dados"),
-    ("Modelagem de dados", "sql-e-bancos-de-dados"), ("Fórmulas avançadas", "excel"), ("Tabelas dinâmicas", "excel"),
-    ("VBA e macros", "excel"), ("Flutter", "desenvolvimento-mobile"), ("React Native", "desenvolvimento-mobile"),
-    ("AWS", "computacao-em-nuvem"), ("Microsoft Azure", "computacao-em-nuvem"), ("Google Cloud", "computacao-em-nuvem"),
-    ("Docker", "devops"), ("Kubernetes", "devops"), ("Visão computacional", "machine-learning"),
-    ("Processamento de linguagem natural", "machine-learning"), ("Testes de invasão (pentest)", "seguranca-da-informacao"),
+    ("Inglês para TI", "ingles"), ("Inglês acadêmico", "ingles"), ("Inglês para aviação (ICAO)", "ingles"),
+    ("Conversação em espanhol", "espanhol"), ("DELE", "espanhol"), ("SIELE", "espanhol"),
+    ("Espanhol para negócios", "espanhol"), ("DELF e DALF", "frances"), ("Conversação em francês", "frances"),
+    ("Goethe-Zertifikat", "alemao"), ("Conversação em alemão", "alemao"), ("CELI e CILS", "italiano"),
+    ("JLPT", "japones"), ("Hiragana e katakana", "japones"), ("Kanji", "japones"), ("HSK", "mandarim"),
+    ("Pinyin e pronúncia", "mandarim"), ("TOPIK", "coreano"), ("TORFL", "russo"),
+    ("Celpe-Bras", "portugues-para-estrangeiros"), ("Português para hispanofalantes", "portugues-para-estrangeiros"),
+    ("Prolibras", "libras"), ("Latim jurídico", "latim"),
+    # Música
     ("Piano clássico", "piano"), ("Piano popular", "piano"), ("Violão popular", "violao"),
     ("Violão clássico", "violao"), ("Fingerstyle", "violao"), ("Blues e rock", "guitarra"),
-    ("Técnica vocal", "canto"), ("Canto lírico", "canto"), ("Canto popular", "canto"),
-    ("Leitura de partitura", "teoria-musical"), ("Mixagem e masterização", "producao-musical"),
+    ("Guitarra jazz", "guitarra"), ("Improvisação na guitarra", "guitarra"), ("Slap", "contrabaixo"),
+    ("Teclado para louvor", "teclado"), ("Leitura rítmica", "bateria"), ("Técnica vocal", "canto"),
+    ("Canto lírico", "canto"), ("Canto popular", "canto"), ("Canto coral", "canto"), ("Método Suzuki", "violino"),
+    ("Samba e choro no cavaquinho", "cavaquinho"), ("Leitura de partitura", "teoria-musical"),
+    ("Solfejo", "teoria-musical"), ("Harmonia funcional", "harmonia-musical"),
+    ("Mixagem e masterização", "producao-musical"), ("Ableton Live", "producao-musical"),
+    ("FL Studio", "producao-musical"), ("Composição de letras", "composicao-musical"),
+    # Artes e design
     ("Desenho de observação", "desenho"), ("Mangá", "desenho"), ("Desenho de figura humana", "desenho"),
-    ("Aquarela", "pintura"), ("Pintura a óleo", "pintura"), ("Fotografia de retrato", "fotografia"),
-    ("Fotografia com celular", "fotografia"), ("Edição para redes sociais", "edicao-de-video"),
-    ("DaVinci Resolve", "edicao-de-video"), ("Identidade visual", "design-grafico"),
-    ("Adobe Photoshop", "design-grafico"), ("Adobe Illustrator", "design-grafico"), ("Figma", "ux-ui-design"),
-    ("Normas IFRS", "contabilidade"), ("Renda fixa", "investimentos"), ("Renda variável", "investimentos"),
+    ("Aquarela", "pintura"), ("Pintura a óleo", "pintura"), ("Pintura acrílica", "pintura"),
+    ("Procreate", "ilustracao-digital"), ("Concept art", "ilustracao-digital"),
+    ("Fotografia de retrato", "fotografia"), ("Fotografia com celular", "fotografia"),
+    ("Fotografia de produto", "fotografia"), ("Adobe Lightroom", "fotografia"),
+    ("Edição para redes sociais", "edicao-de-video"), ("DaVinci Resolve", "edicao-de-video"),
+    ("Adobe Premiere Pro", "edicao-de-video"), ("Identidade visual", "design-grafico"),
+    ("Adobe Photoshop", "design-grafico"), ("Adobe Illustrator", "design-grafico"), ("Tipografia", "design-grafico"),
+    ("Figma", "ux-ui-design"), ("Pesquisa com usuários", "ux-ui-design"), ("Improvisação teatral", "teatro"),
+    ("Dança de salão", "danca"), ("Hip hop", "danca"), ("Jazz dance", "danca"),
+    ("Arte moderna e contemporânea", "historia-da-arte"), ("Blender", "modelagem-3d"), ("Animação 2D", "animacao"),
+    ("Motion design", "animacao"), ("Modelagem de roupas", "costura"), ("SketchUp", "design-de-interiores"),
+    # Comunicação e mídias
+    ("Fotojornalismo", "jornalismo"), ("Jornalismo de dados", "jornalismo"),
+    ("Redação publicitária", "publicidade-e-propaganda"), ("Assessoria de imprensa", "relacoes-publicas"),
+    ("Copywriting", "producao-de-conteudo-digital"), ("Podcast", "producao-de-conteudo-digital"),
+    ("Roteiro para vídeos curtos", "roteiro"), ("Roteiro para cinema", "roteiro"),
+    # Negócios e finanças
+    ("Teoria geral da administração", "administracao"), ("Demonstrações contábeis", "contabilidade"),
+    ("Normas IFRS", "contabilidade"), ("Economia brasileira", "economia"), ("Teoria dos jogos", "microeconomia"),
+    ("Política monetária", "macroeconomia"), ("Calculadora HP 12C", "matematica-financeira"),
+    ("Planejamento financeiro pessoal", "financas-pessoais"), ("Valuation", "financas-corporativas"),
+    ("Análise de demonstrações financeiras", "financas-corporativas"), ("Renda fixa", "investimentos"),
+    ("Renda variável", "investimentos"), ("Fundos imobiliários", "investimentos"), ("Criptoativos", "investimentos"),
     ("CPA-10", "investimentos"), ("CPA-20", "investimentos"), ("CEA", "investimentos"),
-    ("Tráfego pago", "marketing-digital"), ("SEO", "marketing-digital"), ("Marketing de conteúdo", "marketing-digital"),
-    ("Gestão de redes sociais", "marketing-digital"), ("Scrum e métodos ágeis", "gestao-de-projetos"),
-    ("PMP", "gestao-de-projetos"), ("Exame da OAB – 2ª fase Penal", "direito-penal"),
-    ("Exame da OAB – 2ª fase Civil", "direito-civil"), ("Exame da OAB – 2ª fase Trabalho", "direito-do-trabalho"),
-    ("Concursos de enfermagem", "enfermagem"), ("Normas ABNT", "metodologia-cientifica"),
-    ("Projeto de pesquisa", "metodologia-cientifica"), ("Artigo científico", "escrita-academica"),
-    ("Lógica proposicional", "raciocinio-logico"), ("Media training", "oratoria"),
-    ("Xadrez para iniciantes", "xadrez"), ("Aberturas de xadrez", "xadrez"),
+    ("Branding", "marketing"), ("Pesquisa de mercado", "marketing"), ("Tráfego pago", "marketing-digital"),
+    ("SEO", "marketing-digital"), ("Marketing de conteúdo", "marketing-digital"),
+    ("Gestão de redes sociais", "marketing-digital"), ("E-mail marketing", "marketing-digital"),
+    ("Plano de negócios", "empreendedorismo"), ("Pitch para investidores", "empreendedorismo"),
+    ("Scrum e métodos ágeis", "gestao-de-projetos"), ("PMP", "gestao-de-projetos"), ("Kanban", "gestao-de-projetos"),
+    ("Recrutamento e seleção", "gestao-de-pessoas"), ("Departamento pessoal", "gestao-de-pessoas"),
+    ("Gestão de estoques", "logistica"), ("Cadeia de suprimentos", "logistica"), ("Técnicas de vendas", "vendas"),
+    ("CRM", "vendas"), ("OKRs", "planejamento-estrategico"), ("Balanced Scorecard", "planejamento-estrategico"),
+    ("Incoterms", "comercio-exterior"), ("ISO 9001", "gestao-da-qualidade"), ("Lean e Seis Sigma", "gestao-da-qualidade"),
+    # Direito
+    ("Controle de constitucionalidade", "direito-constitucional"), ("Contratos", "direito-civil"),
+    ("Direito de família", "direito-civil"), ("Responsabilidade civil", "direito-civil"),
+    ("Teoria do crime", "direito-penal"), ("Licitações e contratos administrativos", "direito-administrativo"),
+    ("Planejamento tributário", "direito-tributario"), ("Cálculos trabalhistas", "direito-do-trabalho"),
+    ("Recursos cíveis", "direito-processual-civil"), ("Direito societário", "direito-empresarial"),
+    ("Cálculos previdenciários", "direito-previdenciario"), ("LGPD", "direito-digital"),
+    ("Exame da OAB – 2ª fase Penal", "direito-penal"), ("Exame da OAB – 2ª fase Civil", "direito-civil"),
+    ("Exame da OAB – 2ª fase Trabalho", "direito-do-trabalho"),
+    # Saúde e humanas
+    ("Anatomia palpatória", "anatomia"), ("Fisiologia do exercício", "fisiologia"), ("Farmacologia clínica", "farmacologia"),
+    ("Patologia geral", "patologia"), ("Genética humana", "genetica"), ("Exame físico", "semiologia"),
+    ("Vigilância em saúde", "epidemiologia"), ("Cálculo de medicação", "enfermagem"),
+    ("Concursos de enfermagem", "enfermagem"), ("Nutrição esportiva", "nutricao"), ("Nutrição clínica", "nutricao"),
+    ("Suporte básico de vida", "primeiros-socorros"), ("Psicologia do desenvolvimento", "psicologia"),
+    ("Neuropsicologia", "psicologia"), ("Antropologia cultural", "antropologia"),
+    ("Normas ABNT", "metodologia-cientifica"), ("Projeto de pesquisa", "metodologia-cientifica"),
+    ("Pesquisa qualitativa", "metodologia-cientifica"), ("Revisão sistemática", "metodologia-cientifica"),
+    ("Fonética e fonologia", "linguistica"), ("Política externa brasileira", "relacoes-internacionais"),
+    ("Hermenêutica bíblica", "teologia"),
+    # Educação e docência
+    ("BNCC", "pedagogia"), ("Gestão escolar", "pedagogia"), ("Metodologias ativas", "didatica"),
+    ("Planejamento de aulas", "didatica"), ("Atendimento educacional especializado (AEE)", "educacao-inclusiva"),
+    ("Braille", "educacao-inclusiva"), ("Ferramentas digitais para sala de aula", "tecnologias-educacionais"),
+    # Agrárias e ambientais
+    ("Agricultura de precisão", "agronomia"), ("Manejo de pastagens", "zootecnia"),
+    ("Fertilidade do solo", "ciencia-do-solo"), ("Licenciamento ambiental", "gestao-ambiental"),
+    # Técnicos
+    ("NR-10", "eletrotecnica"), ("Orçamento de obras", "edificacoes"), ("NR-35", "seguranca-do-trabalho"),
+    ("Gerenciamento de riscos ocupacionais (PGR)", "seguranca-do-trabalho"),
+    ("Instalações elétricas residenciais", "instalacoes-eletricas"), ("Injeção eletrônica", "mecanica-automotiva"),
+    ("Ar-condicionado split", "refrigeracao-e-climatizacao"), ("Solda MIG/MAG", "soldagem"), ("Solda TIG", "soldagem"),
+    ("Tomografia", "radiologia"), ("Hematologia", "analises-clinicas"), ("Linguagem Ladder", "automacao-industrial"),
+    ("Confeitaria", "gastronomia"), ("Panificação", "gastronomia"),
+    # Concursos e carreira
+    ("Lógica proposicional", "raciocinio-logico"), ("Lógica de argumentação", "raciocinio-logico"),
+    ("Gestão documental", "arquivologia"), ("Lei de Responsabilidade Fiscal", "orcamento-publico"),
+    ("Regime jurídico dos servidores (Lei 8.112)", "etica-no-servico-publico"),
+    ("Media training", "oratoria"), ("Apresentações executivas", "oratoria"), ("Artigo científico", "escrita-academica"),
+    ("Normas APA", "escrita-academica"), ("E-mails profissionais", "comunicacao-empresarial"),
+    ("Entrevistas por competências", "preparacao-para-entrevistas"), ("Transição de carreira", "orientacao-de-carreira"),
+    ("LinkedIn e currículo", "orientacao-de-carreira"), ("Liderança de equipes", "lideranca"),
+    ("Negociação comercial", "negociacao"), ("GTD (Getting Things Done)", "produtividade-e-gestao-do-tempo"),
+    # Esportes e lazer
+    ("Natação infantil", "natacao"), ("Hatha yoga", "yoga"), ("Pilates de solo", "pilates"),
+    ("Xadrez para iniciantes", "xadrez"), ("Aberturas de xadrez", "xadrez"), ("Táticas de xadrez", "xadrez"),
+    ("Culinária vegana", "culinaria"), ("Culinária japonesa", "culinaria"), ("Mindfulness", "meditacao"),
+    ("Amigurumi", "trico-e-croche"),
 ]
 
 LEVELS = [
@@ -277,13 +446,15 @@ def _q(value: str) -> str:
 def render() -> str:
     subs = subjects()
     lines = [
-        "-- EduSearch — Catálogo Acadêmico V1 (3/3): carga inicial idempotente.",
+        "-- EduSearch — Catálogo Acadêmico V1.1 (2/2): catálogo completo, idempotente.",
         "--",
         "-- GERADO por apps/api/scripts/catalog_seed.py. Não edite à mão: regenere.",
         f"-- {len(CATEGORIES)} categorias, {len(subs)} disciplinas, {len(SPECIALTIES)} especialidades,",
         f"-- {sum(len(x[3]) for x in subs)} sinônimos, {len(LEVELS)} níveis e {len(GOALS)} objetivos.",
         "-- on conflict do nothing: reaplicar não muda nada nem desfaz edições do Admin. As 13",
-        "-- disciplinas originais mantêm id, slug e nome; só recebem categoria se ainda não tiverem.",
+        "-- disciplinas originais mantêm id, slug e nome. Disciplinas de categorias reorganizadas",
+        "-- (" + ", ".join(RESTRUCTURED) + ") vão para a categoria nova; categorias",
+        "-- aposentadas que ficarem vazias são desativadas (nunca apagadas).",
         "",
         "insert into public.subject_categories (slug, name, description, sort_order) values",
         ",\n".join(
@@ -305,6 +476,21 @@ def render() -> str:
         "  set category_id = coalesce(public.subjects.category_id, excluded.category_id),",
         "      sort_order = case when public.subjects.category_id is null then excluded.sort_order",
         "                        else public.subjects.sort_order end;",
+        "",
+        "update public.subjects as s",
+        "   set category_id = c.id, sort_order = v.sort_order",
+        "  from (values",
+        ",\n".join(f"    ({_q(slug)}, {_q(cat)}, {order})" for slug, _n, cat, _a, order in subs),
+        "  ) as v(slug, category, sort_order)",
+        "  join public.subject_categories as c on c.slug = v.category",
+        " where s.slug = v.slug and s.category_id is distinct from c.id",
+        "   and s.category_id in (select id from public.subject_categories where slug in ("
+        + ", ".join(_q(x) for x in RESTRUCTURED)
+        + "));",
+        "",
+        "update public.subject_categories as c set is_active = false",
+        " where c.slug in (" + ", ".join(_q(x) for x in RETIRED) + ") and c.is_active",
+        "   and not exists (select 1 from public.subjects s where s.category_id = c.id);",
         "",
         "insert into public.subject_aliases (subject_id, alias)",
         "select s.id, v.alias",

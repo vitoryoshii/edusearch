@@ -316,6 +316,8 @@ describe("onboarding ↔ API (Fase 2.6B): nenhuma resposta descartada", () => {
   const teacher = {
     bio: "Professora fictícia de matemática com foco em ENEM.",
     subjects: ["matematica"],
+    subjectLevels: { matematica: ["medio", "pre-vestibular"], fisica: ["medio"] },
+    specialtySlugs: ["enem", "trigonometria"],
     specialties: "  ",
     education: "Licenciatura em Matemática",
     experience: "3-5",
@@ -364,6 +366,14 @@ describe("onboarding ↔ API (Fase 2.6B): nenhuma resposta descartada", () => {
     assert.equal(parsePriceToCents(back.price), 8050);
     assert.deepEqual(back.durations, [30, 60]);
     assert.equal(back.specialties, "");
+    // Catálogo acadêmico: só níveis de disciplinas escolhidas; especialidades ida e volta.
+    assert.deepEqual(p.subject_levels, { matematica: ["medio", "pre-vestibular"] });
+    assert.deepEqual(p.specialty_slugs, ["enem", "trigonometria"]);
+    assert.deepEqual(back.subjectLevels, { matematica: ["medio", "pre-vestibular"] });
+    assert.deepEqual(back.specialtySlugs, ["enem", "trigonometria"]);
+    // Cadastro antigo (sem os campos novos) continua carregando.
+    const legacy = teacherPayloadToDraft({ ...p, subject_levels: undefined, specialty_slugs: undefined });
+    assert.deepEqual([legacy.subjectLevels, legacy.specialtySlugs], [{}, []]);
   });
 
   test("valor em centavos ↔ campo de texto", () => {
@@ -890,5 +900,52 @@ describe("documentos jurídicos e dados institucionais", () => {
       "comercial@edusearch.com.br", "contato@edusearch.com.br", "financeiro@edusearch.com.br", "juridico@edusearch.com.br",
       "privacidade@edusearch.com.br", "seguranca@edusearch.com.br", "suporte@edusearch.com.br",
     ]);
+  });
+});
+
+
+import { MAX_SUBJECTS, catalogKey, filterCategories, groupSpecialties, toggleLevel, toggleSpecialty, toggleSubject } from "../src/lib/academic.ts";
+
+describe("catálogo acadêmico: seletor de disciplinas", () => {
+  const categories = [
+    { slug: "exatas", name: "Exatas", description: null, subjects: [{ slug: "matematica", name: "Matemática" }, { slug: "fisica", name: "Física" }] },
+    { slug: "idiomas", name: "Idiomas", description: null, subjects: [{ slug: "ingles", name: "Inglês" }] },
+  ];
+  test("chave sem acentos igual à do banco", () => {
+    assert.equal(catalogKey("  Matemática   BÁSICA "), "matematica basica");
+    assert.equal(catalogKey("Ação"), "acao");
+  });
+  test("busca local (prévia) sem acentos mantém só categorias com resultado", () => {
+    const r = filterCategories(categories, "INGLES");
+    assert.deepEqual(r.map((c) => c.slug), ["idiomas"]);
+    assert.equal(filterCategories(categories, "").length, 2);
+    assert.equal(filterCategories(categories, "xadrez").length, 0);
+  });
+  test("remover disciplina remove seus níveis e especialidades, mas não as gerais", () => {
+    const index = new Map([["trigonometria", "matematica"], ["enem", null], ["toefl", "ingles"]]);
+    let s = { subjects: [], levels: {}, specialties: [] };
+    s = toggleSubject(s, "matematica", index);
+    s = toggleSubject(s, "ingles", index);
+    s = toggleLevel(s, "matematica", "medio");
+    s = toggleSpecialty(s, "trigonometria");
+    s = toggleSpecialty(s, "enem");
+    s = toggleSpecialty(s, "toefl");
+    s = toggleSubject(s, "matematica", index);
+    assert.deepEqual(s, { subjects: ["ingles"], levels: {}, specialties: ["enem", "toefl"] });
+    // Desmarcar o último nível remove a chave (nada de lista vazia no payload).
+    assert.deepEqual(toggleLevel(toggleLevel(s, "ingles", "livre"), "ingles", "livre").levels, {});
+  });
+  test("limite de disciplinas é respeitado", () => {
+    let s = { subjects: [], levels: {}, specialties: [] };
+    for (let i = 0; i < MAX_SUBJECTS + 3; i++) s = toggleSubject(s, "d" + i, new Map());
+    assert.equal(s.subjects.length, MAX_SUBJECTS);
+  });
+  test("especialidades: gerais e por disciplina escolhida, na ordem escolhida", () => {
+    const g = groupSpecialties(
+      [{ slug: "enem", name: "ENEM", subject: null }, { slug: "toefl", name: "TOEFL", subject: "ingles" }, { slug: "trigonometria", name: "Trigonometria", subject: "matematica" }],
+      ["ingles", "matematica"],
+    );
+    assert.deepEqual(g.general.map((x) => x.slug), ["enem"]);
+    assert.deepEqual(g.bySubject.map((x) => x.subject), ["ingles", "matematica"]);
   });
 });

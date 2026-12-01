@@ -31,13 +31,19 @@ def test_key_and_slug_match_the_database_normalization() -> None:
 def test_seed_has_no_duplicates_and_is_large_enough() -> None:
     assert seed.problems() == []
     subjects = seed.subjects()
-    assert len(subjects) + len(seed.SPECIALTIES) >= 300
+    # Metas do Catálogo V1: 20+ categorias, 150+ disciplinas e 300+ especialidades reais.
+    assert len(seed.CATEGORIES) >= 20
+    assert len(subjects) >= 150
+    assert len(seed.SPECIALTIES) >= 300
     # Cobertura pedida: fundamental/médio, superior, técnico, idiomas, tecnologia, artes,
     # negócios, saúde, engenharia e preparação profissional.
     cats = {c[0] for c in seed.CATEGORIES}
     assert {
         "educacao-basica",
-        "ciencias-exatas",
+        "matematica-e-estatistica",
+        "fisica-quimica-e-terra",
+        "direito",
+        "ciencias-agrarias-e-ambientais",
         "cursos-tecnicos",
         "idiomas",
         "tecnologia",

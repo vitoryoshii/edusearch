@@ -1,16 +1,18 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Navigate, useNavigate } from "react-router";
-import { ErrorState, LoadingState, Textarea, useToast } from "@edusearch/ui";
+import { Chip, ErrorState, LoadingState, Textarea, useToast } from "@edusearch/ui";
 import { hasRole, useAccount, useDisplayProfile, useServerMe } from "../../app/account";
 import { useOnboardingLoad, type Option } from "../../app/onboarding-data";
 import { ProfileSummary } from "../../components/AccountProfile";
 import { ChipGroup, OnboardingFlow, PreviewNotice, ReviewList, SaveBlocked, SaveNotice, SaveProfile, type FlowStep } from "../../components/Onboarding";
+import { SubjectPicker } from "../../components/SubjectPicker";
 import { accountApi } from "../../lib/api/account";
 import { describeError } from "../../lib/api/client";
 import type { DayPeriod, Difficulty, Level } from "../../lib/api/types";
 import { DIFFICULTY_LABELS, LEVEL_LABELS, PERIOD_LABELS } from "../../lib/format";
 import { queryClient } from "../../lib/query/client";
-import { invalidateStudentProfile } from "../../lib/query/hooks";
+import { clearCatalogDrafts, loadCatalogDraft, saveCatalogDraft } from "../../lib/catalogDraft";
+import { invalidateStudentProfile, useAcademicTreeQuery, useAccountUid } from "../../lib/query/hooks";
 import {
   BUDGET_LABELS,
   LIMITS,
@@ -70,7 +72,19 @@ function StudentForm({ server, subjects, initial }: { server: boolean; subjects:
   const navigate = useNavigate();
   const toast = useToast();
   // Somente em memória (estado do componente). Sem localStorage/sessionStorage.
-  const [d, setD] = useState<StudentDraft>(() => initial ?? emptyStudentDraft());
+  const uid = useAccountUid();
+  // Disciplinas escolhidas persistidas automaticamente (sessionStorage, só slugs do catálogo).
+  const [d, setD] = useState<StudentDraft>(() => {
+    const base = initial ?? emptyStudentDraft();
+    const saved = server ? loadCatalogDraft("student", uid) : null;
+    return saved ? { ...base, subjects: saved.subjects } : base;
+  });
+  useEffect(() => {
+    if (server) saveCatalogDraft("student", uid, { subjects: d.subjects, levels: {}, specialties: [] });
+  }, [server, uid, d.subjects]);
+  // Objetivos sugeridos pelo catálogo (só no modo servidor; a prévia não chama a API).
+  const tree = useAcademicTreeQuery(server);
+  const goals = tree.data?.goals ?? [];
   if (!profile) return null;
   const set = <K extends keyof StudentDraft>(k: K, v: StudentDraft[K]) => setD((s) => ({ ...s, [k]: v }));
   const weekday = (v: string) => WEEKDAYS.find((w) => w.value === v)?.label ?? v;
@@ -81,6 +95,7 @@ function StudentForm({ server, subjects, initial }: { server: boolean; subjects:
     const pending = firstIncomplete(STUDENT_STEPS, d, studentStepIssue);
     if (pending) throw new Error(studentStepIssue(pending, d) ?? "Complete todas as etapas.");
     await accountApi.saveStudentProfile(studentDraftToPayload(d));
+    clearCatalogDrafts(uid);
     // Salvo. Atualiza o estado da conta (se falhar, a conta recarrega sozinha).
     if (account.mode === "server") {
       try {
@@ -118,6 +133,18 @@ function StudentForm({ server, subjects, initial }: { server: boolean; subjects:
             value={d.goal}
             onChange={(e) => set("goal", e.target.value)}
           />
+          {goals.length > 0 && (
+            <div role="group" aria-label="Sugestões de objetivo" data-testid="goal-suggestions">
+              <p className="text-xs text-fg-muted">Sugestões (preenchem o campo acima; você pode editar):</p>
+              <div className="mt-1.5 flex flex-wrap gap-1.5">
+                {goals.map((g) => (
+                  <Chip key={g.slug} className="min-h-8 px-3 text-xs" selected={d.goal.trim() === g.name} onClick={() => set("goal", g.name)}>
+                    {g.name}
+                  </Chip>
+                ))}
+              </div>
+            </div>
+          )}
           <ChipGroup<Level> label="Nível atual" options={opts(LEVEL_LABELS)} selected={d.level ? [d.level] : []} onToggle={(v) => set("level", v)} />
         </>
       ),
@@ -126,7 +153,15 @@ function StudentForm({ server, subjects, initial }: { server: boolean; subjects:
       title: "Disciplinas e dificuldades",
       content: (
         <>
-          <ChipGroup label="Disciplinas de interesse" options={subjects} selected={d.subjects} onToggle={(v) => set("subjects", toggle(d.subjects, v))} />
+          <SubjectPicker
+            mode="student"
+            server={server}
+            fallback={subjects}
+            label="Disciplinas de interesse"
+            hint="Busque pelo nome (ex.: cálculo, inglês, violão) ou navegue pelas categorias."
+            value={{ subjects: d.subjects, levels: {}, specialties: [] }}
+            onChange={(v) => set("subjects", v.subjects)}
+          />
           <ChipGroup<Difficulty>
             label="Principais dificuldades"
             hint="Opcional."

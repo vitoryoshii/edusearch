@@ -85,8 +85,8 @@ def test_seed_is_large_real_and_preserves_legacy_subjects(admin) -> None:
         " (select count(*) from public.subject_categories) as categories,"
         " (select count(*) from public.education_levels) as levels"
     ).fetchone()
-    assert counts["subjects"] + counts["specialties"] >= 300
-    assert counts["categories"] >= 14 and counts["levels"] == 8
+    assert counts["categories"] >= 20 and counts["subjects"] >= 150
+    assert counts["specialties"] >= 300 and counts["levels"] == 8
     legacy = admin.execute(
         "select slug, id, category_id, status::text as status, is_active from public.subjects"
         " where slug = any(%s)",
@@ -96,6 +96,17 @@ def test_seed_is_large_real_and_preserves_legacy_subjects(admin) -> None:
     # Ids originais (1..13) preservados: aulas, perfis e Pix continuam apontando para eles.
     assert max(r["id"] for r in legacy) <= 13
     assert all(r["category_id"] and r["status"] == "published" and r["is_active"] for r in legacy)
+    # Reorganização V1.1: "ciencias-exatas" foi dividida; vazia, fica desativada (não apagada).
+    old = admin.execute(
+        "select c.is_active, (select count(*) from public.subjects s where s.category_id = c.id) as n"
+        " from public.subject_categories c where c.slug = 'ciencias-exatas'"
+    ).fetchone()
+    assert old == {"is_active": False, "n": 0}
+    moved = admin.execute(
+        "select c.slug from public.subjects s join public.subject_categories c on c.id = s.category_id"
+        " where s.slug = 'calculo-diferencial-e-integral'"
+    ).fetchone()
+    assert moved["slug"] == "matematica-e-estatistica"
     # Sem duplicidades sem acento.
     dup = admin.execute(
         "select search_key from public.subjects group by search_key having count(*) > 1"
@@ -107,7 +118,7 @@ def test_seed_is_idempotent(admin) -> None:
     from tests.db.conftest import REPO_ROOT
 
     sql = (
-        REPO_ROOT / "supabase" / "migrations" / "20261202090200_academic_catalog_seed.sql"
+        REPO_ROOT / "supabase" / "migrations" / "20261202090500_academic_catalog_seed_v1_1.sql"
     ).read_text(encoding="utf-8")
     before = admin.execute(
         "select count(*) as n, max(updated_at) as u from public.subjects"
@@ -176,6 +187,16 @@ def test_search_is_accent_insensitive_with_synonyms_and_pagination(client) -> No
     idiomas = client.get("/v1/catalog/subjects?category=idiomas&limit=100").json()
     assert {i["category"] for i in idiomas["items"]} == {"idiomas"}
     assert client.get("/v1/catalog/subjects?q=%25").json()["total"] == 0  # % é literal
+    # Busca também por especialidade ("toefl" → Inglês) e por categoria ("idiomas").
+    toefl = client.get("/v1/catalog/subjects?q=toefl").json()["items"]
+    assert toefl[0]["slug"] == "ingles" and toefl[0]["matched_specialty"] == "TOEFL"
+    by_cat = client.get("/v1/catalog/subjects?q=idiomas&limit=100").json()
+    assert by_cat["total"] >= 20 and {i["category"] for i in by_cat["items"]} == {"idiomas"}
+    # Árvore leve para milhares de disciplinas: só categorias com contagem.
+    light = client.get("/v1/catalog?include_subjects=false").json()
+    assert len(light["categories"]) >= 20
+    assert all(c["subjects"] == [] and c["subject_count"] > 0 for c in light["categories"])
+    assert sum(c["subject_count"] for c in light["categories"]) == page1["total"]
     spec = client.get("/v1/catalog/specialties?subjects=ingles,python").json()
     names = {i["name"] for i in spec["items"]}
     assert {"TOEFL", "Django", "ENEM"} <= names
@@ -389,6 +410,11 @@ def test_admin_catalog_permissions_audit_and_guards(
     ops = operator(users, make_token, admin)
     assert client.get("/v1/admin/catalog/subjects?q=calculo", headers=support).status_code == 200
     assert client.get("/v1/admin/catalog/subjects", headers=finance).status_code == 403
+    stats = client.get("/v1/admin/catalog-stats", headers=support)
+    assert stats.status_code == 200, stats.text
+    st = stats.json()
+    assert st["categories"] >= 20 and st["subjects"] >= 150 and st["specialties"] >= 300
+    assert client.get("/v1/admin/catalog-stats", headers=finance).status_code == 403
     denied = client.post(
         "/v1/admin/catalog/categories", json={"name": "Teste Negado"}, headers=support
     )

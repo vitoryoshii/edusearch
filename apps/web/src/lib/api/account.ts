@@ -45,6 +45,8 @@ export type TeacherProfilePayload = {
   headline?: string | null;
   bio: string;
   subjects: string[];
+  subject_levels?: Record<string, Level[]>;
+  specialty_slugs?: string[];
   specialties: string | null;
   academic_background: string;
   experience: ExperienceRange;

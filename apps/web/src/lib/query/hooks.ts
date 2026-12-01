@@ -1,5 +1,6 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useAuth } from "../../app/auth";
+import { academicApi } from "../api/academic";
 import { accountApi } from "../api/account";
 import { paymentsApi, type CheckoutRequest, type Payment, type TeacherFinancePeriod } from "../api/payments";
 import { pollDelay } from "../payments";
@@ -27,6 +28,52 @@ export function useSubjectsQuery() {
     queryKey: queryKeys.subjects(),
     queryFn: ({ signal }) => accountApi.subjects(signal),
     staleTime: STALE_MS.subjects,
+  });
+}
+
+/** Árvore do catálogo acadêmico (categorias, disciplinas, níveis e objetivos). */
+export function useAcademicTreeQuery(enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.academicTree(),
+    queryFn: ({ signal }) => academicApi.tree(signal),
+    staleTime: STALE_MS.academic,
+    enabled,
+  });
+}
+
+/** Busca por nome ou sinônimo, sem acentos (servidor). Só a partir de 2 caracteres. */
+export function useSubjectSearchQuery(q: string, category = "", enabled = true) {
+  const term = q.trim();
+  return useQuery({
+    queryKey: queryKeys.academicSearch(term.toLowerCase(), category),
+    queryFn: ({ signal }) => academicApi.searchSubjects(term, { category: category || undefined, limit: 30 }, signal),
+    staleTime: STALE_MS.academic,
+    enabled: enabled && term.length >= 2,
+    placeholderData: (previous) => previous,
+  });
+}
+
+/** Disciplinas de uma categoria, sob demanda e paginadas (suporta milhares de disciplinas). */
+export const CATEGORY_PAGE = 24;
+export function useCategorySubjectsQuery(category: string, enabled = true) {
+  return useInfiniteQuery({
+    queryKey: queryKeys.academicCategory(category),
+    queryFn: ({ pageParam, signal }) => academicApi.searchSubjects("", { category, limit: CATEGORY_PAGE, offset: pageParam }, signal),
+    initialPageParam: 0,
+    getNextPageParam: (last) => (last.offset + last.items.length < last.total ? last.offset + last.items.length : undefined),
+    staleTime: STALE_MS.academic,
+    enabled,
+  });
+}
+
+/** Especialidades das disciplinas escolhidas + gerais (ENEM, reforço escolar…). */
+export function useSpecialtiesQuery(subjects: readonly string[], enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.academicSpecialties(subjects),
+    queryFn: ({ signal }) => academicApi.specialties(subjects, signal),
+    staleTime: STALE_MS.academic,
+    enabled,
+    placeholderData: (previous) => previous,
   });
 }
 

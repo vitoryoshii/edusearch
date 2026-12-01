@@ -16,6 +16,12 @@ export const queryKeys = {
   user: (uid: string) => [ROOT, "user", uid] as const,
 
   subjects: () => [ROOT, "public", "subjects"] as const,
+  /** Catálogo acadêmico (público): árvore, busca e especialidades. */
+  academicTree: () => [ROOT, "public", "academic", "tree"] as const,
+  academicCategory: (category: string) => [ROOT, "public", "academic", "category", category] as const,
+  academicSearch: (q: string, category: string) => [ROOT, "public", "academic", "search", q, category] as const,
+  academicSpecialties: (subjects: readonly string[]) => [ROOT, "public", "academic", "specialties", [...subjects].sort().join(",")] as const,
+  subjectRequests: (uid: string) => [ROOT, "user", uid, "subject-requests"] as const,
 
   me: (uid: string) => [ROOT, "user", uid, "me"] as const,
   studentProfile: (uid: string) => [ROOT, "user", uid, "student-profile"] as const,

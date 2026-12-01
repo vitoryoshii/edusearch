@@ -5,7 +5,7 @@
 import { apiRequest } from "./client";
 import { matchSearch } from "../matching";
 
-export type MatchLevel = "fundamental" | "medio" | "pre-vestibular" | "graduacao" | "concursos" | "livre";
+export type MatchLevel = "fundamental" | "medio" | "tecnico" | "pre-vestibular" | "graduacao" | "pos-graduacao" | "concursos" | "livre";
 export type MatchModality = "online" | "presencial" | "hibrido";
 export type MatchWeekday = "seg" | "ter" | "qua" | "qui" | "sex" | "sab" | "dom";
 export type MatchPeriod = "manha" | "tarde" | "noite";

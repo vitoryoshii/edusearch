@@ -194,11 +194,16 @@ def goal_fit(c: Criteria, cand: dict[str, Any]) -> tuple[int, list[str]]:
             "Metodologia alinhada às suas dificuldades: " + ", ".join(METHOD_LABEL[m] for m in hits)
         )
     goal_words = _tokens(c.goal)
+    # Especialidades do catálogo acadêmico que casam com o objetivo (ex.: objetivo "Preparação
+    # para o ENEM" ↔ especialidade "ENEM"): explicam e desempatam, sem alterar a nota.
+    catalog = [sp for sp in cand.get("catalog_specialties") or [] if goal_words & _tokens(sp)]
+    if catalog:
+        reasons.append("Especialidade declarada: " + ", ".join(catalog[:3]))
     profile_words = _tokens(" ".join(filter(None, [cand.get("headline"), cand.get("specialties")])))
     common = sorted(goal_words & profile_words)
     if common:
         reasons.append("O perfil menciona: " + ", ".join(common[:3]))
-    return len(hits) + len(common), reasons
+    return len(hits) + len(catalog) + len(common), reasons
 
 
 def score_candidate(
