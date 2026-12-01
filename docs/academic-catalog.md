@@ -62,7 +62,7 @@ sinônimos podem ser excluídos; disciplinas/categorias/especialidades em uso s�
 
 ## API
 
-Leitura pública (sem login, revalidada por `ETag` = versão; `Cache-Control: public, max-age=60, s-maxage=300`):
+Leitura pública (sem login; `Cache-Control: public, no-cache` + `ETag` = versão do catálogo: navegador e CDN guardam, mas revalidam sempre — 304 quando nada mudou):
 
 | Método | Rota | Uso |
 | --- | --- | --- |
@@ -89,8 +89,10 @@ Admin (`/v1/admin`): `GET catalog-stats`; `GET catalog/{kind}`; `POST catalog/{k
   escolhidas no topo com contador, autocomplete acessível (combobox ARIA, teclado), categorias
   recolhidas e carregadas sob demanda (24 por página), níveis e especialidades por disciplina,
   sugestão de disciplina, persistência automática das escolhas (sessionStorage, só slugs, por
-  conta; apagada ao salvar e ao sair), CTA "Continuar" fixo.
-- **Marketplace**: o filtro de disciplina usa o mesmo autocomplete.
+  conta; apagada ao salvar, ao sair e ao trocar de conta), CTA "Continuar" fixo.
+- **Marketplace** e **Recomendações (Smart Match)**: o campo de disciplina usa o mesmo autocomplete.
+- **Fonte do catálogo**: toda tela de produção consome a API oficial (inclusive o cadastro em modo
+  prévia). A lista local `src/lib/catalog.ts` só é usada em desenvolvimento/demonstração sem API.
 - **Smart Match**: lê os níveis por disciplina (`teacher_subjects.levels`) para a nota de
   disciplina e as especialidades do catálogo para explicar/desempatar pelo objetivo do aluno
   (ex.: objetivo "Preparação para o ENEM" ↔ especialidade "ENEM"). Elegibilidade inalterada.
@@ -107,4 +109,5 @@ Admin (`/v1/admin`): `GET catalog-stats`; `GET catalog/{kind}`; `POST catalog/{k
 3. **Editar**: nome, descrição, categoria, ordem. Para ocultar, **Desativar** (nunca excluir).
 4. **Solicitações**: aprovar (cria a disciplina na categoria escolhida), marcar como duplicada
    (vira sinônimo da existente) ou recusar — com nota no histórico.
-5. Mudanças aparecem para os usuários em até ~5 min (cache CDN) — o ETag invalida na versão nova.
+5. Publicar, editar ou desativar muda a versão do catálogo: a próxima leitura de qualquer tela já
+   recebe o catálogo novo (revalidação por ETag). Telas abertas atualizam em até 1 min (cache do app).

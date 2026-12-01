@@ -10,8 +10,10 @@ import { CATEGORY_PAGE, useAcademicTreeQuery, useCategorySubjectsQuery, useSpeci
 import { SubjectCombobox } from "./SubjectCombobox";
 
 type Props = {
-  /** false = prévia: catálogo provisório local, sem chamadas à API nem sugestões. */
+  /** Catálogo oficial da API (padrão). false só em demonstração/desenvolvimento sem API. */
   server: boolean;
+  /** Sugestões de disciplina exigem sessão real (modo servidor). */
+  canSuggest?: boolean;
   /** Catálogo provisório (prévia) e nomes já conhecidos (/v1/subjects). */
   fallback: Option[];
   value: PickerState;
@@ -30,7 +32,7 @@ type Props = {
  * 4. sugestão de disciplina nova.
  * Escolher NÃO credencia: a verificação continua sendo do servidor (Trust Engine).
  */
-export function SubjectPicker({ server, fallback, value, onChange, mode, label, hint }: Props) {
+export function SubjectPicker({ server, canSuggest = server, fallback, value, onChange, mode, label, hint }: Props) {
   const id = useId();
   const [browse, setBrowse] = useState(false);
   const [suggest, setSuggest] = useState<string | null>(null);
@@ -107,7 +109,7 @@ export function SubjectPicker({ server, fallback, value, onChange, mode, label, 
         onPick={toggle}
         blockedReason={full ? `Limite de ${MAX_SUBJECTS} disciplinas atingido: remova uma para escolher outra.` : null}
         empty={(term) =>
-          server ? (
+          canSuggest ? (
             <Button className="mt-2" size="sm" variant="secondary" leftIcon={<PlusIcon className="h-4 w-4" />} onClick={() => setSuggest(term)}>
               Sugerir “{term}”
             </Button>
@@ -153,7 +155,7 @@ export function SubjectPicker({ server, fallback, value, onChange, mode, label, 
       )}
 
       {/* 4. Sugestão */}
-      {server &&
+      {canSuggest &&
         (suggest === null ? (
           <p className="text-sm text-fg-muted">
             Não encontrou?{" "}

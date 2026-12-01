@@ -32,6 +32,17 @@ export function saveCatalogDraft(role: "student" | "teacher", uid: string, state
   }
 }
 
+/** Troca de conta (ou saída): remove rascunhos de qualquer conta que não seja a atual. */
+export function clearForeignCatalogDrafts(currentUid: string | null): void {
+  try {
+    for (const k of Object.keys(window.sessionStorage)) {
+      if (k.startsWith(PREFIX) && (!currentUid || !k.endsWith(`:${currentUid}`))) window.sessionStorage.removeItem(k);
+    }
+  } catch {
+    /* ignora */
+  }
+}
+
 export function clearCatalogDrafts(uid?: string): void {
   try {
     for (const k of Object.keys(window.sessionStorage)) {

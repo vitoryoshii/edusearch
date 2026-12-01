@@ -13,6 +13,7 @@ import { DIFFICULTY_LABELS, LEVEL_LABELS, PERIOD_LABELS } from "../../lib/format
 import { queryClient } from "../../lib/query/client";
 import { clearCatalogDrafts, loadCatalogDraft, saveCatalogDraft } from "../../lib/catalogDraft";
 import { invalidateStudentProfile, useAcademicTreeQuery, useAccountUid } from "../../lib/query/hooks";
+import { CATALOG_FROM_API } from "../../lib/features";
 import {
   BUDGET_LABELS,
   LIMITS,
@@ -83,7 +84,7 @@ function StudentForm({ server, subjects, initial }: { server: boolean; subjects:
     if (server) saveCatalogDraft("student", uid, { subjects: d.subjects, levels: {}, specialties: [] });
   }, [server, uid, d.subjects]);
   // Objetivos sugeridos pelo catálogo (só no modo servidor; a prévia não chama a API).
-  const tree = useAcademicTreeQuery(server);
+  const tree = useAcademicTreeQuery(CATALOG_FROM_API);
   const goals = tree.data?.goals ?? [];
   if (!profile) return null;
   const set = <K extends keyof StudentDraft>(k: K, v: StudentDraft[K]) => setD((s) => ({ ...s, [k]: v }));
@@ -155,7 +156,8 @@ function StudentForm({ server, subjects, initial }: { server: boolean; subjects:
         <>
           <SubjectPicker
             mode="student"
-            server={server}
+            server={CATALOG_FROM_API}
+            canSuggest={server}
             fallback={subjects}
             label="Disciplinas de interesse"
             hint="Busque pelo nome (ex.: cálculo, inglês, violão) ou navegue pelas categorias."

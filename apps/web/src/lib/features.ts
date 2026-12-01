@@ -23,3 +23,10 @@ export const FEATURES = resolveFeatures(import.meta.env, {
 
 /** Demonstração com dados fictícios: desligada por padrão (produção). */
 export const DEMO_MODE = import.meta.env.VITE_DEMO_MODE === "on";
+
+/**
+ * Catálogo acadêmico: SEMPRE o oficial da API (leitura pública, sem login) — inclusive no modo
+ * prévia do cadastro. A lista local (src/lib/catalog.ts) só existe para desenvolvimento e
+ * demonstração SEM API configurada; builds de produção não a incluem nas telas reais.
+ */
+export const CATALOG_FROM_API = !(DEMO_MODE && !import.meta.env.VITE_API_BASE_URL);

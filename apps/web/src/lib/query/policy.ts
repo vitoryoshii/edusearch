@@ -8,8 +8,8 @@
 export const STALE_MS = {
   /** Catálogo oficial de disciplinas: muda raramente. */
   subjects: 30 * 60_000,
-  /** Catálogo acadêmico: o servidor revalida por ETag (versão); 5 min no cliente basta. */
-  academic: 5 * 60_000,
+  /** Catálogo acadêmico: revalida em 1 min; o servidor responde 304 pela versão (ETag). */
+  academic: 60_000,
   /** Conta (papéis, status do cadastro, aprovação). */
   me: 60_000,
   /** Minhas aulas: volta à tela sem novo carregamento por 30 s; depois, revalida em segundo plano. */

@@ -112,6 +112,10 @@ jobs:
           if ls apps/web/dist/assets | grep -Eq "^(Matching|Recommendations|ChooseRole|BookingSummary|Benefits|Specialties)-"; then
             echo "Páginas da demonstração no build de produção"; exit 1
           fi
+          # Catálogo acadêmico: telas de produção usam só a API oficial (lista local = demonstração).
+          if grep -rlq 'id:"programacao",name:"Programa' apps/web/dist/assets; then
+            echo "Lista local de disciplinas no build de produção"; exit 1
+          fi
           if grep -Eq "inteligência artificial" apps/website/dist/index.html; then
             echo "Website promete IA que não está implementada"; exit 1
           fi

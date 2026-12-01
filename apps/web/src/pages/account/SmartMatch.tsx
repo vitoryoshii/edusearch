@@ -16,6 +16,8 @@ import {
 } from "../../lib/api/matching";
 import { FEATURES } from "../../lib/features";
 import { formatBRL } from "../../lib/payments";
+import { SubjectCombobox } from "../../components/SubjectCombobox";
+import { CATALOG_FROM_API } from "../../lib/features";
 import { useAccountUid, useSubjectsQuery } from "../../lib/query/hooks";
 
 const LEVELS: { value: MatchLevel; label: string }[] = [
@@ -51,6 +53,7 @@ export default function SmartMatch() {
   const me = useServerMe();
   const uid = useAccountUid();
   const subjects = useSubjectsQuery();
+  const [names, setNames] = useState<Map<string, string>>(() => new Map());
   const [draft, setDraft] = useState<Draft>({ subject: "", level: "", budget: "", modality: "", weekdays: [], periods: [], useProfile: true });
   const [query, setQuery] = useState<MatchQuery | null>(null);
   const result = useQuery({
@@ -86,13 +89,18 @@ export default function SmartMatch() {
       />
       <Card className="mb-6">
         <form onSubmit={submit} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" data-testid="match-form">
-          <Select
+          <SubjectCombobox
             label="Disciplina"
-            required
-            placeholder="Escolha"
-            options={(subjects.data ?? []).map((s) => ({ value: s.slug, label: s.name }))}
-            value={draft.subject}
-            onChange={(e) => setDraft((d) => ({ ...d, subject: e.target.value }))}
+            placeholder={draft.subject ? "Trocar disciplina" : "Busque pelo nome"}
+            server={CATALOG_FROM_API}
+            isSelected={(slug) => slug === draft.subject}
+            onPick={(s) => {
+              setNames((m) => new Map(m).set(s.slug, s.name));
+              setDraft((d) => ({ ...d, subject: s.slug }));
+            }}
+            selectedName={draft.subject ? (names.get(draft.subject) ?? subjects.data?.find((s) => s.slug === draft.subject)?.name ?? draft.subject) : null}
+            onClear={() => setDraft((d) => ({ ...d, subject: "" }))}
+            testId="match-subject"
           />
           <Select label="Nível (opcional)" placeholder="Do meu perfil" options={LEVELS} value={draft.level} onChange={(e) => setDraft((d) => ({ ...d, level: e.target.value }))} />
           <Input label="Orçamento máximo por aula (R$)" inputMode="decimal" placeholder="Do meu perfil" value={draft.budget} onChange={(e) => setDraft((d) => ({ ...d, budget: e.target.value }))} />

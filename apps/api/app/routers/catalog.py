@@ -25,9 +25,10 @@ _ERRORS: dict[int | str, dict[str, object]] = {
     429: {"model": ErrorResponse},
     503: {"model": ErrorResponse, "description": "Banco indisponível"},
 }
-# Dados de referência sem dados pessoais: cache curto no navegador e na CDN, revalidado pela
-# versão do catálogo (ETag). Uma alteração no Admin muda a versão e invalida as respostas.
-PUBLIC_CACHE = "public, max-age=60, s-maxage=300, stale-while-revalidate=600"
+# Dados de referência sem dados pessoais: navegador e CDN podem guardar, mas revalidam SEMPRE pela
+# versão do catálogo (ETag → 304 barato). Publicar/alterar no Admin muda a versão e a próxima
+# leitura já recebe o catálogo novo — invalidação imediata, sem purga manual de CDN.
+PUBLIC_CACHE = "public, no-cache"
 
 
 def _cached(request: Request, response: Response, service: CatalogService) -> bool:

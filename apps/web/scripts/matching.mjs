@@ -81,6 +81,13 @@ const queries = [];
 const err = (status, code, detail) => [status, { detail, code }];
 function api(method, path, sub, body, search) {
   if (path === "/v1/subjects") return [200, [{ slug: "matematica", name: "Matemática" }, { slug: "fisica", name: "Física" }]];
+  // Catálogo acadêmico (autocomplete do campo de disciplina): público, sem login.
+  if (path === "/v1/catalog/subjects") {
+    const plain = (s) => s.normalize("NFKD").replace(/\p{M}+/gu, "").toLowerCase();
+    const k = plain(new URLSearchParams(search).get("q") ?? "");
+    const items = [{ slug: "matematica", name: "Matemática" }, { slug: "fisica", name: "Física" }].filter((s) => plain(s.name).includes(k));
+    return [200, { items, total: items.length, limit: 30, offset: 0 }];
+  }
   if (sub !== T.id) return err(401, "not_authenticated", "Faça login para continuar.");
   if (path === "/v1/me" && method === "GET")
     return [200, { id: T.id, email: T.email, display_name: T.name, avatar_url: "https://lh3.googleusercontent.com/a/foto-ficticia=s96-c", status: "active", roles: ["student"],
@@ -177,6 +184,12 @@ const setField = (label, value) =>
     Object.getOwnPropertyDescriptor(proto, 'value').set.call(el, ${JSON.stringify(value)});
     el.dispatchEvent(new Event(el.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true }));
     return true; })()`);
+/** Autocomplete do catálogo: digita, espera a opção do servidor e escolhe. */
+async function pickSubject(term, slug) {
+  await act(`buscar ${term}`, `(() => { const i = document.querySelector('[data-testid=match-subject-input]'); if (!i) return false; i.focus(); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(i, ${JSON.stringify(term)}); i.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
+  await waitFor(`!!document.querySelector('[data-testid=match-subject-results] [data-slug=${slug}]')`);
+  await act(`escolher ${slug}`, `(() => { const o = document.querySelector('[data-testid=match-subject-results] [data-slug=${slug}]'); if (!o) return false; o.click(); return true; })()`);
+}
 const clickButton = (label) =>
   act(`botão ${label}`, `(() => { const x = [...document.querySelectorAll('button')].find((y) => y.textContent.trim() === ${JSON.stringify(label)} && !y.disabled); if (!x) return false; x.click(); return true; })()`);
 async function axe(label) {
@@ -196,7 +209,8 @@ await check(await waitFor(`!!document.querySelector('[data-testid=match-entry]')
 await act("abrir recomendações", `(() => { document.querySelector('[data-testid=match-entry]').click(); return true; })()`);
 await check(await waitFor(`location.pathname === '/conta/recomendacoes' && !!document.querySelector('[data-testid=match-intro]')`), "tela de recomendações explica os pesos");
 await axe("recomendações — início");
-await setField("Disciplina", "matematica");
+await check(await b.evaluate(`!document.querySelector('[data-testid=match-form] select[required]') && !!document.querySelector('[data-testid=match-subject-input][role=combobox]')`), "disciplina pelo catálogo oficial (autocomplete), sem lista simples");
+await pickSubject("matematica", "matematica");
 await act("dia segunda", `(() => { const l = [...document.querySelectorAll('label')].find((x) => x.textContent.trim() === 'Seg'); l.click(); return true; })()`);
 await clickButton("Recomendar professores");
 await check(await waitFor(`!!document.querySelector('[data-testid=match-result]')`), "resultado recomendado exibido");
@@ -209,7 +223,7 @@ await check(await b.evaluate(`[...document.querySelectorAll('[data-testid=match-
 await axe("recomendações — resultado");
 if (shots) await b.screenshot(join(shots, "recomendacoes-resultado.png"));
 
-await setField("Disciplina", "fisica");
+await pickSubject("fisica", "fisica");
 await clickButton("Recomendar professores");
 await check(await waitFor(`!!document.querySelector('[data-testid=match-empty]')`) && (await b.evaluate(text("Tente outra disciplina"))), "estado vazio com alternativas reais");
 await axe("recomendações — vazio");

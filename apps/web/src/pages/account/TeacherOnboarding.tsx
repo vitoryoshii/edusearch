@@ -14,6 +14,7 @@ import { LEVEL_LABELS, METHODOLOGY_LABELS, PERIOD_LABELS, formatMoney } from "..
 import { queryClient } from "../../lib/query/client";
 import { clearCatalogDrafts, loadCatalogDraft, saveCatalogDraft } from "../../lib/catalogDraft";
 import { invalidateTeacherProfile, useAccountUid, useSpecialtiesQuery } from "../../lib/query/hooks";
+import { CATALOG_FROM_API } from "../../lib/features";
 import {
   EXPERIENCE_LABELS,
   LESSON_DURATIONS,
@@ -103,7 +104,7 @@ function TeacherForm({
     if (server) saveCatalogDraft("teacher", uid, { subjects: d.subjects, levels: d.subjectLevels, specialties: d.specialtySlugs });
   }, [server, uid, d.subjects, d.subjectLevels, d.specialtySlugs]);
   // Mesma consulta do seletor (cache compartilhado): nomes das especialidades na revisão.
-  const specialties = useSpecialtiesQuery(d.subjects, server);
+  const specialties = useSpecialtiesQuery(d.subjects, CATALOG_FROM_API);
   if (!profile) return null;
   const specialtyName = (slug: string) => specialties.data?.items.find((s) => s.slug === slug)?.name ?? slug;
   const subjectName = (slug: string) => subjects.find((s) => s.value === slug)?.label ?? slug;
@@ -159,7 +160,8 @@ function TeacherForm({
         <>
           <SubjectPicker
             mode="teacher"
-            server={server}
+            server={CATALOG_FROM_API}
+            canSuggest={server}
             fallback={subjects}
             label="Disciplinas"
             hint="Busque ou navegue pelas categorias. Escolher disciplinas não credencia nem publica o perfil: a verificação é feita pela equipe."
