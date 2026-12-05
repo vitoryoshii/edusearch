@@ -813,7 +813,17 @@ describe("credenciamento (Trust Engine)", () => {
   test("motivos e requisitos legíveis, com fallback seguro", () => {
     assert.match(reasonText("document.academic_proof_missing"), /diploma/);
     assert.equal(reasonText(null), "");
-    assert.equal(requirementLabel("identity.verified"), "Identidade confirmada em fonte oficial");
+    assert.equal(requirementLabel("identity.verified"), "Identidade confirmada");
+  });
+  test("correções pedidas na análise dizem exatamente o que fazer, sem revisor nem prazo", () => {
+    for (const code of ["document.identity_unreadable", "document.identity_mismatch", "document.identity_expired", "document.academic_unreadable", "document.academic_unverifiable", "document.academic_mismatch", "profile.incomplete", "profile.qualification_mismatch"]) {
+      const text = reasonText(code);
+      assert.notEqual(text, "Consulte os detalhes abaixo.", code);
+      assert.doesNotMatch(text, /revisor|analista|\bdias?\b|horas?|prazo/i, code);
+    }
+    for (const status of ["pending_external", "under_review", "suspended"]) assert.doesNotMatch(STATUS_META[status].description, /\bdias?\b|horas?|prazo|verificado/i, status);
+    assert.equal(STATUS_META.pending_external.label, "Aguardando análise");
+    assert.equal(STATUS_META.under_review.label, "Em análise");
     assert.equal(requirementLabel("desconhecido.x"), "desconhecido.x");
   });
 });

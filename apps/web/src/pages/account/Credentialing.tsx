@@ -254,7 +254,7 @@ function DocumentsCard({ uid, documents }: { uid: string; documents: Progress["d
     setBusy(kind);
     try {
       await credentialingApi.upload(uid, kind, file);
-      toast({ tone: "success", title: "Documento verificado e registrado" });
+      toast({ tone: "success", title: "Documento recebido para análise" });
       await refresh();
     } catch (e) {
       toast({ tone: "error", title: "Documento não registrado", description: e instanceof ApiError ? describeError(e) : (e as Error).message });
@@ -280,8 +280,14 @@ function DocumentsCard({ uid, documents }: { uid: string; documents: Progress["d
               </div>
               <div className="flex shrink-0 items-center gap-3">
                 {latest && latest.status !== "rejected" && (
-                  <Badge tone={latest.inspection_status === "passed" ? "success" : "warning"}>
-                    {latest.inspection_status === "passed" ? `Verificado (v${latest.version})` : "Verificação pendente"}
+                  // Inspeção técnica do arquivo não é verificação de identidade/formação: só a
+                  // decisão de credenciamento marca o documento como aceito.
+                  <Badge tone={latest.status === "accepted" ? "success" : latest.inspection_status === "passed" ? "primary" : "warning"}>
+                    {latest.status === "accepted"
+                      ? `Aceito (v${latest.version})`
+                      : latest.inspection_status === "passed"
+                        ? `Arquivo recebido (v${latest.version})`
+                        : "Em verificação técnica"}
                   </Badge>
                 )}
                 <label className={buttonClasses({ variant: "secondary", size: "sm", className: "cursor-pointer focus-within:ring-2 focus-within:ring-primary" })}>
