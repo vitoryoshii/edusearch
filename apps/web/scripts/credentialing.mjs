@@ -87,15 +87,19 @@ const EVIDENCE = (identity) => [
 const verificationOut = () => ({ ...state.dossier, documents: state.documents.map(({ kind, version, status, uploaded_at }) => ({ document_kind: kind, version, status, uploaded_at })) });
 const progressOut = () => {
   const phase = state.phase;
-  const decision = ["pending_external", "approved", "contested"].includes(phase)
+  const human = { changes_requested: "changes_requested", suspended: "rejected" }[phase];
+  const decision = human
+    ? { id: "dec-h", decision: human, reasons: [phase === "suspended" ? "verification.credential_revoked_document" : "document.identity_unreadable"], actor_kind: "human", rules_version: null, decided_at: NOW, contestable: false }
+    : ["pending_external", "approved", "contested"].includes(phase)
     ? { id: "dec-1", decision: phase === "approved" ? "approved" : "pending_external", reasons: [], actor_kind: "service", rules_version: "trust-rules-2026.11-v1", decided_at: NOW, contestable: phase === "pending_external" }
     : null;
   return {
-    status: state.dossier.status, review_reason: phase === "pending_external" ? "identity.trusted_source_unavailable" : null,
+    status: state.dossier.status,
+    review_reason: { pending_external: "identity.trusted_source_unavailable", changes_requested: "document.identity_unreadable", suspended: "verification.credential_revoked_document" }[phase] ?? null,
     submitted_at: state.dossier.submitted_at, processing: phase === "submitted", decision,
-    evidence: decision ? EVIDENCE(phase === "approved" ? "passed" : "unavailable") : [],
+    evidence: decision ? EVIDENCE(phase === "approved" || phase === "suspended" ? "passed" : "unavailable") : [],
     contestation: state.contestation,
-    documents: state.documents.map(({ kind, version, status, uploaded_at }) => ({ kind, version, status, inspection_status: "passed", inspection_code: "inspection.content_verified", review_reason: null, uploaded_at })),
+    documents: state.documents.map(({ kind, version, status, uploaded_at, review_reason }) => ({ kind, version, status, inspection_status: "passed", inspection_code: "inspection.content_verified", review_reason: review_reason ?? null, uploaded_at })),
   };
 };
 const err = (status, code, detail) => [status, { detail, code }];
@@ -263,9 +267,9 @@ await chooseFile("identity", "virus.exe", "application/x-msdownload", "MZ");
 await check(await waitFor(text("Envie PDF, PNG ou JPEG.")), "tipo não permitido é recusado antes do envio");
 await check(uploads.length === 0, "arquivo recusado não chega ao Storage");
 await chooseFile("identity", "rg.pdf", "application/pdf", "%PDF-1.7\n%%EOF");
-await check(await waitFor(`!!document.querySelector('[data-kind=identity]')?.innerText.includes('Verificado')`), "identidade verificada e registrada");
+await check(await waitFor(`!!document.querySelector('[data-kind=identity]')?.innerText.includes('Arquivo recebido') && !/verificad/i.test(document.querySelector('[data-kind=identity]').innerText)`), "identidade recebida sem ser marcada como verificada");
 await chooseFile("academic_proof", "diploma.pdf", "application/pdf", "%PDF-1.7\n% diploma\n%%EOF");
-await check(await waitFor(`!!document.querySelector('[data-kind=academic_proof]')?.innerText.includes('Verificado')`), "comprovante acadêmico verificado e registrado");
+await check(await waitFor(`!!document.querySelector('[data-kind=academic_proof]')?.innerText.includes('Arquivo recebido')`), "comprovante acadêmico recebido para análise");
 await check(uploads.length === 2 && uploads.every((u) => u.sub === T.id && u.path.startsWith(`${T.id}/`)), "uploads só na pasta do próprio usuário, com o token dele");
 await axe("credenciamento — documentos");
 if (shots) await b.screenshot(join(shots, "credenciamento-documentos.png"));
@@ -276,7 +280,7 @@ await check(await waitFor(text("Em validação")), "submissão entra na fila de 
 state.phase = "pending_external";
 state.dossier.status = "pending_external";
 await reload();
-await check(await waitFor(text("Aguardando fonte oficial")), "sem fonte oficial, o credenciamento fica pendente");
+await check(await waitFor(text("Aguardando análise")), "sem fonte oficial automática, o credenciamento aguarda a análise da equipe");
 await check(await waitFor(`!!document.querySelector('[data-requirement="identity.verified"][data-result=unavailable]')`), "evidência de identidade mostra fonte indisponível");
 await check(!(await b.evaluate(`/\\d+\\s?%/.test(document.querySelector('[data-testid=credentialing]').innerText)`)), "nenhum percentual fictício de validação");
 await check(await b.evaluate(`!document.querySelector('[data-testid=dossier-form]')`), "dossiê bloqueado para edição durante a validação");
@@ -287,9 +291,26 @@ await act("motivo da contestação", `(() => { const t = document.querySelector(
 await clickButton("Enviar contestação");
 await check(await waitFor(`!!document.querySelector('[data-testid=contest-open]')`), "contestação registrada e em análise");
 
+/* Correção pedida na análise humana: motivo exato, documento recusado, edição reaberta. */
+state.phase = "changes_requested";
+state.dossier.status = "changes_requested";
+state.dossier.submitted_at = null;
+state.contestation = null;
+const keptDocuments = state.documents;
+state.documents = state.documents.map((d) => (d.kind === "identity" ? { ...d, status: "rejected", review_reason: "document.identity_unreadable" } : d));
+await reload();
+await check(await waitFor(text("Correção necessária")), "correção solicitada exibida");
+await check(await waitFor(text("Envie uma nova foto ou PDF do documento de identidade")), "professor vê exatamente o que corrigir");
+await check(await b.evaluate(`!/revisor|analista|justificativa interna/i.test(document.querySelector('[data-testid=credentialing]').innerText)`), "nenhum dado de revisor ou evidência interna exposto");
+await check(await b.evaluate(`!/\bverificad[oa]\b/i.test(document.querySelector('[data-testid=credentialing]').innerText)`), "nada aparece como verificado antes de uma decisão efetiva");
+await check(await waitFor(`!!document.querySelector('[data-testid=dossier-form]')`), "edição reaberta para corrigir e reenviar");
+await axe("credenciamento — correção solicitada");
+if (shots) await b.screenshot(join(shots, "credenciamento-correcao.png"));
+state.documents = keptDocuments;
+
 state.phase = "approved";
 state.dossier.status = "approved";
-state.contestation = null;
+state.dossier.submitted_at = NOW;
 await reload();
 await check(await waitFor(text("Credenciado")), "credenciamento aprovado exibido");
 await check(await waitFor(`!!document.querySelector('[data-requirement="identity.verified"][data-result=passed]')`), "aprovação mostra os requisitos comprovados");
@@ -300,6 +321,13 @@ for (const [width, dark] of [[1440, false], [390, true], [320, false]]) {
   if (shots) await b.screenshot(join(shots, `credenciamento-aprovado-${width}-${dark ? "escuro" : "claro"}.png`));
 }
 await axe("credenciamento — aprovado");
+
+state.phase = "suspended";
+state.dossier.status = "suspended";
+await reload();
+await check(await waitFor(text("Suspenso")), "credenciamento suspenso exibido");
+await check(await waitFor(text("não recebe novas reservas")), "suspensão explica o efeito sem expor a análise interna");
+await axe("credenciamento — suspenso");
 
 /* ------------------------------ Resultado ------------------------------ */
 const errs = b.errors.filter((e) => !/status of (401|403|404|409|422|503)|ERR_FAILED|supabase\.co|edusearch-ci\.test|googleusercontent/.test(e));

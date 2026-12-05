@@ -26,16 +26,25 @@ export const STATUS_META: Record<
   draft: { label: "Rascunho", tone: "neutral", description: "Preencha seus dados, envie os documentos e submeta para validação." },
   submitted: { label: "Em validação", tone: "primary", description: "Seus dados estão na fila de validação automática. Você pode sair desta página." },
   pending_external: {
-    label: "Aguardando fonte oficial",
+    label: "Aguardando análise",
     tone: "warning",
     description:
-      "Seus documentos foram verificados, mas identidade e formação só podem ser confirmadas por uma fonte oficial que ainda não está integrada. Seu perfil não é publicado enquanto isso.",
+      "Seus arquivos passaram pela verificação técnica automática. A confirmação de identidade e formação é feita pela equipe de credenciamento, com base em fontes verificáveis. Seu perfil não é publicado enquanto isso; você será avisado por e-mail.",
   },
-  under_review: { label: "Em revisão", tone: "warning", description: "Uma pessoa da equipe vai revisar a decisão. Você será avisado por e-mail." },
+  under_review: {
+    label: "Em análise",
+    tone: "warning",
+    description: "A equipe de credenciamento está analisando seu dossiê. Seu perfil não é publicado até a decisão; você será avisado por e-mail.",
+  },
   changes_requested: { label: "Correção necessária", tone: "danger", description: "Corrija os itens indicados abaixo e envie novamente." },
   approved: { label: "Credenciado", tone: "success", description: "Credenciamento aprovado. Seu perfil pode aparecer nas buscas e receber reservas." },
-  rejected: { label: "Não aprovado", tone: "danger", description: "O credenciamento não foi aprovado após revisão." },
-  suspended: { label: "Suspenso", tone: "danger", description: "O credenciamento está suspenso. Fale com o suporte." },
+  rejected: { label: "Não aprovado", tone: "danger", description: "O credenciamento não foi aprovado após análise. Veja o motivo abaixo." },
+  suspended: {
+    label: "Suspenso",
+    tone: "danger",
+    description:
+      "O credenciamento está suspenso: seu perfil não aparece nas buscas e não recebe novas reservas. Aulas e pagamentos anteriores continuam no seu histórico. Fale com o suporte.",
+  },
 };
 
 export const RESULT_META: Record<EvidenceResult, { label: string; tone: "success" | "danger" | "warning" | "neutral" }> = {
@@ -53,8 +62,8 @@ const REQUIREMENT_LABELS: Record<string, string> = {
   "document.identity_valid": "Documento de identidade",
   "document.academic_valid": "Comprovante acadêmico",
   "document.curriculum_valid": "Currículo",
-  "identity.verified": "Identidade confirmada em fonte oficial",
-  "academic.issuer_verified": "Formação confirmada com a instituição emissora",
+  "identity.verified": "Identidade confirmada",
+  "academic.issuer_verified": "Formação confirmada na fonte (registro oficial, instituição ou certificado digital)",
   "academic.digital_signature": "Assinatura digital do comprovante",
   "curriculum.experience_described": "Experiência descrita",
   "curriculum.summary_described": "Resumo do currículo",
@@ -72,9 +81,9 @@ const REASON_TEXT: Record<string, string> = {
   "document.content_mismatch": "O conteúdo do arquivo não corresponde ao tipo informado.",
   "document.reused_across_kinds": "Use arquivos diferentes para identidade e comprovante acadêmico.",
   "document.curriculum_not_provided": "Currículo opcional não enviado.",
-  "identity.trusted_source_unavailable": "A confirmação em fonte oficial ainda não está disponível.",
+  "identity.trusted_source_unavailable": "Sem confirmação automática disponível: a equipe de credenciamento faz esta verificação.",
   "identity.provider_error": "A fonte oficial não respondeu; tentaremos novamente.",
-  "academic.trusted_source_unavailable": "A confirmação com a instituição ainda não está disponível.",
+  "academic.trusted_source_unavailable": "Sem confirmação automática disponível: a equipe confirma a formação em registro oficial, com a instituição ou por certificado digital.",
   "academic.provider_error": "A instituição não respondeu; tentaremos novamente.",
   "academic.signature_present_not_validated": "Assinatura digital encontrada (ainda não validada).",
   "academic.signature_absent": "Sem assinatura digital no comprovante.",
@@ -89,6 +98,24 @@ const REASON_TEXT: Record<string, string> = {
   "verification.changes_requested_by_review": "A revisão pediu correções no dossiê.",
   "verification.rejected_after_review": "Não aprovado após revisão.",
   "verification.reprocess_requested": "Validação reiniciada.",
+  "verification.human_review_in_progress": "A equipe de credenciamento está analisando seu dossiê.",
+  "verification.approved_after_human_review": "Credenciamento aprovado após análise da equipe.",
+  // Correções pedidas na análise: o professor vê exatamente o que fazer.
+  "document.identity_unreadable": "Envie uma nova foto ou PDF do documento de identidade, legível e completo (frente e verso).",
+  "document.identity_mismatch": "O documento de identidade não confere com o nome do seu cadastro. Confira o nome no perfil ou envie o documento correto.",
+  "document.identity_expired": "O documento de identidade está vencido. Envie um documento dentro da validade.",
+  "document.academic_unreadable": "Envie uma nova cópia legível e completa do diploma, certificado ou comprovante.",
+  "document.academic_unverifiable": "Não foi possível confirmar a formação com o comprovante enviado. Envie diploma com registro, certificado com assinatura digital ou declaração da instituição.",
+  "document.academic_mismatch": "O comprovante não confere com a formação declarada. Ajuste a formação no cadastro ou envie o comprovante correspondente.",
+  "profile.incomplete": "Complete os dados profissionais indicados no cadastro antes de reenviar.",
+  "profile.qualification_mismatch": "A qualificação informada no cadastro diverge dos documentos. Ajuste o cadastro para refletir a formação comprovada.",
+  "verification.identity_not_confirmed": "Não foi possível confirmar sua identidade.",
+  "verification.qualification_not_confirmed": "Não foi possível confirmar sua formação.",
+  "verification.document_inconsistent": "Os documentos apresentados são inconsistentes entre si ou com o cadastro.",
+  "verification.ineligible": "O perfil não atende aos critérios atuais de credenciamento da plataforma.",
+  "verification.credential_revoked_document": "Credenciamento suspenso após revisão de documento.",
+  "verification.credential_revoked_conduct": "Credenciamento suspenso por descumprimento da política da plataforma.",
+  "verification.credential_revoked_request": "Credenciamento suspenso a seu pedido.",
 };
 
 export function requirementLabel(code: string): string {
