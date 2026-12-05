@@ -25,29 +25,80 @@ export async function launch() {
   const chromePath = findChrome();
   if (!chromePath) throw new Error("Chrome não encontrado. Defina CHROME_PATH.");
   const profile = mkdtempSync(join(tmpdir(), "edusearch-cdp-"));
-  const port = 9400 + Math.floor(Math.random() * 500);
   // Em CI (runners Linux), o sandbox do Chrome é bloqueado pelo AppArmor e /dev/shm é pequeno.
   const ciArgs = process.env.CI ? ["--no-sandbox", "--disable-dev-shm-usage"] : [];
   // Idioma do navegador (controles nativos como input type=time seguem ele, não a página).
   // Ex.: CHROME_LANG=en-US reproduz o CI ("09:00 AM") numa máquina em português.
   if (process.env.CHROME_LANG) ciArgs.push(`--lang=${process.env.CHROME_LANG}`);
+  // Porta 0: o próprio Chrome escolhe uma porta livre e a anuncia no stderr ("DevTools listening on
+  // ws://…"). Sem porta sorteada não há colisão, e sem sondagem às cegas o limite de tempo só conta
+  // até o Chrome ficar pronto. A primeira execução num runner frio pode passar de 15 s.
+  const timeoutMs = Number(process.env.CHROME_LAUNCH_TIMEOUT_MS) || 60_000;
   const chrome = spawn(
     chromePath,
-    ["--headless=new", `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, "--no-first-run", "--hide-scrollbars", ...ciArgs, "about:blank"],
-    { stdio: "ignore" },
+    ["--headless=new", "--remote-debugging-port=0", `--user-data-dir=${profile}`, "--no-first-run", "--hide-scrollbars", ...ciArgs, "about:blank"],
+    { stdio: ["ignore", "ignore", "pipe"] },
   );
+  const cleanup = async () => {
+    if (chrome.exitCode === null && chrome.signalCode === null) {
+      chrome.kill();
+      await Promise.race([new Promise((r) => chrome.once("exit", r)), sleep(3000)]);
+      if (chrome.exitCode === null && chrome.signalCode === null) chrome.kill("SIGKILL");
+    }
+    try {
+      rmSync(profile, { recursive: true, force: true });
+    } catch {}
+  };
+  // Diagnóstico: só as últimas linhas do stderr, mostradas apenas se a inicialização falhar.
+  let stderrTail = "";
+  const browserUrl = await new Promise((resolve, reject) => {
+    const fail = (reason) => {
+      clearTimeout(timer);
+      const tail = stderrTail.trim().split("\n").slice(-15).join("\n");
+      reject(new Error(`Não foi possível conectar ao Chrome headless (${chromePath}): ${reason}${tail ? `\n--- stderr do Chrome ---\n${tail}` : ""}`));
+    };
+    const timer = setTimeout(() => fail(`não ficou pronto em ${timeoutMs} ms`), timeoutMs);
+    chrome.once("error", (e) => fail(`falha ao iniciar o processo: ${e.message}`));
+    chrome.once("exit", (code, signal) => fail(`o processo encerrou antes de ficar pronto (código ${code}, sinal ${signal})`));
+    chrome.stderr.setEncoding("utf8");
+    chrome.stderr.on("data", (chunk) => {
+      stderrTail = (stderrTail + chunk).slice(-8000);
+      const m = stderrTail.match(/DevTools listening on (ws:\/\/[^\s]+)/);
+      if (m) {
+        clearTimeout(timer);
+        chrome.removeAllListeners("exit");
+        resolve(m[1]);
+      }
+    });
+  }).catch(async (e) => {
+    await cleanup();
+    throw e;
+  });
+  // Mantém o pipe drenado (o Chrome bloquearia com o buffer cheio) sem acumular memória.
+  chrome.stderr.removeAllListeners("data");
+  chrome.stderr.resume();
 
   let page;
-  for (let i = 0; i < 75 && !page; i++) {
+  const { host } = new URL(browserUrl);
+  for (let i = 0; i < 50 && !page; i++) {
     try {
-      page = (await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()).find((t) => t.type === "page");
+      page = (await (await fetch(`http://${host}/json/list`)).json()).find((t) => t.type === "page");
     } catch {}
-    if (!page) await sleep(200);
+    if (!page) await sleep(100);
   }
-  if (!page) throw new Error("Não foi possível conectar ao Chrome headless.");
+  if (!page) {
+    await cleanup();
+    throw new Error(`Não foi possível conectar ao Chrome headless: DevTools em ${host} sem aba aberta.`);
+  }
 
   const ws = new WebSocket(page.webSocketDebuggerUrl);
-  await new Promise((r) => ws.addEventListener("open", r));
+  await new Promise((resolve, reject) => {
+    ws.addEventListener("open", resolve, { once: true });
+    ws.addEventListener("error", () => reject(new Error("Não foi possível abrir o WebSocket do DevTools.")), { once: true });
+  }).catch(async (e) => {
+    await cleanup();
+    throw e;
+  });
   let id = 0;
   const pending = new Map();
   const listeners = new Set();
@@ -137,11 +188,7 @@ export async function launch() {
 
   async function close() {
     ws.close();
-    chrome.kill();
-    await sleep(300);
-    try {
-      rmSync(profile, { recursive: true, force: true });
-    } catch {}
+    await cleanup();
   }
 
   return {
