@@ -51,10 +51,16 @@ class Settings(BaseSettings):
 
     # ------------------------------------------------------------------ agenda (Fase 3A)
     # off (padrão): rotas de agenda/aulas respondem 403 "scheduling_disabled".
-    # testing: liberadas para toda conta autenticada. Só fica restrito a testadores se o hook de
-    # admissão (allowlist, 20261119120200) estiver LIGADO no Supabase Auth — hoje desligado.
-    # Não há "production": aulas comerciais e pagamentos seguem desabilitados nesta fase.
+    # testing: liberadas para toda conta autenticada; reservas são aulas de TESTE (sem cobrança)
+    # ou checkout no ambiente de pagamentos configurado.
+    # production (beta fechado): só contas da allowlist de admissão (private.signup_allowlist,
+    # conferida pela API mesmo com o hook de cadastro desligado); reserva SÓ pelo checkout (aula
+    # de teste gratuita é recusada); exige versões vigentes dos documentos da contratação.
+    # Nunca é ligado automaticamente: só por esta variável, numa decisão de operação.
     scheduling_stage: str = "off"
+    # Interruptor de emergência: true pausa NOVAS reservas (aula de teste e checkout) sem desligar
+    # a agenda. Consultas, cancelamentos, reagendamentos e Google seguem funcionando.
+    scheduling_bookings_paused: bool = False
 
     # Google Agenda/Meet: o MESMO cliente OAuth (Web) do login, com fluxo SEPARADO (código + PKCE)
     # e escopo mínimo. O segredo só existe no servidor.
@@ -191,8 +197,8 @@ class Settings(BaseSettings):
     @field_validator("scheduling_stage")
     @classmethod
     def _validate_stage(cls, value: str) -> str:
-        if value not in {"off", "testing"}:
-            raise ValueError("API_SCHEDULING_STAGE aceita apenas off ou testing")
+        if value not in {"off", "testing", "production"}:
+            raise ValueError("API_SCHEDULING_STAGE aceita apenas off, testing ou production")
         return value
 
     @field_validator("google_oauth_redirect_uri")

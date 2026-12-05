@@ -61,6 +61,7 @@ from app.schemas.payments import (
 )
 from app.services.legal import booking_legal_error, require_booking_acceptances
 from app.services.profiles import account_suspended, load_profile
+from app.services.scheduling_gate import require_booking, require_enabled
 
 logger = logging.getLogger("edusearch.api.payments")
 
@@ -194,6 +195,8 @@ class PaymentsService:
 
     def checkout(self, user: AuthenticatedUser, data: CheckoutIn) -> tuple[PaymentOut, bool]:
         self._ready()
+        # Sem agenda ligada não há reserva paga (o horário vem da agenda).
+        require_enabled(self._settings)
         start = data.starts_at.astimezone(UTC)
         end = start + timedelta(minutes=data.duration_minutes)
         with self._db.user_transaction(user) as conn:
@@ -230,11 +233,16 @@ class PaymentsService:
                         "O professor ainda não está habilitado para receber este pagamento.",
                     )
             if existing is None:
+                # Estágio da agenda: admissão (beta fechado), documentos vigentes e interruptor.
+                require_booking(conn, self._settings, user.id, data.teacher_id, paid=True)
                 # Nova contratação: aceites jurídicos vigentes do aluno e do professor.
                 require_booking_acceptances(conn, user.id, data.teacher_id)
                 with as_connection_role(conn):
                     pay.expire_holds()  # libera horários com Pix vencido antes de validar
                     busy = sched.teacher_busy(
+                        data.teacher_id, start - timedelta(days=1), start + timedelta(days=1)
+                    )
+                    extra = sched.teacher_extra(
                         data.teacher_id, start - timedelta(days=1), start + timedelta(days=1)
                     )
                 busy += sched.own_busy(
@@ -246,6 +254,7 @@ class PaymentsService:
                     sched.list_windows(data.teacher_id),
                     busy,
                     now=self._now(),
+                    extra=extra,
                 )
                 if problem == "horário indisponível":
                     raise ApiError(409, "slot_unavailable", "Este horário já está ocupado.")

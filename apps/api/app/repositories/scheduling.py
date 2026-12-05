@@ -115,6 +115,64 @@ class SchedulingRepository:
 
     # ------------------------------------------------------------------ disponibilidade
 
+    def teacher_extra(self, teacher_id: UUID, start: datetime, end: datetime) -> list[tuple]:
+        """Horários extras (papel de conexão): só intervalos, sem observação do professor."""
+        rows = self._conn.execute(
+            "select starts_at, ends_at from private.teacher_extra_ranges(%s, %s, %s)",
+            (teacher_id, start, end),
+        ).fetchall()
+        return [(r["starts_at"], r["ends_at"]) for r in rows]
+
+    def admitted(self, user_id: UUID) -> bool:
+        """Conta na allowlist de admissão do beta fechado (papel de conexão)."""
+        row = self._conn.execute(
+            "select private.scheduling_admitted(%s) as ok", (user_id,)
+        ).fetchone()
+        return bool(row and row["ok"])
+
+    def legal_ready(self) -> bool:
+        """Documentos da contratação com versão vigente (papel de conexão)."""
+        row = self._conn.execute("select private.scheduling_legal_ready() as ok").fetchone()
+        return bool(row and row["ok"])
+
+    def public_credential(self, teacher_id: UUID) -> str | None:
+        """Categoria de formação do credenciamento APROVADO (papel de conexão)."""
+        row = self._conn.execute(
+            "select private.teacher_public_credential(%s) as kind", (teacher_id,)
+        ).fetchone()
+        return row["kind"] if row else None
+
+    # ------------------------------------------------------- exceções de disponibilidade (RLS)
+
+    def list_exceptions(self, teacher_id: UUID, since: datetime) -> list[dict[str, Any]]:
+        return self._conn.execute(
+            "select id, kind, starts_at, ends_at, note from public.teacher_availability_exceptions "
+            "where teacher_id = %s and ends_at > %s order by starts_at limit 100",
+            (teacher_id, since),
+        ).fetchall()
+
+    def insert_exception(
+        self, teacher_id: UUID, kind: str, start: datetime, end: datetime, note: str | None
+    ) -> dict[str, Any]:
+        row = self._conn.execute(
+            "insert into public.teacher_availability_exceptions "
+            "(teacher_id, kind, starts_at, ends_at, note) values (%s, %s, %s, %s, %s) "
+            "returning id, kind, starts_at, ends_at, note",
+            (teacher_id, kind, start, end, note),
+        ).fetchone()
+        assert row is not None  # noqa: S101
+        return row
+
+    def delete_exception(self, teacher_id: UUID, exception_id: UUID) -> bool:
+        return (
+            self._conn.execute(
+                "delete from public.teacher_availability_exceptions where id = %s "
+                "and teacher_id = %s",
+                (exception_id, teacher_id),
+            ).rowcount
+            == 1
+        )
+
     def list_windows(self, teacher_id: UUID) -> list[Window]:
         rows = self._conn.execute(
             "select weekday::text as weekday, start_minute, end_minute "
@@ -140,7 +198,7 @@ class SchedulingRepository:
     def teacher_offer(self, teacher_id: UUID) -> dict[str, Any] | None:
         return self._conn.execute(
             """
-            select t.user_id, t.is_published,
+            select t.user_id, t.is_published, t.price_cents,
                    t.lesson_durations_minutes::int[] as durations,
                    coalesce(array(select s.slug from public.teacher_subjects ts
                                     join public.subjects s on s.id = ts.subject_id
