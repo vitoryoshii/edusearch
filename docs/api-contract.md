@@ -244,19 +244,28 @@ CORS: `GET`, `POST`, `PUT` e `OPTIONS` (somente os métodos implementados). A Fa
 
 Arquitetura, segurança e operação: [google-calendar-integration.md](google-calendar-integration.md).
 
-Todas as rotas abaixo exigem o token e respondem `403 scheduling_disabled` enquanto `API_SCHEDULING_STAGE=off` (padrão). Aulas são **sempre de teste**: não há preço nem pagamento, e `is_test` é sempre `true`. Horários em ISO 8601 com fuso; janelas de disponibilidade em `HH:MM` de `America/Sao_Paulo`.
+Todas as rotas abaixo exigem o token e respondem `403 scheduling_disabled` enquanto `API_SCHEDULING_STAGE=off` (padrão). Horários em ISO 8601 com fuso; janelas de disponibilidade em `HH:MM` de `America/Sao_Paulo`.
+
+Estágios (Agenda V1, [mvp-scheduling-production-v1.md](releases/mvp-scheduling-production-v1.md)):
+
+- `testing`: `POST /v1/lessons` cria aula de **teste** (sem cobrança, `is_test: true`); reserva paga só pelo checkout.
+- `production` (beta fechado): só contas da allowlist de admissão (`403 scheduling_not_admitted`); professor fora do beta responde `404 teacher_not_found`; `POST /v1/lessons` é recusado (`403 test_lessons_disabled`) e a reserva é **somente** `POST /v1/payments/checkout`; sem versões vigentes dos documentos da contratação, `503 legal_documents_not_current`.
+- `API_SCHEDULING_BOOKINGS_PAUSED=true` (qualquer estágio): novas reservas e checkouts respondem `503 scheduling_bookings_paused`; consultas, cancelamentos e reagendamentos continuam.
 
 | Método e rota | Papel | Descrição |
 | --- | --- | --- |
-| `GET /v1/scheduling/status` | qualquer | `{ stage, calendar_configured, payments_enabled: false, commercial_lessons_enabled: false }` |
+| `GET /v1/scheduling/status` | qualquer | `{ stage: off\|testing\|production, calendar_configured, bookings_paused, bookings_open, test_lessons_enabled, admitted, blocked_reason: null\|scheduling_disabled\|bookings_paused\|not_admitted\|legal_documents_not_current }`, calculado para a conta do token |
 | `GET /v1/me/google-calendar` | professor | `{ status: not_configured | not_connected | connected | revoked, connected_at, revoked_at }`. Nunca devolve tokens |
 | `POST /v1/me/google-calendar/authorization` | professor | `{ authorization_url }`: consentimento do Google (escopo `calendar.events.owned`, PKCE, `state` cifrado de 10 min) |
 | `POST /v1/me/google-calendar/connection` | professor | Corpo `{ code, state }` vindo do retorno do Google. Troca o código e guarda o refresh token cifrado |
 | `DELETE /v1/me/google-calendar` | professor | Revoga no Google e apaga a credencial |
 | `GET` / `PUT /v1/me/availability` | professor | `{ timezone, windows: [{ weekday, start, end }] }`. O PUT substitui tudo; até 28 janelas de 15 em 15 min, sem sobreposição |
-| `GET /v1/teachers` | aluno | Catálogo (Fase 4A): só professores **publicados**. Query opcional: `q` (nome ou disciplina, 1–60), `subject` (slug), `modality` (`online`/`presencial`/`hibrido`; híbrido atende os dois), `period` (`manha`/`tarde`/`noite`, pela disponibilidade semanal), `available_only` (livre nos próximos 14 dias), `limit` (1–50, padrão 20), `offset` (0–1000). Item: `id`, `display_name`, `avatar_url`, `headline`, `subjects`, `lesson_durations_minutes`, `modality`, `experience`, `next_slot`. **Sem preço, avaliação ou certificado** |
-| `GET /v1/teachers/{id}` | aluno (ou o próprio professor) | Perfil público: `bio`, `specialties`, `academic_background`, `experience`, `teaching_methods`, `methodology`, `subjects`, `lesson_durations_minutes`, `modality`, `is_published`, `is_own_profile`. `404 teacher_not_found` se não publicado (o professor pré-visualiza o próprio) |
-| `GET /v1/teachers/{id}/slots?duration=60&days=14` | aluno | `{ timezone, duration_minutes, slots: [ISO…] }`: inícios livres de 30 em 30 min, com antecedência mínima de 2 h e até 60 dias |
+| `GET /v1/me/availability/exceptions` | professor | `{ timezone, exceptions: [{ id, kind: blocked\|extra, starts_at, ends_at, note }] }`: bloqueios e horários extras ainda não encerrados (até 100). Só o próprio professor lê (RLS) |
+| `POST /v1/me/availability/exceptions` | professor | Corpo `{ kind, starts_at, ends_at, note? }` com fuso, de 15 em 15 min, entre agora e 120 dias. Bloqueio até 31 dias; horário extra até 12 h no mesmo dia. `409 availability_block_has_lessons` (há aula ativa no período), `409 availability_exception_overlap` (mesmo tipo sobreposto), `422 availability_exception_out_of_range` / `invalid_availability_exception` |
+| `DELETE /v1/me/availability/exceptions/{id}` | professor | `204`. `409 availability_extra_has_lessons` se houver aula dentro do horário extra; `404 availability_exception_not_found` para outra conta |
+| `GET /v1/teachers` | aluno | Catálogo (Fase 4A): só professores **publicados**. Query opcional: `q` (nome ou disciplina, 1–60), `subject` (slug), `modality` (`online`/`presencial`/`hibrido`; híbrido atende os dois), `period` (`manha`/`tarde`/`noite`, pela disponibilidade semanal), `available_only` (livre nos próximos 14 dias), `limit` (1–50, padrão 20), `offset` (0–1000). Item: `id`, `display_name`, `avatar_url`, `headline`, `subjects`, `lesson_durations_minutes`, `modality`, `experience`, `price_cents` (preço por aula do cadastro; o checkout recalcula no servidor), `credential` (categoria do credenciamento aprovado: `graduated`, `specialist`, `university_student` = graduação **em andamento**, `tutor`), `next_slot`. Sem avaliação, instituição, curso ou documentos. Em `production`, só professores admitidos no beta |
+| `GET /v1/teachers/{id}` | aluno (ou o próprio professor) | Perfil público: `bio`, `specialties`, `academic_background`, `experience`, `teaching_methods`, `methodology`, `subjects`, `lesson_durations_minutes`, `modality`, `price_cents`, `credential`, `is_published`, `is_own_profile`. `404 teacher_not_found` se não publicado (o professor pré-visualiza o próprio) |
+| `GET /v1/teachers/{id}/slots?duration=60&days=14` | aluno | `{ timezone, duration_minutes, slots: [ISO…] }`: inícios livres de 30 em 30 min (janelas semanais + horários extras, sem bloqueios e aulas ativas), com antecedência mínima de 2 h e até 60 dias |
 | `POST /v1/lessons` | aluno | Corpo `{ teacher_id, subject, starts_at, duration_minutes, idempotency_key }`. `201` quando cria; `200` quando a mesma chave já existe (mesma aula) |
 | `GET /v1/me/lessons` | qualquer | Aulas em que a conta é professor ou aluno (até 100) |
 | `POST /v1/lessons/{id}/cancel` | participante | Cancelamento definitivo; remove o evento do Google |
@@ -274,6 +283,10 @@ Aula (`LessonOut`):
 | ---- | ------ | ------ |
 | 400 | `invalid_state` / `authorization_failed` | `state` adulterado ou expirado; Google recusou o código |
 | 403 | `scheduling_disabled` | Agenda desligada (`API_SCHEDULING_STAGE=off`) |
+| 403 | `scheduling_not_admitted` | Estágio `production`: conta fora da allowlist do beta fechado |
+| 403 | `test_lessons_disabled` | Estágio `production`: aula de teste gratuita recusada (reserva só pelo checkout) |
+| 503 | `scheduling_bookings_paused` | Interruptor `API_SCHEDULING_BOOKINGS_PAUSED` ligado |
+| 503 | `legal_documents_not_current` | Estágio `production` sem versões vigentes dos documentos da contratação |
 | 403 | `state_mismatch` | Autorização iniciada por outra conta |
 | 403 | `teacher_only` | Sincronização pedida por quem não é o professor da aula |
 | 404 | `teacher_not_found` / `lesson_not_found` | Professor não publicado/inexistente; aula de outra pessoa |
