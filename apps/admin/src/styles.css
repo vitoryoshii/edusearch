@@ -37,3 +37,16 @@ dialog[open]{--animate-slide-up:es-admin-dialog-enter 200ms ease-out;color:var(-
 dialog[open]>div{background-color:var(--color-surface)}
 @keyframes es-admin-dialog-enter{from{transform:translateY(6px)}to{transform:translateY(0)}}
 @media(prefers-reduced-motion:reduce){dialog[open]{--animate-slide-up:none}}
+
+.credentialing .lead{max-width:60rem;font-size:.9rem;color:var(--color-fg-muted);margin-top:.5rem}.credentialing .muted,.dossier .muted,.evidence .muted{color:var(--color-fg-muted);font-size:.8rem}
+.credentialing .pager{display:flex;flex-wrap:wrap;gap:.75rem;justify-content:flex-end;align-items:center;margin-top:1rem;font-size:.8rem}
+.dossier-head{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem}.dossier-head h2{font-size:1.2rem;font-weight:700;overflow-wrap:anywhere}
+.profile-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr))}.profile-grid .wide{grid-column:1/-1}
+.requirements{list-style:none;padding:0;margin:0;display:grid;gap:.5rem}.requirements li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.5rem;padding:.6rem .8rem;border:1px solid var(--color-line);border-radius:.5rem;font-size:.85rem}.requirements small{flex-basis:100%}
+.evidence{border:1px solid var(--color-line);border-radius:.75rem;padding:1rem;margin-block:1.25rem;background:var(--color-surface)}
+.evidence-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));gap:.8rem;min-width:0}.evidence-form .wide{grid-column:1/-1}
+.evidence-form label{display:grid;gap:.3rem;font-size:.85rem;font-weight:600;min-width:0}.evidence-form input:not([type=radio]):not([type=checkbox]),.evidence-form select,.evidence-form textarea{min-height:44px;max-width:100%;border:1px solid var(--color-line-strong);border-radius:.5rem;padding:.55rem .7rem;background:var(--color-surface);color:inherit;font:inherit;font-weight:400}
+.evidence-form textarea{min-height:6rem}.evidence-form fieldset{border:1px solid var(--color-line);border-radius:.5rem;padding:.6rem .8rem;display:grid;gap:.4rem;min-width:0}.evidence-form legend{font-size:.85rem;font-weight:600;padding:0 .25rem}
+.evidence-form .radio{display:flex;align-items:center;gap:.6rem;font-weight:400;min-height:44px}.evidence-form .radio input{width:1.15rem;height:1.15rem;flex:none}
+.inline-alert{padding:.75rem 1rem;border-radius:.5rem;background:var(--color-danger-soft);color:var(--color-danger-text);font-size:.85rem;margin-block:.5rem}
+.decision-bar{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin-top:1.25rem;padding-top:1rem;border-top:1px solid var(--color-line)}.decision-bar p{flex-basis:100%;margin:0}
