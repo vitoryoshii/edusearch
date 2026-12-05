@@ -24,9 +24,18 @@ export function resolveTheme(pref: ThemePreference): ResolvedTheme {
   return media()?.matches ? "dark" : "light";
 }
 
+/**
+ * Troca o tema de uma vez. Sem isso, as `transition` de cor dos controles interpolam entre os
+ * dois temas por ~150 ms e o texto passa por combinações sem contraste (WCAG 1.4.3).
+ */
 export function applyTheme(pref: ThemePreference): ResolvedTheme {
   const resolved = resolveTheme(pref);
-  document.documentElement.dataset.theme = resolved;
+  const root = document.documentElement;
+  if (root.dataset.theme === resolved) return resolved;
+  root.setAttribute("data-theme-switching", "");
+  root.dataset.theme = resolved;
+  void root.offsetWidth; // recálculo completo de estilo: cores finais antes de religar as transições
+  root.removeAttribute("data-theme-switching");
   return resolved;
 }
 

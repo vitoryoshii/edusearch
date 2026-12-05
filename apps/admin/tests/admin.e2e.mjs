@@ -55,10 +55,16 @@ const auditAccessibility = async (label) => {
   if (shots) writeFileSync(join(shots, `axe-${label.replace(/[^a-z0-9]+/gi, "-")}.json`), JSON.stringify(report, null, 2));
   await check(report.violations.length === 0, `axe ${label}: ${report.violations.map(v=>v.id).join(', ') || 'sem violações'}`);
 };
+// Mesma troca do produto (applyTheme em @edusearch/ui): o botão de tema fica inerte atrás do modal.
+const setTheme = (theme) => b.evaluate(`(() => { const r = document.documentElement; r.setAttribute('data-theme-switching', ''); r.dataset.theme = ${JSON.stringify(theme)}; void r.offsetWidth; r.removeAttribute('data-theme-switching'); })()`);
+// Causa raiz da instabilidade: transições de cor (150 ms) interpolando entre os temas durante o axe.
+const colorTransitions = () => b.evaluate("document.getAnimations().filter(a => a instanceof CSSTransition && a.playState === 'running' && /color/.test(a.transitionProperty)).map(a => a.transitionProperty + ' ' + (a.effect?.target?.textContent || '').trim().slice(0, 30))");
 const auditDialogStates = async (label) => {
   const previous = await b.evaluate("document.documentElement.dataset.theme");
   for (const theme of ["light", "dark"]) {
-    await b.evaluate(`document.documentElement.dataset.theme=${JSON.stringify(theme)}`);
+    await setTheme(theme);
+    const running = await colorTransitions();
+    await check(running.length === 0, `sem cores interpolando após trocar o tema: ${label} ${theme}${running.length ? " " + JSON.stringify(running) : ""}`);
     const panels = await b.evaluate(`(() => {
       return [...document.querySelectorAll('dialog[open]>div')].map(panel=>{
         panel.style.animation='none'; panel.getBoundingClientRect(); panel.style.removeProperty('animation');
@@ -72,7 +78,7 @@ const auditDialogStates = async (label) => {
     await auditAccessibility(`${label} ${theme} frame25`);
     await b.evaluate("document.querySelectorAll('dialog[open]>div').forEach(p=>p.getAnimations().filter(a=>a.effect?.target===p).forEach(a=>a.finish()))");
   }
-  await b.evaluate(`document.documentElement.dataset.theme=${JSON.stringify(previous)}`);
+  await setTheme(previous);
 };
 const setJustification = (value) => b.evaluate(`(() => { const area = document.querySelector('textarea'); if (!area) return false; Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set.call(area, ${JSON.stringify(value)}); area.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
 
@@ -284,6 +290,15 @@ const checkAll = () => b.evaluate("[...document.querySelectorAll('.evidence-form
 await b.go(base + "/credentialing");
 await check(await waitFor("document.querySelector('[data-testid=credentialing-center] tbody')?.textContent.includes('Professora E2E')"), "Credenciamento: fila carregada com filtro padrão");
 await auditAccessibility("Credenciamento fila");
+// Botão real de tema: a troca é instantânea e o contraste vale já no primeiro quadro.
+for (let i = 0; i < 2; i++) {
+  const before = await b.evaluate("document.documentElement.dataset.theme");
+  await b.evaluate("[...document.querySelectorAll('.header-tools button')].find(x => /^Tema (claro|escuro)$/.test(x.textContent))?.click()");
+  await waitFor(`document.documentElement.dataset.theme !== ${JSON.stringify(before)}`);
+  const running = await colorTransitions();
+  await check(running.length === 0, `Tema: troca pelo botão sem cores interpolando (${before} → outro)${running.length ? " " + JSON.stringify(running) : ""}`);
+  await auditAccessibility(`troca de tema pelo botão a partir de ${before}`);
+}
 await b.evaluate("[...document.querySelectorAll('button')].find(x => x.textContent === 'Abrir dossiê')?.click()");
 await check(await waitFor("!!document.querySelector('[data-testid=credential-dossier] [data-testid=requirements]')"), "Credenciamento: dossiê com requisitos da política");
 await check(await b.evaluate("[...document.querySelectorAll('[data-testid=decision-bar] button')].find(x => x.textContent === 'Aprovar credenciamento')?.disabled === true"), "Credenciamento: aprovação bloqueada sem evidência humana");
@@ -322,6 +337,17 @@ await check(await waitFor("[...document.querySelectorAll('dialog[open] button')]
 await check(await waitFor("!document.querySelector('[data-testid=decision-dialog]') && window.__adminE2E.decisionPosts?.length === 1 && window.__adminE2E.decisionPosts[0].action === 'approve'"), "Credenciamento: uma única decisão enviada");
 await check(await waitFor("document.querySelector('[data-testid=credentialing-center] [role=status]')?.textContent.includes('aprovado')"), "Credenciamento: confirmação visível após decisão");
 if (shots) await b.screenshot(join(shots, "admin-credenciamento.png"));
+// Suspensão de credencial aprovada: motivo padronizado obrigatório e justificativa.
+await b.evaluate("[...document.querySelectorAll('button')].find(x => x.textContent === 'Abrir dossiê')?.click()");
+await check(await waitFor("[...document.querySelectorAll('[data-testid=credential-dossier] button')].some(x => x.textContent === 'Suspender credenciamento') && ![...document.querySelectorAll('[data-testid=credential-dossier] button')].some(x => x.textContent === 'Aprovar credenciamento')"), "Credenciamento: credencial aprovada oferece suspensão, não nova aprovação");
+await b.evaluate("[...document.querySelectorAll('[data-testid=credential-dossier] button')].find(x => x.textContent === 'Suspender credenciamento')?.click()");
+await check(await waitFor("!!document.querySelector('[data-testid=decision-dialog] select')"), "Credenciamento: suspensão pede motivo padronizado");
+await setField("[data-testid=decision-dialog] textarea", "Conduta incompatível registrada em denúncia confirmada pela equipe.");
+await check(await b.evaluate("[...document.querySelectorAll('dialog[open] button')].find(x => x.textContent === 'Confirmar suspensão')?.disabled === true"), "Credenciamento: suspensão bloqueada sem motivo");
+await setField("[data-testid=decision-dialog] select", "verification.credential_revoked_conduct");
+await b.evaluate("[...document.querySelectorAll('dialog[open] button')].find(x => x.textContent === 'Confirmar suspensão')?.click()");
+await check(await waitFor("window.__adminE2E.decisionPosts?.length === 2 && window.__adminE2E.decisionPosts[1].action === 'revoke' && window.__adminE2E.decisionPosts[1].body.reason === 'verification.credential_revoked_conduct'"), "Credenciamento: suspensão enviada com motivo e justificativa");
+await check(await waitFor("document.querySelector('[data-testid=credentialing-center] [role=status]')?.textContent.includes('suspenso')"), "Credenciamento: confirmação visível após suspensão");
 for (const [width, dark] of [[320,false],[390,true],[768,false],[1024,true],[1440,false]]) {
   await b.viewport(width, { dark });
   await b.go(base + "/credentialing");
