@@ -36,48 +36,8 @@ const AccountLearning = lazy(() => import("../pages/account/Learning"));
 const GoogleCalendarReturn = lazy(() => import("../pages/account/GoogleCalendarReturn"));
 
 
-/** Títulos das páginas (document.title), em português. */
-export const ROUTE_TITLES: Record<string, string> = {
-  "/": "Entrar",
-  "/auth/confirmacao": "Confirmação de e-mail",
-  "/auth/nova-senha": "Nova senha",
-  "/perfil-de-acesso": "Escolha seu perfil",
-  "/conta": "Minha conta",
-  "/conta/perfil": "Meu perfil",
-  "/conta/configuracoes": "Configurações da conta",
-  "/conta/boas-vindas": "Boas-vindas",
-  "/conta/cadastro/aluno": "Cadastro de aluno",
-  "/conta/cadastro/professor": "Cadastro de professor",
-  "/conta/credenciamento": "Credenciamento",
-  "/conta/recomendacoes": "Recomendações",
-  "/conta/estudos": "Meus estudos",
-  "/aluno": "Início do aluno",
-  "/aluno/buscar": "Buscar professores",
-  "/aluno/assistente": "Assistente EduSearch",
-  "/aluno/recomendados": "Professores recomendados",
-  "/aluno/agendamento/resumo": "Resumo do agendamento",
-  "/aluno/aulas": "Minhas aulas",
-  "/aluno/progresso": "Meu progresso",
-  "/aluno/perfil": "Perfil e configurações",
-  "/professor": "Painel do professor",
-  "/professor/perfil": "Perfil profissional",
-  "/professor/especialidades": "Especialidades",
-  "/professor/disponibilidade": "Disponibilidade",
-  "/professor/agenda": "Agenda",
-  "/professor/aulas": "Aulas agendadas",
-  "/professor/recebimentos": "Recebimentos",
-  "/professor/beneficios": "Comissão e benefícios",
-  "/professor/configuracoes": "Configurações",
-};
-
-export function titleFor(pathname: string) {
-  if (ROUTE_TITLES[pathname]) return ROUTE_TITLES[pathname];
-  if (/^\/aluno\/professores\/[^/]+\/agendar$/.test(pathname)) return "Escolher horário";
-  if (/^\/aluno\/professores\/[^/]+$/.test(pathname)) return "Perfil do professor";
-  if (/^\/(aluno|professor)\/aulas\/[^/]+$/.test(pathname)) return "Aula online";
-  if (/^\/aluno\/pagamento\/[^/]+$/.test(pathname)) return "Pagamento da aula";
-  return "Página não encontrada";
-}
+/** Títulos das páginas: regra pura em lib/routeTitles (testada sem navegador). */
+export { ROUTE_TITLES, titleFor } from "../lib/routeTitles";
 
 /**
  * /entrar e /cadastro (links antigos) levam à entrada única, preservando
