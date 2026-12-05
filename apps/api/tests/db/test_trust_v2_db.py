@@ -494,6 +494,21 @@ def test_history_is_append_only(client, users, make_token, admin, database, sign
         with pytest.raises(psycopg.errors.RaiseException) as exc:
             admin.execute(sql, (teacher,))
         assert exc.value.diag.message_primary == "trust_history_immutable"
+    # TRUNCATE também é bloqueado (gatilho de instrução ou FK que referencia o histórico).
+    for table in (
+        "teacher_verification_human_reviews",
+        "teacher_verification_decision_basis",
+        "teacher_document_access_grants",
+    ):
+        with pytest.raises(psycopg.Error):
+            admin.execute(f"truncate private.{table}")
+    assert (
+        admin.execute(
+            "select count(*) as n from private.teacher_verification_human_reviews where teacher_id = %s",
+            (teacher,),
+        ).fetchone()["n"]
+        == 2
+    )
 
 
 # ---------------------------------------------------------------- correções e documentos novos
@@ -528,6 +543,9 @@ def test_changes_requested_then_resubmission_requires_new_review(
     r = upload(client, admin, teacher, token, "identity", _pdf(f"{teacher.hex}-identity-v2"))
     assert r.status_code == 201, r.text
     assert r.json()["version"] == 2
+    # Nova versão também do comprovante: a versão 1 fica em quarentena, superada.
+    r = upload(client, admin, teacher, token, "academic_proof", _pdf(f"{teacher.hex}-academic-v2"))
+    assert r.status_code == 201, r.text
     assert client.post("/v1/me/teacher-verification/submit", headers=auth(token)).status_code == 200
     run_only(database, admin, teacher, trusted=False)
     data = dossier(client, headers, teacher)
@@ -555,6 +573,31 @@ def test_changes_requested_then_resubmission_requires_new_review(
         (ok.json()["decision_id"],),
     ).fetchone()
     assert str(linked["document_id"]) == new_ident["id"] and linked["document_version"] == 2
+    # Só as versões revisadas que sustentaram a decisão viram "aceitas".
+    docs = admin.execute(
+        "select document_kind::text as kind, version, status::text as status "
+        "from private.teacher_verification_documents where teacher_id = %s order by 1, 2",
+        (teacher,),
+    ).fetchall()
+    assert [(d["kind"], d["version"], d["status"]) for d in docs] == [
+        ("academic_proof", 1, "quarantined"),
+        ("academic_proof", 2, "accepted"),
+        ("identity", 1, "rejected"),
+        ("identity", 2, "accepted"),
+    ]
+
+
+def test_suspended_account_is_never_credentialed(
+    client, users, make_token, admin, database, signer
+) -> None:
+    teacher, _ = pending_teacher(client, users, make_token, admin, database)
+    _, headers = reviewer(users, admin, make_token)
+    full_review(client, headers, teacher)
+    admin.execute("update public.profiles set status = 'suspended' where id = %s", (teacher,))
+    denied = approve(client, headers, teacher)
+    assert denied.status_code == 422
+    assert denied.json()["code"] == "trust_approval_not_allowed"
+    assert state(admin, teacher)["dossier"] != "approved"
 
 
 def test_reasoned_rejection_notifies_without_internal_evidence(

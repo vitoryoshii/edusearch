@@ -128,6 +128,9 @@ create index teacher_verification_decision_basis_evidence
 create trigger teacher_verification_decision_basis_immutable
   before update or delete on private.teacher_verification_decision_basis
   for each row execute function private.trust_append_only();
+create trigger teacher_verification_decision_basis_no_truncate
+  before truncate on private.teacher_verification_decision_basis
+  for each statement execute function private.trust_append_only();
 
 -- ---------------------------------------------------------------------------------------------
 -- Acesso de revisores a documentos: concessão curta, auditada, por documento
@@ -152,6 +155,9 @@ create index teacher_document_access_grants_document
 create trigger teacher_document_access_grants_immutable
   before update or delete on private.teacher_document_access_grants
   for each row execute function private.trust_append_only();
+create trigger teacher_document_access_grants_no_truncate
+  before truncate on private.teacher_document_access_grants
+  for each statement execute function private.trust_append_only();
 
 -- Esquema mínimo para a policy do Storage: o schema private continua inacessível a
 -- anon/authenticated. Só esta função é exposta, e só responde true com concessão válida E
@@ -452,9 +458,11 @@ begin
   v_justification := private.trust_require_justification(p_justification, 20);
   select v.* into v_ver from private.teacher_verifications as v where v.teacher_id = p_teacher for update;
   if not found then raise exception 'teacher_not_found' using errcode = 'P0002'; end if;
+  -- Conta suspensa nunca é credenciada (a suspensão da conta é decisão separada e prevalece).
   if v_ver.status not in ('pending_external', 'under_review')
      or exists (select 1 from private.teacher_verification_contestations as c
-                 where c.teacher_id = p_teacher and c.status = 'open') then
+                 where c.teacher_id = p_teacher and c.status = 'open')
+     or exists (select 1 from public.profiles as pr where pr.id = p_teacher and pr.status = 'suspended') then
     raise exception 'trust_approval_not_allowed' using errcode = '22023';
   end if;
   v_state := private.trust_v2_requirements(p_teacher);
@@ -486,10 +494,16 @@ begin
      set status = 'approved', reviewed_at = now(), reviewer_id = p_actor,
          review_reason = 'verification.approved_after_human_review'
    where v.teacher_id = p_teacher;
+  -- Só os documentos que sustentaram a decisão (versão vigente revisada) viram "aceitos";
+  -- versões anteriores ficam como estavam.
   update private.teacher_verification_documents as d
      set status = 'accepted', reviewed_at = now(), reviewer_id = p_actor, reviewed_by_service = null,
          review_reason = null
-   where d.teacher_id = p_teacher and d.status = 'quarantined' and d.inspection_status = 'passed';
+   where d.teacher_id = p_teacher and d.status = 'quarantined' and d.inspection_status = 'passed'
+     and d.id in (select h.document_id
+                    from private.teacher_verification_decision_basis as b
+                    join private.teacher_verification_human_reviews as h on h.id = b.human_review_id
+                   where b.decision_id = v_decision);
   -- Publicação segue a mesma regra do motor; a elegibilidade comercial (durações, conta ativa,
   -- recebimento) continua exigida pelos gatilhos de agendamento/checkout.
   update public.teacher_profiles as tp
