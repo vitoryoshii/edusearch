@@ -17,6 +17,7 @@ APP_TABLES = [
     "teacher_subjects",
     "student_subjects",
     "teacher_availability",
+    "teacher_availability_exceptions",
     "lessons",
     "payment_intents",
     "payment_splits",
@@ -287,6 +288,9 @@ EXPECTED_TABLE_GRANTS = {
     # Fase 3A: disponibilidade e aulas de teste (INSERT/UPDATE só por coluna, fora desta visão).
     ("authenticated", "teacher_availability", "SELECT"),
     ("authenticated", "teacher_availability", "DELETE"),
+    # Agenda V1: exceções (extras e bloqueios) só do próprio professor; INSERT por coluna.
+    ("authenticated", "teacher_availability_exceptions", "SELECT"),
+    ("authenticated", "teacher_availability_exceptions", "DELETE"),
     ("authenticated", "lessons", "SELECT"),
     ("edusearch_api", "lessons", "SELECT"),
     # Fase 5A: tabelas financeiras são SOMENTE LEITURA para o app (escrita só por funções private).
@@ -348,6 +352,9 @@ EXPECTED_POLICIES = {
     ("teacher_availability", "teacher_availability_select", "SELECT"),
     ("teacher_availability", "teacher_availability_insert_own", "INSERT"),
     ("teacher_availability", "teacher_availability_delete_own", "DELETE"),
+    ("teacher_availability_exceptions", "teacher_availability_exceptions_select_own", "SELECT"),
+    ("teacher_availability_exceptions", "teacher_availability_exceptions_insert_own", "INSERT"),
+    ("teacher_availability_exceptions", "teacher_availability_exceptions_delete_own", "DELETE"),
     ("lessons", "lessons_select_participant", "SELECT"),
     ("lessons", "lessons_insert_student", "INSERT"),
     ("lessons", "lessons_update_participant", "UPDATE"),
