@@ -944,14 +944,15 @@ await check(await waitFor(stepIs("agenda")), "aulas → disponibilidade");
 await clickChip("Dias", "Ter");
 await clickChip("Períodos", "Tarde");
 await continueStep();
-await check(await waitFor(`${stepIs("documentos")} && ${text("Não envie documentos agora.")}`), "documentos: etapa apenas informativa");
-await check(await b.evaluate(`!document.querySelector('input[type=file]')`), "sem upload de documentos reais");
+await check(await waitFor(`${stepIs("documentos")} && ${text("Na prévia, nenhum documento é enviado.")} && document.querySelector('[data-testid=academic-verification]')?.dataset.state === 'preview'`), "verificação de formação: prévia não envia documentos");
+await check(await b.evaluate(`!document.querySelector('input[type=file]')`), "sem upload de documentos na prévia");
+await check(await b.evaluate(`!!document.querySelector('[data-testid=documents-privacy]')`), "prévia explica finalidade e acesso restrito dos documentos");
 await check(
   await b.evaluate(`![...document.querySelectorAll('span, p, strong')].some((e) => /^(professor )?verificad[oa]$/i.test(e.textContent.trim()))`),
   "nenhum selo de professor verificado",
 );
 await continueStep();
-await check(await waitFor(`${stepIs("revisao")} && ${text("Pendente (etapa futura)")} && ${text("R$ 80,00")}`), "revisão do professor com verificação pendente");
+await check(await waitFor(`${stepIs("revisao")} && ${text("Indisponível na prévia")} && ${text("R$ 80,00")}`), "revisão do professor com verificação pendente");
 await check(await b.evaluate(`[...document.querySelectorAll('button')].find((x) => x.textContent.trim() === 'Salvar perfil')?.disabled === true`), "\"Salvar perfil\" do professor bloqueado");
 await check(!(await b.evaluate(storageHas(JSON.stringify("Professor de física")))), "biografia não é gravada no navegador");
 await axe("cadastro do professor — revisão");

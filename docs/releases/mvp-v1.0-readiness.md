@@ -8,6 +8,7 @@
 | Acesso a produção nesta auditoria | **Nenhum.** Sem credenciais de Supabase, Vercel, Cloudflare, Google, AbacatePay ou Resend. Toda "evidência de produção" abaixo vem dos registros de release existentes no repositório, não de verificação nova |
 | Conclusão | **Não pronto para beta com alunos e professores reais.** O código cobre quase toda a jornada, mas bloqueadores P0 de operação/negócio impedem que um aluno real contrate e pague uma aula real (ver §3) |
 | Atualização 2026-12-05 (Trust V2) | Branch `feat/teacher-trust-human-review-v2`: o P0-1 (credenciamento sem caminho de aprovação) foi **resolvido em código** com revisão humana auditável ([teacher-trust-v2.md](teacher-trust-v2.md)). A migration ainda **não foi aplicada** em produção. Fatos operacionais confirmados pelo responsável em §2.5 |
+| Atualização 2026-12-05 (cadastro · etapa 5) | PR #60 mergeada na `main` (`b82e2fe`, verificado no git). Branch `feat/teacher-onboarding-academic-verification`: a etapa "Verificação de formação" do cadastro deixou de ser "etapa futura" e usa o mesmo fluxo de credenciamento da Trust V2 (sem migration, sem mudança de API). Evidências em §6.1 |
 
 ## 1. Legenda
 
@@ -31,7 +32,7 @@ Colunas de evidência: **Código** = arquivos; **Testes** = suíte que cobre (re
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Login Google | IMPLEMENTED_NOT_VALIDATED | `apps/web/src/lib/auth/*`, `components/GoogleSignIn.tsx` | `auth.mjs` (GIS/Supabase falsos), unit | Config. de produção preparada, **não aplicada** (`production-environment-cleanup.md`) | Estágio `production` exige links jurídicos vigentes | P0 | Login real em produção com `VITE_STAGE_GOOGLE_AUTH=production` | Legal vigente, Cloudflare Pages env |
 | Controle de admissão | BLOCKED | `20261119120200_signup_admission_hook.sql` | `test_rls.py` (banco) | Hook **desligado** | Comentário da API diz que "admissão já restringe quem entra" em `testing`, mas o hook está desligado: qualquer conta Google entra | P0 | Decisão: beta fechado com allowlist ligada **ou** cadastro aberto com legal vigente | Supabase Auth Hooks |
-| Cadastro/onboarding | IMPLEMENTED_NOT_VALIDATED | `pages/account/*Onboarding.tsx`, `routers/onboarding.py` | `persistence.mjs`, `test_onboarding_*` | Persistência em `testing` (auditoria 30/11) | — | P1 | Onboarding real em produção | Persistência `production` |
+| Cadastro/onboarding | IMPLEMENTED_NOT_VALIDATED | `pages/account/*Onboarding.tsx`, `routers/onboarding.py`, `components/CredentialingFlow.tsx` | `persistence.mjs`, `credentialing.mjs`, `test_onboarding_*`, `test_teacher_document_upload_db.py` | Persistência em `testing` (auditoria 30/11). Etapa 5 do professor conectada ao credenciamento: aguardando merge | — | P1 | Onboarding real em produção, com documentos enviados pela etapa 5 e revisados na Central | Persistência `production`, merge da etapa 5 |
 | Perfil acadêmico | IMPLEMENTED_NOT_VALIDATED | `StudentOnboarding.tsx`, `/v1/me/student-profile` | `persistence.mjs`, `test_onboarding_db.py` | idem | — | P1 | idem | idem |
 | Catálogo acadêmico | READY | `catalog.py`, `SubjectCombobox` | `test_academic_catalog*`, CI | ✅ `academic-catalog-v1.1.md` | — | — | — | — |
 | Pesquisa de professores | BLOCKED | `/v1/teachers`, `Explore.tsx` | `agenda.mjs`, `test_scheduling_db.py`, `test_trust_v2_db.py` | Sem professores publicados | Só lista **publicados**; o caminho de credenciamento existe na Trust V2, mas não está implantado | P0 | ≥ 1 professor credenciado visível | Deploy Trust V2 + revisão real |
@@ -55,9 +56,9 @@ Colunas de evidência: **Código** = arquivos; **Testes** = suíte que cobre (re
 
 | Funcionalidade | Estado | Código | Testes | Produção | Problema | Prior. | Critério de aceite | Dependências |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Login/onboarding | IMPLEMENTED_NOT_VALIDATED | `TeacherOnboarding.tsx` | `persistence.mjs` | `testing` | — | P1 | — | Legal vigente |
+| Login/onboarding | IMPLEMENTED_NOT_VALIDATED | `TeacherOnboarding.tsx` | `persistence.mjs`, `credentialing.mjs` (etapa 5) | `testing` | Etapa 5 ("Verificação de formação") ligada ao credenciamento Trust V2; aguarda merge | P1 | Professor real envia documentos pela etapa 5 e acompanha o estado | Legal vigente, merge da etapa 5 |
 | Perfil profissional, disciplinas, formação | IMPLEMENTED_NOT_VALIDATED | `/v1/me/teacher-profile` | `test_onboarding_*` | — | — | P1 | — | — |
-| Upload de documentos / Storage privado | IMPLEMENTED_NOT_VALIDATED | `Credentialing.tsx`, `trust/inspection.py` | `credentialing.mjs`, `test_trust_engine*` | — | Upload pelo titular, SHA-256, limite 10 MiB, PDF sem scripts | P1 | — | Bucket privado + policies conferidos em produção |
+| Upload de documentos / Storage privado | IMPLEMENTED_NOT_VALIDATED | `CredentialingFlow.tsx` (página de credenciamento e etapa 5 do cadastro), `trust/inspection.py` | `credentialing.mjs`, `test_trust_engine*`, `test_teacher_document_upload_db.py` (11) | — | Upload pelo titular, SHA-256, limite 10 MiB, PDF sem scripts | P1 | — | Bucket privado + policies conferidos em produção |
 | Trust Engine / credenciamento | IMPLEMENTED_NOT_VALIDATED (Trust V2) | `app/trust/*`, `20261205090000_trust_v2_human_review.sql` | `test_trust_engine*`, `test_trust_v2_db.py` (22), `admin.e2e.mjs`, `credentialing.mjs` | Cron Trust **implantado** (5 min, informado em 05/12); migration V2 **aplicada** (verificado 05/12); API/Admin aguardam merge | Revisão humana auditável substitui só identidade/formação; aprovação recalcula todos os requisitos no banco | **P0** até o deploy | Migration aplicada + primeiro credenciamento real revisado e auditado | Autorização de deploy, revisores habilitados |
 | Elegibilidade comercial | IMPLEMENTED_NOT_VALIDATED | `20261201100000_*` (gatilho) | `test_*_db.py` | — | Correta; depende do credenciamento | — | — | Trust Engine |
 | Preços | IMPLEMENTED_NOT_VALIDATED | perfil + `payment_create_hold` | `test_payments_db.py` | — | — | P1 | — | — |
@@ -132,7 +133,8 @@ Nada foi recriado nem alterado.
 | 7 documentos jurídicos V1.0 | ✅ como `candidate` | ✅ no Supabase | ❌ sem vigência |
 | Admin V2.1 (migration `20261202100000`) | ✅ | ✅ aplicada (verificado) | — |
 | Trust V2: migration `20261205090000` | ✅ | ✅ aplicada (verificado; versão da PR #60) | ❌ |
-| Trust V2: API, Admin, Web | ✅ PR #60, 11/11 checks no `215b723` | ❌ aguardando merge | ❌ checklist em `teacher-trust-v2.md` §9.5 |
+| Trust V2: API, Admin, Web | ✅ PR #60 mergeada (`b82e2fe`) | Informado pelo responsável em 05/12 (não verificado por esta branch) | ❌ checklist em `teacher-trust-v2.md` §9.5 |
+| Cadastro: etapa 5 "Verificação de formação" ligada à Trust V2 | ✅ branch `feat/teacher-onboarding-academic-verification` (só frontend, testes e docs) | ❌ aguardando revisão e merge | ❌ incluir no checklist §9.5 (envio pelo cadastro) |
 
 ## 3. Backlog definitivo do MVP
 
@@ -140,7 +142,8 @@ Nada foi recriado nem alterado.
 
 1. **Credenciamento: deploy da Trust V2.** ~~Sem caminho de aprovação~~: **resolvido em código** pela revisão humana
    auditável ([teacher-trust-v2.md](teacher-trust-v2.md)). Migration `20261205090000` já aplicada (verificado em
-   05/12); falta o merge da PR #60 (API, Admin, Web), habilitar revisores e homologar (§9.5 do registro). Até lá: zero professores publicados ⇒
+   05/12); PR #60 mergeada (`b82e2fe`); faltam habilitar revisores e homologar (§9.5 do registro). A etapa 5 do cadastro passa
+   a levar o professor ao envio de documentos (branch `feat/teacher-onboarding-academic-verification`). Até lá: zero professores publicados ⇒
    busca, Smart Match, agenda e checkout vazios.
 2. **Documentos jurídicos sem vigência.** Bloqueia estágio `production` de login, persistência, agenda e
    pagamentos no frontend. Requer dados cadastrais e verificações de `checklist-publicacao.md`, depois a
@@ -202,6 +205,25 @@ Nenhuma migration, flag, secret, comissão, dado de produção ou deploy foi alt
 Ambiente: Windows 11, Node 26.14, pnpm 10.34.9 (via npx), Python 3.15.2, Chrome 158 headless.
 Sem Docker/Supabase CLI ⇒ testes PostgreSQL e o e2e do Worker (workerd) **não executados localmente**;
 eles rodam no Backend CI da PR.
+
+### 6.1 Cadastro · etapa 5 "Verificação de formação" (branch `feat/teacher-onboarding-academic-verification`, local, 2026-12-05)
+
+| Verificação | Comando | Resultado |
+| --- | --- | --- |
+| Typecheck ui / web / admin | `pnpm -r --filter @edusearch/{ui,web,admin} typecheck` | ✅ |
+| Lint web | `pnpm --filter @edusearch/web lint` | ✅ |
+| Build web | `pnpm --filter @edusearch/web build` | ✅ |
+| Unitários web | `node --test scripts/unit.test.mjs` | ✅ 109/109 (3 novos: versão vigente, selo do documento, resumo na revisão) |
+| API + PostgreSQL 17 | `pytest -q` | ✅ 646/646 (11 novos em `test_teacher_document_upload_db.py`) |
+| Lint/format API | `ruff check .`, `ruff format --check .` | ✅ |
+| Credenciamento + etapa 5 (navegador) | `credentialing.mjs` | ✅ 75 verificações (26 → 75): sem documento, dossiê, tipo/tamanho inválidos, falha no Storage, recusa do servidor, upload, reenvio (v2/v3), envio, aguardando análise, correção solicitada, aprovado, axe em cada estado, 320–1440 px |
+| Persistência (salvar na etapa 5) | `persistence.mjs` | ✅ 88 |
+| Login/onboarding (prévia sem envio) | `auth.mjs` | ✅ 195 |
+| Demais suítes do Frontend CI | smoke, a11y, agenda, payments, lesson-protection, matching, learning, legal, no-demo, admin-e2e (287), legal-browser, journey (41/41) | ✅ todas |
+
+Não houve migration nem mudança de API: o contrato da Trust V2 já cobria o envio. Isolamento entre professores,
+acesso só de revisores com `teachers.verify` e invalidação da evidência anterior continuam cobertos por
+`test_trust_engine_db.py` e `test_trust_v2_db.py`.
 
 ### Aprovados
 

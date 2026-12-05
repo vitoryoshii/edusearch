@@ -9,8 +9,11 @@ import { describe, test } from "node:test";
 import {
   STATUS_META,
   canEdit,
+  credentialSummary,
+  documentBadge,
   hasRequiredDocuments,
   journeySteps,
+  latestDocument,
   reasonText,
   requirementLabel,
   validateFile,
@@ -795,9 +798,45 @@ describe("credenciamento (Trust Engine)", () => {
     for (const s of ["submitted", "pending_external", "under_review", "approved", "rejected"]) assert.equal(canEdit(s), false, s);
   });
   test("documentos obrigatórios ignoram recusados", () => {
-    assert.equal(hasRequiredDocuments([{ kind: "identity", status: "quarantined" }]), false);
-    assert.equal(hasRequiredDocuments([{ kind: "identity", status: "quarantined" }, { kind: "academic_proof", status: "rejected" }]), false);
-    assert.equal(hasRequiredDocuments([{ kind: "identity", status: "accepted" }, { kind: "academic_proof", status: "quarantined" }]), true);
+    assert.equal(hasRequiredDocuments([{ kind: "identity", version: 1, status: "quarantined" }]), false);
+    assert.equal(hasRequiredDocuments([{ kind: "identity", version: 1, status: "quarantined" }, { kind: "academic_proof", version: 1, status: "rejected" }]), false);
+    assert.equal(hasRequiredDocuments([{ kind: "identity", version: 1, status: "accepted" }, { kind: "academic_proof", version: 1, status: "quarantined" }]), true);
+  });
+  test("só a versão mais recente vale: documento substituído não conta", () => {
+    const docs = [
+      { kind: "identity", version: 1, status: "accepted" },
+      { kind: "identity", version: 2, status: "rejected" },
+      { kind: "academic_proof", version: 1, status: "quarantined" },
+    ];
+    assert.equal(latestDocument(docs, "identity").version, 2);
+    assert.equal(latestDocument(docs, "curriculum"), undefined);
+    assert.equal(hasRequiredDocuments(docs), false, "v1 aceita não vale quando a v2 foi recusada");
+    assert.equal(hasRequiredDocuments([...docs, { kind: "identity", version: 3, status: "quarantined" }]), true, "reenvio reabre o requisito");
+    assert.equal(latestDocument([{ kind: "identity", version: 3 }, { kind: "identity", version: 1 }], "identity").version, 3, "independe da ordem");
+  });
+  test("selo do documento: upload não é verificação", () => {
+    assert.deepEqual(documentBadge(undefined), { label: "Não enviado", tone: "neutral" });
+    assert.equal(documentBadge({ version: 1, status: "quarantined", inspection_status: "pending" }).label, "Em verificação técnica");
+    assert.equal(documentBadge({ version: 2, status: "quarantined", inspection_status: "passed" }).label, "Arquivo recebido (v2)");
+    assert.equal(documentBadge({ version: 1, status: "accepted", inspection_status: "passed" }).label, "Aceito (v1)");
+    assert.equal(documentBadge({ version: 1, status: "rejected", inspection_status: "passed" }).tone, "danger");
+    for (const status of ["quarantined", "rejected"]) {
+      for (const inspection_status of ["pending", "passed", "failed"]) {
+        assert.doesNotMatch(documentBadge({ version: 1, status, inspection_status }).label, /verificad|aceit|aprovad/i);
+      }
+    }
+  });
+  test("resumo na revisão do cadastro reflete o servidor", () => {
+    const both = [{ kind: "identity", version: 1, status: "quarantined" }, { kind: "academic_proof", version: 1, status: "quarantined" }];
+    assert.equal(credentialSummary(null, []), "Documentos não enviados");
+    assert.equal(credentialSummary("draft", []), "Documentos não enviados");
+    assert.equal(credentialSummary("draft", both.slice(0, 1)), "Documentos incompletos");
+    assert.equal(credentialSummary("draft", both), "Documentos recebidos — falta enviar para análise");
+    assert.equal(credentialSummary("pending_external", both), "Aguardando análise");
+    assert.equal(credentialSummary("under_review", both), "Em análise");
+    assert.equal(credentialSummary("changes_requested", both), "Correção necessária");
+    assert.equal(credentialSummary("approved", both), "Credenciado");
+    assert.equal(credentialSummary("rejected", both), "Não aprovado");
   });
   test("validação local do arquivo (o servidor confere o conteúdo de novo)", () => {
     assert.equal(validateFile({ size: 10, type: "application/pdf" }), null);
@@ -893,6 +932,7 @@ describe("documentos jurídicos e dados institucionais", () => {
   test("fluxo de contratação apresenta Termos, Cancelamento e Reembolso e Proteção de Aula", () => {
     assert.deepEqual([...FLOW_DOCS.booking], ["terms", "refund", "protection"]);
     assert.ok(FLOW_DOCS.teacher.includes("teacher"));
+    assert.deepEqual([...FLOW_DOCS.credentialing], ["privacy", "teacher"], "envio de documentos aponta a Política de Privacidade e os Termos do Professor");
   });
   test("configuração institucional aprovada, sem dados cadastrais presumidos", () => {
     assert.equal(institutional.brand, "VyteTech Solutions");

@@ -132,9 +132,45 @@ export function canEdit(status: CredentialStatus | null): boolean {
   return status === null || status === "draft" || status === "changes_requested";
 }
 
-export function hasRequiredDocuments(documents: { kind: string; status: string }[]): boolean {
-  const ok = (kind: string) => documents.some((d) => d.kind === kind && d.status !== "rejected");
+/**
+ * Versão vigente de um tipo de documento. Só a mais recente vale: um arquivo substituído nunca
+ * volta a contar (o banco aplica a mesma regra à revisão humana e à aprovação).
+ */
+export function latestDocument<T extends { kind: string; version: number }>(documents: readonly T[], kind: string): T | undefined {
+  return documents.filter((d) => d.kind === kind).reduce<T | undefined>((a, d) => (!a || d.version > a.version ? d : a), undefined);
+}
+
+export function hasRequiredDocuments(documents: readonly { kind: string; version: number; status: string }[]): boolean {
+  const ok = (kind: string) => {
+    const latest = latestDocument(documents, kind);
+    return !!latest && latest.status !== "rejected";
+  };
   return ok("identity") && ok("academic_proof");
+}
+
+type DocumentBadgeTone = "neutral" | "primary" | "success" | "warning" | "danger";
+
+/**
+ * Situação de um documento para o professor. Receber o arquivo (inspeção técnica) NÃO é
+ * verificação de identidade ou formação: "Aceito" só aparece depois da decisão de credenciamento.
+ */
+export function documentBadge(
+  latest: { version: number; status: "quarantined" | "accepted" | "rejected"; inspection_status: "pending" | "passed" | "failed" } | undefined,
+): { label: string; tone: DocumentBadgeTone } {
+  if (!latest) return { label: "Não enviado", tone: "neutral" };
+  if (latest.status === "rejected") return { label: `Recusado (v${latest.version})`, tone: "danger" };
+  if (latest.status === "accepted") return { label: `Aceito (v${latest.version})`, tone: "success" };
+  if (latest.inspection_status === "passed") return { label: `Arquivo recebido (v${latest.version})`, tone: "primary" };
+  return { label: "Em verificação técnica", tone: "warning" };
+}
+
+/** Resumo do credenciamento na revisão do cadastro, sempre a partir do estado do servidor. */
+export function credentialSummary(status: CredentialStatus | null, documents: { kind: string; version: number; status: string }[]): string {
+  if (status === null || status === "draft") {
+    if (hasRequiredDocuments(documents)) return "Documentos recebidos — falta enviar para análise";
+    return documents.length ? "Documentos incompletos" : "Documentos não enviados";
+  }
+  return STATUS_META[status].label;
 }
 
 /** Verifica o arquivo no navegador (o servidor confere o conteúdo real de novo). */
