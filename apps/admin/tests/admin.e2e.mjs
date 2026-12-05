@@ -210,6 +210,29 @@ for (const path of ["/students", "/teachers", "/credentialing", "/trust", "/cata
   await check(await waitFor("!document.querySelector('[role=status]')"), `navegação administrativa ${path}`);
 }
 
+// Menu lateral: "Credenciamento" no grupo "Confiança e segurança", antes de "Trust Engine", e navega pelo clique.
+const navGroup = `[...document.querySelectorAll('#admin-navigation .nav-group')].find(g => g.querySelector('p')?.textContent === 'Confiança e segurança')`;
+const navLabels = `[...(${navGroup})?.querySelectorAll('a') ?? []].map(a => a.getAttribute('aria-label'))`;
+const menuButton = (label) => b.evaluate(`(() => { const x = [...document.querySelectorAll('aside button')].find(y => y.textContent === ${JSON.stringify(label)}); if (!x) return false; x.click(); return true; })()`);
+const clickNav = (href) =>
+  b.evaluate(`(() => { const a = document.querySelector('#admin-navigation a[href="${href}"]'); if (!a) return false; const r = a.getBoundingClientRect(); if (!r.width || !r.height) return false; a.click(); return true; })()`);
+const onCredentialing = "location.pathname === '/credentialing' && document.querySelector('#admin-navigation a[href=\"/credentialing\"]')?.getAttribute('aria-current') === 'page' && document.querySelector('.admin-header [aria-current=page]')?.textContent === 'Credenciamento'";
+async function checkCredentialingNav(context, width, { dark = false, open = false } = {}) {
+  await b.viewport(width, { dark });
+  await b.go(base + "/teachers");
+  await waitFor("!document.querySelector('[role=status]') && !!document.querySelector('#admin-navigation')");
+  if (open) await check(await menuButton("Abrir menu"), `menu ${context}: botão "Abrir menu" mostra a navegação`);
+  await check(await b.evaluate(`JSON.stringify(${navLabels}) === JSON.stringify(['Credenciamento','Trust Engine','Proteção de Aula'])`), `menu ${context}: Credenciamento em Confiança e segurança, antes de Trust Engine`);
+  await check((await clickNav("/credentialing")) && (await waitFor(onCredentialing)), `menu ${context}: clique navega para /credentialing e marca o item atual`);
+}
+await checkCredentialingNav("expandido (1440 px)", 1440);
+await check(await menuButton("Recolher menu"), "menu desktop pode ser recolhido");
+await check(await waitFor("document.querySelector('.shell')?.classList.contains('shell-collapsed') && document.querySelector('#admin-navigation a[href=\"/credentialing\"]')?.getAttribute('title') === 'Credenciamento'"), "menu recolhido: item mantém nome acessível e dica");
+await check((await clickNav("/trust")) && (await waitFor("location.pathname === '/trust'")) && (await clickNav("/credentialing")) && (await waitFor(onCredentialing)), "menu recolhido: Credenciamento navega para /credentialing");
+await checkCredentialingNav("mobile (390 px)", 390, { dark: true, open: true });
+await check(await b.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth"), "menu mobile sem rolagem horizontal");
+await b.viewport(1440, { dark: false });
+
 await b.go(base + "/teachers");
 await check(await waitFor("!![...document.querySelectorAll('button')].find((b)=>b.textContent==='Aprovar')"), "professor pendente expõe aprovação");
 

@@ -5,7 +5,7 @@ type Page = readonly [string, string, string];
 const groups = [
   { label: "Visão executiva", paths: ["/"] },
   { label: "Operação", paths: ["/students", "/teachers", "/catalog", "/lessons", "/notifications"] },
-  { label: "Confiança e segurança", paths: ["/trust", "/protection"] },
+  { label: "Confiança e segurança", paths: ["/credentialing", "/trust", "/protection"] },
   { label: "Financeiro", paths: ["/payments", "/payout-accounts"] },
   { label: "Governança", paths: ["/audit", "/administrators"] },
 ];
