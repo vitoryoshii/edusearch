@@ -22,6 +22,30 @@ humana registrada por requisito (método, documento, versão, hash, conferência
 Os demais requisitos continuam automáticos. Não existe "aprovar" como simples troca de status. Detalhes,
 política de evidência mínima, permissões e deploy: [`releases/teacher-trust-v2.md`](releases/teacher-trust-v2.md).
 
+## Entrada pelo cadastro do professor (etapa 5 de 6)
+
+A etapa "Verificação de formação" do cadastro (`/conta/cadastro/professor`) usa **o mesmo fluxo** de
+`/conta/credenciamento`: mesmos componentes (`apps/web/src/components/CredentialingFlow.tsx`), mesmas rotas
+`/v1/me/teacher-verification*`, mesmo bucket privado e mesmas regras do servidor. Não existe caminho paralelo.
+
+1. **Cadastro ainda não salvo:** o servidor só aceita dossiê de quem já tem `teacher_profiles`
+   (`teacher_verification_require_teacher`). A etapa explica isso e oferece "Salvar cadastro e enviar
+   documentos" (o mesmo `PUT /v1/me/teacher-profile` da etapa final). Salvar não aprova nem publica.
+2. **Cadastro salvo:** situação real (`Não iniciado`, `Rascunho`, `Em validação`, `Aguardando análise`,
+   `Em análise`, `Correção necessária`, `Credenciado`, `Não aprovado`, `Suspenso`), dados profissionais com
+   aceite dos termos, envio de identidade, comprovante acadêmico e currículo opcional, e envio para análise.
+3. **Por documento:** `Não enviado`, `Em verificação técnica`, `Arquivo recebido (vN)`, `Recusado (vN)` com o
+   motivo exato, e `Aceito (vN)` somente depois de uma decisão. Só a versão mais recente é exibida e conta
+   (`latestDocument`). O banco aplica a mesma regra à revisão humana e à aprovação.
+4. **Erros:** o tipo e o tamanho são conferidos no navegador e de novo no servidor. Falha no Storage, recusa da
+   inspeção e indisponibilidade aparecem ao lado do documento (`role="alert"`) e não registram nada.
+5. **Aviso:** finalidade, armazenamento privado, acesso restrito e nenhum envio a serviços de IA, com o texto da
+   Política de Privacidade vigente e links para ela e para os Termos do Professor. A etapa não cria prazos nem
+   compromissos novos.
+
+A etapa não bloqueia o cadastro: o professor pode concluir e enviar depois. O perfil continua fora da busca e do
+Smart Match até o credenciamento ser aprovado (`teacher_profiles.is_published`, controlado só pelo banco).
+
 ## Arquitetura
 
 ```text

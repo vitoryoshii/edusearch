@@ -174,7 +174,7 @@ Comparação campo a campo dos formulários (`apps/web/src/lib/onboarding.ts`) c
 | Professor · Duração das aulas (várias) | `lesson_durations_minutes` | **`teacher_profiles.lesson_durations_minutes`** (nova). `lesson_duration_minutes` passa a ser a principal (a menor), com constraint de coerência |
 | Professor · Modalidade | `modality` | `teacher_profiles.modality` |
 | Professor · Dias / Períodos | `available_weekdays` / `available_periods` | **`teacher_profiles.*`** (novas). Visão geral; os horários detalhados virão da agenda |
-| Professor · Verificação de formação | — | Nenhuma coleta de documentos. `verification_status` continua do servidor |
+| Professor · Verificação de formação | `/v1/me/teacher-verification*` | Mesmo fluxo do credenciamento (Trust V2): `private.teacher_verifications`, `private.teacher_verification_documents` e bucket privado `teacher-verification`. Exige o cadastro salvo. `verification_status` continua do servidor ([teacher-verification.md](teacher-verification.md)) |
 
 A migration só adiciona colunas com padrão vazio e uma tabela nova, e todas as constraints aceitam os valores padrão. As linhas existentes continuam válidas (`test_existing_rows_survive_new_columns`).
 

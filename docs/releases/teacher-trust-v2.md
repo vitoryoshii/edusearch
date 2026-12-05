@@ -249,8 +249,8 @@ aluno. Nenhum dado fictício em produção. Registre data, conta e resultado de 
 
 | # | Item | Como verificar | Esperado |
 | --- | --- | --- | --- |
-| 1 | Cadastro do professor | Onboarding, dossiê e termos vigentes | Rascunho salvo; perfil não publicado |
-| 2 | Envio de documentos | PDF/JPEG da identidade e do comprovante | "Arquivo recebido (v1)", nunca "Verificado"; arquivo só no bucket privado |
+| 1 | Cadastro do professor | Onboarding até a etapa 5 ("Verificação de formação"): "Salvar cadastro e enviar documentos", dossiê e termos vigentes | Rascunho salvo; perfil não publicado; envio liberado sem sair do cadastro |
+| 2 | Envio de documentos | PDF/JPEG da identidade e do comprovante, pela etapa 5 do cadastro **e** por Minha conta › Credenciamento | "Arquivo recebido (v1)", nunca "Verificado"; arquivo só no bucket privado; os dois caminhos mostram o mesmo estado |
 | 3 | Inspeção técnica | Enviar o dossiê; aguardar o `trust-cron` (5 min) | Status "Aguardando análise" (`pending_external`) |
 | 4 | Acesso auditado ao documento | Central → dossiê → Visualizar | Link de 60 s; `trust.document_viewed` no log de auditoria; URL não abre após expirar |
 | 5 | Evidência de identidade | Exame documental com as 4 conferências e justificativa | Status "Em análise"; registro com hash e versão |
