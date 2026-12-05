@@ -26,6 +26,7 @@ export const FLOW_DOCS = {
   booking: ["terms", "refund", "protection"],
   teacher: ["teacher", "terms", "community"],
   student: ["terms", "privacy", "community"],
+  credentialing: ["privacy", "teacher"],
 } as const satisfies Record<string, readonly LegalDocKey[]>;
 
 export const CONTACT_URL = `${LEGAL_SITE}/contato`;
