@@ -6,7 +6,8 @@
 | Branch | `feat/mvp-readiness-stabilization-v1` |
 | Escopo | `apps/api`, `apps/web`, `apps/website`, `apps/admin`, `packages/ui`, `supabase/`, `workers/`, `.github/workflows`, `docs/` |
 | Acesso a produção nesta auditoria | **Nenhum.** Sem credenciais de Supabase, Vercel, Cloudflare, Google, AbacatePay ou Resend. Toda "evidência de produção" abaixo vem dos registros de release existentes no repositório, não de verificação nova |
-| Conclusão | **Não pronto para beta com alunos e professores reais.** O código cobre quase toda a jornada, mas cinco bloqueadores P0 de operação/negócio impedem que um aluno real contrate e pague uma aula real (ver §3) |
+| Conclusão | **Não pronto para beta com alunos e professores reais.** O código cobre quase toda a jornada, mas bloqueadores P0 de operação/negócio impedem que um aluno real contrate e pague uma aula real (ver §3) |
+| Atualização 2026-12-05 (Trust V2) | Branch `feat/teacher-trust-human-review-v2`: o P0-1 (credenciamento sem caminho de aprovação) foi **resolvido em código** com revisão humana auditável ([teacher-trust-v2.md](teacher-trust-v2.md)). A migration ainda **não foi aplicada** em produção. Fatos operacionais confirmados pelo responsável em §2.5 |
 
 ## 1. Legenda
 
@@ -33,8 +34,8 @@ Colunas de evidência: **Código** = arquivos; **Testes** = suíte que cobre (re
 | Cadastro/onboarding | IMPLEMENTED_NOT_VALIDATED | `pages/account/*Onboarding.tsx`, `routers/onboarding.py` | `persistence.mjs`, `test_onboarding_*` | Persistência em `testing` (auditoria 30/11) | — | P1 | Onboarding real em produção | Persistência `production` |
 | Perfil acadêmico | IMPLEMENTED_NOT_VALIDATED | `StudentOnboarding.tsx`, `/v1/me/student-profile` | `persistence.mjs`, `test_onboarding_db.py` | idem | — | P1 | idem | idem |
 | Catálogo acadêmico | READY | `catalog.py`, `SubjectCombobox` | `test_academic_catalog*`, CI | ✅ `academic-catalog-v1.1.md` | — | — | — | — |
-| Pesquisa de professores | BLOCKED | `/v1/teachers`, `Explore.tsx` | `agenda.mjs`, `test_scheduling_db.py` | Sem professores publicados | Só lista **publicados**; nenhum professor pode ser aprovado (ver Trust Engine) | P0 | ≥ 1 professor credenciado visível | Trust Engine |
-| Filtros e recomendações / Smart Match | IMPLEMENTED_NOT_VALIDATED | `matching.py`, `20261129100000_*` | `matching.mjs`, `test_matching*` | Determinístico, sem IA | Sem candidatos (mesma causa) | P0 (via Trust) | Recomendação com professor real | Trust Engine |
+| Pesquisa de professores | BLOCKED | `/v1/teachers`, `Explore.tsx` | `agenda.mjs`, `test_scheduling_db.py`, `test_trust_v2_db.py` | Sem professores publicados | Só lista **publicados**; o caminho de credenciamento existe na Trust V2, mas não está implantado | P0 | ≥ 1 professor credenciado visível | Deploy Trust V2 + revisão real |
+| Filtros e recomendações / Smart Match | IMPLEMENTED_NOT_VALIDATED | `matching.py`, `20261129100000_*` | `matching.mjs`, `test_matching*`, `test_trust_v2_db.py` (só entra credenciado **com agenda**) | Determinístico, sem IA | Sem candidatos até o deploy da Trust V2 | P0 (via Trust) | Recomendação com professor real | Trust V2 |
 | Perfil público do professor | IMPLEMENTED_NOT_VALIDATED | `TeacherDetails.tsx`, `/v1/teachers/{id}` | `agenda.mjs` | — | — | P1 | — | Trust Engine |
 | Disponibilidade e agendamento | BLOCKED | `services/scheduling.py`, `BookingPanel.tsx` | `agenda.mjs`, `test_scheduling_db.py` | API em `testing` | `API_SCHEDULING_STAGE` aceita só `off`/`testing`: **não existe estágio de produção** na API | P0 | Estágio `production` na API, condicionado a legal vigente | Decisão de produto + PR de API |
 | Checkout Pix | BLOCKED | `services/payments.py`, `Payment.tsx` | `payments.mjs`, `test_payments*` | Sandbox apenas | Produção exige `abc_prod_`, split confirmado e aprovação formal | P0 | Pix real de baixo valor conciliado (`payments-homologation.md`) | AbacatePay (split), homologação financeira |
@@ -42,11 +43,11 @@ Colunas de evidência: **Código** = arquivos; **Testes** = suíte que cobre (re
 | Google Calendar / Meet | IMPLEMENTED_NOT_VALIDATED | `google_calendar.py`, `services/scheduling.py` | `test_scheduling_units.py`, `agenda.mjs` | `testing` | Verificação OAuth do Google para escopo de Calendar não comprovada no repositório | P1 | Evento + Meet criados para professor real | Google Cloud (consent screen) |
 | Cancelamento | IMPLEMENTED_NOT_VALIDATED | `/v1/lessons/{id}/cancel` | `test_scheduling_db.py`, `test_payments_db.py` | — | — | P1 | — | — |
 | Reembolso | PARTIAL | `refund_requests`; `AbacatePayClient.refund()` **sem chamador** | `test_payments_db.py` | — | Reembolso vira **solicitação**; não há tela/endpoint que execute o estorno no gateway | P1 | Runbook manual aprovado **ou** ação de Admin auditada | Homologação financeira |
-| Conclusão de aulas (Proteção de Aula) | IMPLEMENTED_NOT_VALIDATED | `lesson_protection.py`, migrations `20261128*` | `lessonProtection.mjs`, `test_lesson_protection*` | Cron **não implantado** | Sem `lesson-protection-cron`, transições por tempo não ocorrem | P1 | Cron implantado com segredo próprio | Cloudflare Workers |
+| Conclusão de aulas (Proteção de Aula) | IMPLEMENTED_NOT_VALIDATED | `lesson_protection.py`, migrations `20261128*` | `lessonProtection.mjs`, `test_lesson_protection*` | Cron **implantado** com segredo (a cada 15 min, informado em 05/12) | Execução real ainda não homologada (nenhuma aula real) | P1 | Primeira varredura auditada sobre aula real | — |
 | Avaliação de professores | NOT_IMPLEMENTED | — | — | — | Não há tabela, endpoint ou tela de avaliação | P2 | — | — |
 | Histórico de aulas | IMPLEMENTED_NOT_VALIDATED | `/v1/me/lessons`, `Lessons.tsx` | `agenda.mjs` | — | — | P1 | — | — |
 | Learning Space | IMPLEMENTED_NOT_VALIDATED | `learning.py`, `Learning.tsx` | `learning.mjs`, `test_learning*` | — | Sem IA generativa (conforme restrição) | P2 | — | — |
-| Notificações | BLOCKED | `notifications.py`, outbox, `workers/notifications-cron` | `test_notifications*` | `API_NOTIFICATIONS_STAGE=off` | Domínio Resend/DNS não homologado; cron sem `package.json`/testes e fora do CI | P1 | E-mail transacional real entregue | Resend, Cloudflare DNS |
+| Notificações | PARTIAL | `notifications.py`, outbox, `workers/notifications-cron` | `test_notifications*` | Worker **implantado** (1 min) e domínio `mail.edusearch.com.br` **verificado** no Resend (informado em 05/12); estágio de envio da API não confirmado | Nenhum envio real homologado | P1 | E-mail transacional real entregue e conferido | Operador |
 | Responsividade | IMPLEMENTED_NOT_VALIDATED | Tailwind + `packages/ui` | capturas 320–1440 px em todos os E2E | — | — | — | — | — |
 | Títulos das páginas (a11y) | **Corrigido nesta PR** | `lib/routeTitles.ts` | unit | — | Rotas reais da conta exibiam "Página não encontrada" na aba | P1 | Unit test cobre todas as rotas `/conta` | — |
 
@@ -57,7 +58,7 @@ Colunas de evidência: **Código** = arquivos; **Testes** = suíte que cobre (re
 | Login/onboarding | IMPLEMENTED_NOT_VALIDATED | `TeacherOnboarding.tsx` | `persistence.mjs` | `testing` | — | P1 | — | Legal vigente |
 | Perfil profissional, disciplinas, formação | IMPLEMENTED_NOT_VALIDATED | `/v1/me/teacher-profile` | `test_onboarding_*` | — | — | P1 | — | — |
 | Upload de documentos / Storage privado | IMPLEMENTED_NOT_VALIDATED | `Credentialing.tsx`, `trust/inspection.py` | `credentialing.mjs`, `test_trust_engine*` | — | Upload pelo titular, SHA-256, limite 10 MiB, PDF sem scripts | P1 | — | Bucket privado + policies conferidos em produção |
-| Trust Engine / credenciamento | **BLOCKED** | `app/trust/*` | `test_trust_engine*` | Cron não comprovado | Provedores `identity`/`academic` só aceitam `none` → **nenhum professor pode ser aprovado**; humano não aprova por desenho | **P0** | Decisão de produto: provedor externo **ou** regra de revisão humana auditada (nova versão de regras) | Produto, jurídico |
+| Trust Engine / credenciamento | IMPLEMENTED_NOT_VALIDATED (Trust V2) | `app/trust/*`, `20261205090000_trust_v2_human_review.sql` | `test_trust_engine*`, `test_trust_v2_db.py` (22), `admin.e2e.mjs`, `credentialing.mjs` | Cron Trust **implantado** (5 min, informado em 05/12); migration V2 **aplicada** (verificado 05/12); API/Admin aguardam merge | Revisão humana auditável substitui só identidade/formação; aprovação recalcula todos os requisitos no banco | **P0** até o deploy | Migration aplicada + primeiro credenciamento real revisado e auditado | Autorização de deploy, revisores habilitados |
 | Elegibilidade comercial | IMPLEMENTED_NOT_VALIDATED | `20261201100000_*` (gatilho) | `test_*_db.py` | — | Correta; depende do credenciamento | — | — | Trust Engine |
 | Preços | IMPLEMENTED_NOT_VALIDATED | perfil + `payment_create_hold` | `test_payments_db.py` | — | — | P1 | — | — |
 | Disponibilidade recorrente / agenda | IMPLEMENTED_NOT_VALIDATED | `/v1/me/availability`, `Agenda.tsx` | `agenda.mjs` | `testing` | — | P1 | — | Estágio de agenda |
@@ -69,17 +70,17 @@ Colunas de evidência: **Código** = arquivos; **Testes** = suíte que cobre (re
 | Retenção/liberação de valores | IMPLEMENTED_NOT_VALIDATED | `lesson-earnings`, Proteção de Aula | `test_lesson_protection_db.py` | — | — | P1 | — | Cron |
 | Conta de recebimento (subconta) | IMPLEMENTED_NOT_VALIDATED | `/v1/me/payout-account` | `test_payments_db.py` | Sandbox | — | P0 (com checkout) | Subconta de produção validada | AbacatePay |
 | Saques | BLOCKED (deliberado) | `/v1/me/withdrawals` | `test_payments_db.py` | `API_SUBACCOUNT_WITHDRAWALS_ENABLED=false` | Exige homologação financeira | P1 | — | Homologação |
-| Notificações | BLOCKED | ver aluno | — | off | — | P1 | — | Resend |
+| Notificações | PARTIAL | ver aluno | — | ver aluno | — | P1 | — | — |
 
 ### 2.3 Administração (Admin V2.1)
 
 | Funcionalidade | Estado | Código | Testes | Produção | Problema | Prior. | Critério de aceite | Dependências |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Autenticação + RBAC | IMPLEMENTED_NOT_VALIDATED | `20261125010000_admin_rbac.sql`, `routers/admin.py` | `admin.e2e.mjs`, `test_admin_*` | Release gate PR #58 | — | P1 | — | — |
-| Dashboard real por ambiente | IMPLEMENTED_NOT_VALIDATED | `admin_dashboard_v2` | `test_admin_release_gate_db.py` | Migration `20261202100000` **não instalada** em produção (gate) | Sem ela a API responde 503 `admin_schema_update_required` | P0 (ordem de deploy) | Aplicar migration → API → Admin conforme gate | Operador Supabase |
+| Dashboard real por ambiente | IMPLEMENTED_NOT_VALIDATED | `admin_dashboard_v2` | `test_admin_release_gate_db.py` | Migration `20261202100000` **aplicada** em produção (informado em 05/12) | Gate do schema atendido | — | Conferir o dashboard com dados reais | — |
 | Gestão de alunos | PARTIAL | `/admin/students` (leitura) | admin E2E | — | Sem suspensão de aluno | P1 | — | — |
 | Gestão de professores / suspensão | IMPLEMENTED_NOT_VALIDATED | `admin_transition_teacher` | `test_admin_db.py` | — | — | P1 | — | — |
-| Credenciamento | BLOCKED | `/admin/trust/*` | idem | — | Admin não pode aprovar (decisão) — ver Trust Engine | P0 | — | Produto |
+| Credenciamento | IMPLEMENTED_NOT_VALIDATED | `apps/admin/src/credentialing.tsx`, `/admin/trust/queue`, `/review`, `/evidence`, `/approve` … | `admin.e2e.mjs`, `test_trust_v2_db.py` | Não publicado | Central de credenciamento com evidência humana fundamentada, acesso a documento por link de 60 s auditado, decisões com trava de duplo envio | P0 (deploy) | Deploy na ordem Supabase → API → Admin | Trust V2 |
 | Catálogo | READY | `/admin/catalog/*` | CI | ✅ | — | — | — | — |
 | Aulas, disputas, resolução | IMPLEMENTED_NOT_VALIDATED | `/admin/lessons/*` | `test_admin_*` | — | — | P1 | — | — |
 | Financeiro sandbox × produção | IMPLEMENTED_NOT_VALIDATED | `admin_financial_list_v2` | gate | — | — | P1 | — | Migration |
@@ -93,35 +94,54 @@ Colunas de evidência: **Código** = arquivos; **Testes** = suíte que cobre (re
 
 | Item | Estado | Evidência | Problema | Prior. | Dependências |
 | --- | --- | --- | --- | --- | --- |
-| Documentos jurídicos V1.0 | BLOCKED | 7 documentos `final`; `supabase/pending/legal_v1_0_current.sql` | Sem vigência: razão social/endereço e verificações obrigatórias pendentes (`checklist-publicacao.md`) | **P0** | Jurídico, comprovante cadastral |
+| Documentos jurídicos V1.0 | BLOCKED | 7 documentos `final` no repositório; **7 versões `candidate` no Supabase** (informado em 05/12) | Configurados, mas **sem vigência**: razão social/endereço e verificações obrigatórias pendentes (`checklist-publicacao.md`) | **P0** | Jurídico, comprovante cadastral |
 | Aceite versionado | IMPLEMENTED_NOT_VALIDATED | `20261129130000`, guarda de reserva `20261201090000` | Sem versão vigente nada é exigido | P0 (com legal) | idem |
 | Website público | READY (conteúdo) | `check:legal`, `legal-browser.mjs` | Copy não promete IA nem recurso inexistente | — | — |
 | Demonstração HackBrasil | READY (isolamento) | `VITE_DEMO_MODE`, `no-demo.mjs`, guarda no CI | Isolada da produção | — | — |
 | Supabase Auth/Postgres/RLS | IMPLEMENTED_NOT_VALIDATED | CI banco + Security Advisor | Testes de banco **não rodaram localmente** (sem Docker) — dependem do CI | — | — |
 | Supabase Storage | IMPLEMENTED_NOT_VALIDATED | policies de bucket privado | Conferir em produção | P1 | — |
 | Google OAuth / Calendar / Meet | IMPLEMENTED_NOT_VALIDATED | — | Verificação do app OAuth não registrada | P1 | Google |
-| AbacatePay | BLOCKED | sandbox | Split/produção | P0 | Provedor |
-| Resend | BLOCKED | `resend-integration.md` | DNS/domínio | P1 | Resend, Cloudflare |
+| AbacatePay | BLOCKED | API configurada em `production` e PWA em `sandbox` (informado em 05/12) | Configurado, **não homologado**: split e Pix real conciliado pendentes. Com o PWA em sandbox nenhum checkout real parte da interface; manter assim até a homologação | P0 | Provedor, homologação financeira |
+| Resend | PARTIAL | domínio `mail.edusearch.com.br` verificado (informado em 05/12) | Configurado; envio real não homologado nesta auditoria | P1 | — |
 | Firecrawl | NOT_IMPLEMENTED no código | nenhuma referência no repositório | Restrição "preservar Firecrawl": nada a preservar no código; se existir uso operacional fora do repo, documentar | P2 | — |
-| Cloudflare (Pages + Workers cron) | PARTIAL | `wrangler*.jsonc` | Crons Trust/Proteção/Notificações sem implantação comprovada | P1 | Autorização |
+| Cloudflare (Pages + Workers cron) | IMPLEMENTED_NOT_VALIDATED | `wrangler*.jsonc` | 3 workers **implantados** com cron e segredos: Trust 5 min, Notificações 1 min, Proteção de Aula 15 min (informado em 05/12; não reverificado, sem credenciais). Não recriar | P1 | Primeira execução auditada de cada cron |
 | Vercel (API) | IMPLEMENTED_NOT_VALIDATED | config. e docs | Não migrar nesta implantação | — | — |
 | Health/readiness | PARTIAL | `GET /health` (sem banco) | Não existe readiness com banco/JWKS | P2 | — |
 | Rate limiting | PARTIAL | só catálogo e cliente | Sem limite por usuário em checkout/escrita | P1 | Vercel/Cloudflare WAF |
-| CORS | READY (código) | allowlist exata, sem credenciais | Incluir domínio do Admin antes de publicar | — | — |
+| CORS | READY (configurado) | allowlist exata, sem credenciais | Produção inclui `app.edusearch.com.br` e `admin.edusearch.com.br`; documentação da API desligada (`API_ENABLE_DOCS=false`) (informado em 05/12) | — | — |
 | Endpoints internos (Cron) | **Corrigido nesta PR** | `app/auth/service.py` | Credencial com caractere não ASCII gerava 500 em vez de 401 | P1 | — |
 | Webhook AbacatePay | READY (código) | segredo + HMAC em tempo constante, limite de corpo | — | — | — |
 | Logs | READY (código) | só classes de exceção e IDs; nenhum e-mail/token | — | — | — |
 | Dependências | READY | `pnpm audit --prod` e `pip-audit` sem vulnerabilidades conhecidas (2026-12-05) | — | — | — |
 | Arquitetura documentada | **Corrigido nesta PR** | `docs/architecture.md` | Ainda citava Gemini para matching | P2 | — |
 
+### 2.5 Fatos operacionais confirmados pelo responsável (05/12/2026)
+
+Informados pelo responsável. **Não reverificados nesta implantação** (sem credenciais, por decisão).
+Nada foi recriado nem alterado.
+
+| Item | Configurado | Implantado | Homologado |
+| --- | --- | --- | --- |
+| CORS com `app.edusearch.com.br` e `admin.edusearch.com.br` | ✅ | ✅ (API) | — |
+| `API_ENABLE_DOCS=false` | ✅ | ✅ | — |
+| Worker Trust (cron 5 min, segredos) | ✅ | ✅ | ❌ sem execução auditada registrada |
+| Worker Notificações (cron 1 min, segredos) | ✅ | ✅ | ❌ sem envio real conferido |
+| Worker Proteção de Aula (cron 15 min, segredos) | ✅ | ✅ | ❌ sem aula real |
+| Domínio `mail.edusearch.com.br` no Resend | ✅ verificado | ✅ | ❌ sem entrega real conferida |
+| Pagamentos: API `production` / PWA `sandbox` | ✅ | ✅ | ❌ split e Pix real pendentes |
+| 7 documentos jurídicos V1.0 | ✅ como `candidate` | ✅ no Supabase | ❌ sem vigência |
+| Admin V2.1 (migration `20261202100000`) | ✅ | ✅ aplicada (verificado) | — |
+| Trust V2: migration `20261205090000` | ✅ | ✅ aplicada (verificado; versão da PR #60) | ❌ |
+| Trust V2: API, Admin, Web | ✅ PR #60, 11/11 checks no `215b723` | ❌ aguardando merge | ❌ checklist em `teacher-trust-v2.md` §9.5 |
+
 ## 3. Backlog definitivo do MVP
 
 ### P0 — Bloqueadores de lançamento
 
-1. **Credenciamento sem caminho de aprovação.** Provedores externos só aceitam `none` e o humano não aprova
-   por desenho ⇒ zero professores publicados ⇒ busca, Smart Match, agenda e checkout vazios.
-   *Decisão de produto necessária:* (a) integrar provedor homologado; ou (b) nova versão de regras que aceite
-   revisão humana documentada com dupla checagem e auditoria. Implantação própria (migration + Trust Engine).
+1. **Credenciamento: deploy da Trust V2.** ~~Sem caminho de aprovação~~: **resolvido em código** pela revisão humana
+   auditável ([teacher-trust-v2.md](teacher-trust-v2.md)). Migration `20261205090000` já aplicada (verificado em
+   05/12); falta o merge da PR #60 (API, Admin, Web), habilitar revisores e homologar (§9.5 do registro). Até lá: zero professores publicados ⇒
+   busca, Smart Match, agenda e checkout vazios.
 2. **Documentos jurídicos sem vigência.** Bloqueia estágio `production` de login, persistência, agenda e
    pagamentos no frontend. Requer dados cadastrais e verificações de `checklist-publicacao.md`, depois a
    migration `legal_v1_0_current` renderizada com data efetiva.
@@ -132,12 +152,12 @@ Colunas de evidência: **Código** = arquivos; **Testes** = suíte que cobre (re
 5. **Admissão de contas indefinida.** Hook de allowlist desligado enquanto a API trata `testing` como "contas
    autorizadas". Ligar o hook para o beta fechado (e cadastrar testadores) **ou** abrir o cadastro após o
    item 2.
-6. **Ordem de deploy do Admin V2.1.** Migration `20261202100000` pendente em produção; seguir o gate
-   (Supabase → API → Admin) antes de usar o Admin novo.
+6. ~~**Ordem de deploy do Admin V2.1.**~~ Migration `20261202100000` **aplicada em produção** (informado em
+   05/12). Item encerrado do lado do banco.
 
 ### P1 — Experiência essencial
 
-1. Implantar os crons `trust-cron` e `lesson-protection-cron` (segredos próprios) — sem eles a fila do
+1. ~~Implantar os crons~~: os 3 workers estão implantados (informado em 05/12). Falta registrar a primeira execução auditada de cada um.
    Trust Engine e as transições da Proteção de Aula não andam.
 2. Reembolso operacional: runbook manual aprovado ou ação de Admin auditada que chame o estorno do gateway.
 3. Notificações transacionais (Resend + DNS + `notifications-cron` com `package.json`, testes e CI).
@@ -168,7 +188,8 @@ Nenhuma migration, flag, secret, comissão, dado de produção ou deploy foi alt
 
 | Item | Situação |
 | --- | --- |
-| `20261202100000_admin_stabilization_reads.sql` | No repositório; **não instalada** em produção (gate Admin V2.1) |
+| `20261202100000_admin_stabilization_reads.sql` | **Aplicada em produção** (verificado em 05/12 por `supabase migration list`) |
+| `20261205090000_trust_v2_human_review.sql` | **Aplicada em produção** (verificado em 05/12 por `migration list`, `db push --dry-run` = up to date e consulta ao catálogo; versão idêntica à PR #60). Aplicação anterior à autorização final: confirmar o responsável. Aditiva, rollback compensatório em `supabase/rollback/20261205_trust_v2_human_review_down.sql` |
 | `supabase/pending/legal_v1_0_current.sql` | Preparada; só entra em `migrations/` com autorização jurídica |
 | Migrations `20261128*`/`20261129*`/`20261201*` | Status em produção não comprovado nesta auditoria — conferir `supabase migration list` com operador |
 | API (Vercel) | `API_SCHEDULING_STAGE`, `API_PAYMENTS_STAGE`, `API_PAYMENTS_PRODUCTION_APPROVED`, `API_ABACATEPAY_SPLIT_ENABLED`, `API_ABACATEPAY_API_KEY`, `API_ABACATEPAY_WEBHOOK_SECRET`, `API_ABACATEPAY_WEBHOOK_PUBLIC_KEY`, `API_SUBACCOUNT_WITHDRAWALS_ENABLED` (manter `false`), `API_NOTIFICATIONS_STAGE`, `API_RESEND_API_KEY`, `API_RESEND_FROM`, `API_NOTIFICATIONS_DISPATCH_SECRET`, `API_TRUST_DISPATCH_SECRET`, `API_LESSON_PROTECTION_SWEEP_SECRET`, `API_CORS_ORIGINS` (incluir Admin) |
@@ -215,7 +236,7 @@ eles rodam no Backend CI da PR.
 
 | Suíte | Resultado | Análise |
 | --- | --- | --- |
-| Admin E2E (`admin.e2e.mjs`) | ⚠️ intermitente: 3 execuções → 211/212, 212/212, 210/212 | Falha só no axe `color-contrast` do diálogo de confirmação no quadro 25 da animação, em estados/temas diferentes a cada execução. Cores medidas (`#556b7d` sobre `#b6bfc6`) são intermediárias da `transition` de 150 ms do botão; os valores computados finais passam. O código do Admin executado é idêntico à base `1a828f0` (esta PR só adiciona `public/_headers`, que o servidor Vite não aplica). **Pré-existente, não é regressão.** Registrado como P1 de estabilidade de teste |
+| Admin E2E (`admin.e2e.mjs`) | ✅ **Corrigido na PR #60** (antes: intermitente) | Causa raiz comprovada: a troca de tema alterava `data-theme` com as `transition` de cor de 150 ms dos botões ainda ativas, e o axe media cores interpoladas entre os dois temas (ex.: `#adb8c3` sobre `#596e7e`, 2.63:1). `applyTheme` agora troca o tema de uma vez (`data-theme-switching` desliga as transições só durante a troca). O E2E prova que nenhuma cor fica interpolando, inclusive pelo botão real de tema. Sem desligar regras do axe nem usar retries |
 
 ### Não executados localmente (bloqueados por ambiente)
 

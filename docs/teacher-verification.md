@@ -1,4 +1,4 @@
-# Credenciamento de professores (Trust Engine V1)
+# Credenciamento de professores (Trust Engine V1 + revisão humana V2)
 
 ## Fonte de verdade e estados
 
@@ -16,7 +16,11 @@ API. Estados do dossiê:
 | `approved` | todos os requisitos obrigatórios comprovados | **somente** Trust Engine |
 | `rejected` | não aprovado após revisão humana | **somente** revisão humana |
 
-O motor nunca rejeita sozinho; um humano nunca aprova. A aprovação manual não é etapa do fluxo.
+O motor nunca rejeita sozinho. **Trust V2 (2026-12):** a aprovação humana passou a existir, mas só como
+decisão auditada que recalcula todos os requisitos: identidade e formação podem ser comprovadas por evidência
+humana registrada por requisito (método, documento, versão, hash, conferências, referência e justificativa).
+Os demais requisitos continuam automáticos. Não existe "aprovar" como simples troca de status. Detalhes,
+política de evidência mínima, permissões e deploy: [`releases/teacher-trust-v2.md`](releases/teacher-trust-v2.md).
 
 ## Arquitetura
 

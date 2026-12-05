@@ -5,6 +5,7 @@ import "@fontsource-variable/inter";
 import { AdminAuthProvider, useAdminAuth } from "./auth";
 const CatalogManager = lazy(() => import("./catalog").then(module => ({ default: module.CatalogManager })));
 const LessonProtectionMonitor = lazy(() => import("./lessons").then(module => ({ default: module.LessonProtectionMonitor })));
+const CredentialingCenter = lazy(() => import("./credentialing").then(module => ({ default: module.CredentialingCenter })));
 const TrustMonitor = lazy(() => import("./trust").then(module => ({ default: module.TrustMonitor })));
 import { AppShell } from "./shell";
 import { ModuleTable } from "./module-table";
@@ -15,7 +16,7 @@ import "./styles.css";
 type List = { items: Record<string, unknown>[]; limit: number; offset: number };
 const pages = [
   ["/", "Visão geral", "/v1/admin/dashboard"], ["/students", "Alunos", "/v1/admin/students"],
-  ["/teachers", "Professores", "/v1/admin/teachers"], ["/trust", "Trust Engine", "/v1/admin/trust"],
+  ["/teachers", "Professores", "/v1/admin/teachers"], ["/credentialing", "Credenciamento", "/v1/admin/trust/queue"], ["/trust", "Trust Engine", "/v1/admin/trust"],
   ["/catalog", "Catálogo Acadêmico", "/v1/admin/catalog-stats"], ["/protection", "Proteção de Aula", "/v1/admin/lessons/protection"],
   ["/lessons", "Aulas e reservas", "/v1/admin/lessons"], ["/payments", "Transações", "/v1/admin/payments"],
   ["/payout-accounts", "Contas de recebimento", "/v1/admin/payout-accounts"], ["/notifications", "Notificações", "/v1/admin/notifications"],
@@ -45,7 +46,7 @@ function Shell() {
   const [refresh, setRefresh] = useState(0);
   const [submitting, setSubmitting] = useState(false);
   const mutationLock = useRef(false);
-  const specialized = ["/trust", "/protection", "/catalog"].includes(path);
+  const specialized = ["/credentialing", "/trust", "/protection", "/catalog"].includes(path);
   const financial = ["/", "/payments", "/payout-accounts"].includes(path);
   const navigate = (next: string) => { if (mutationLock.current) return; history.pushState({}, "", next); dispatchEvent(new PopStateEvent("popstate")); };
   useEffect(() => {
@@ -98,13 +99,13 @@ function Shell() {
     {success && <p role="status" className="success-notice">{success}</p>}
     {loading && <LoadingState label="Carregando dados" />}
     {error && <ErrorState title="Dados indisponíveis" description={error} />}
-    <Suspense fallback={<LoadingState label="Carregando módulo" />}>{path === "/trust" && <TrustMonitor request={request} />}{path === "/protection" && <LessonProtectionMonitor request={request} />}{path === "/catalog" && <CatalogManager request={request} />}</Suspense>
+    <Suspense fallback={<LoadingState label="Carregando módulo" />}>{path === "/credentialing" && <CredentialingCenter request={request} />}{path === "/trust" && <TrustMonitor request={request} />}{path === "/protection" && <LessonProtectionMonitor request={request} />}{path === "/catalog" && <CatalogManager request={request} />}</Suspense>
     {!specialized && !loading && !error && !list && data && <Dashboard data={data} />}
     {!loading && !error && list && <ModuleTable key={path} path={path} rows={list.items} onTeacher={path === "/teachers" ? value => { setAction(value); setActionError(null); setJustification(""); } : undefined} />}
     {list && !loading && !error && <footer><Button variant="secondary" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - list.limit))}>Anterior</Button><span>{list.items.length ? `${offset + 1}–${offset + list.items.length}` : "Nenhum registro"}</span><Button variant="secondary" disabled={list.items.length < list.limit} onClick={() => setOffset(offset + list.limit)}>Próxima</Button></footer>}
-    <Dialog open={!!action} onClose={closeAction} title="Confirmar ação administrativa" description="A justificativa será registrada na auditoria. O Trust Engine continua sendo obrigatório para aprovação." footer={<><Button onClick={() => void runAction()} disabled={submitting || !justificationValid(justification)}>{submitting ? "Enviando…" : "Confirmar"}</Button><Button variant="secondary" disabled={submitting} onClick={closeAction}>Cancelar</Button></>}>
+    <Dialog open={!!action} onClose={closeAction} title="Confirmar ação administrativa" description="A justificativa será registrada na auditoria. A aprovação exige credenciamento concluído na Central de credenciamento." footer={<><Button onClick={() => void runAction()} disabled={submitting || !justificationValid(justification)}>{submitting ? "Enviando…" : "Confirmar"}</Button><Button variant="secondary" disabled={submitting} onClick={closeAction}>Cancelar</Button></>}>
       <label htmlFor="action-justification">Justificativa obrigatória (3 a 500 caracteres)</label><textarea id="action-justification" value={justification} onChange={e => setJustification(e.target.value)} minLength={3} maxLength={500} />
-      {actionError && <div role="alert"><p>{actionError}</p><a href="/trust">Consultar credenciamento no Trust Engine</a></div>}
+      {actionError && <div role="alert"><p>{actionError}</p><a href="/credentialing">Abrir a Central de credenciamento</a></div>}
     </Dialog>
   </AppShell>;
 }

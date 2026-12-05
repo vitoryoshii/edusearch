@@ -37,6 +37,7 @@ from app.services.scheduling import build_calendar_client
 from app.trust.dispatcher import VerificationDispatcher
 from app.trust.inspection import StorageDocumentInspector
 from app.trust.providers import build_academic_registry, build_identity_provider
+from app.trust.review_storage import StorageDocumentSigner
 
 logger = logging.getLogger("edusearch.api")
 
@@ -176,6 +177,15 @@ def create_app(
     )
     app.state.document_inspector = (
         StorageDocumentInspector(
+            settings.supabase_url,
+            settings.supabase_publishable_key,
+            timeout=settings.document_inspection_timeout_seconds,
+        )
+        if settings.supabase_url and settings.supabase_publishable_key
+        else None
+    )
+    app.state.document_signer = (
+        StorageDocumentSigner(
             settings.supabase_url,
             settings.supabase_publishable_key,
             timeout=settings.document_inspection_timeout_seconds,

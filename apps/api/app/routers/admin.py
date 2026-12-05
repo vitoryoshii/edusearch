@@ -3,10 +3,10 @@
 from typing import Annotated, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Request
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.auth.dependencies import CurrentUser
+from app.auth.dependencies import BearerToken, CurrentUser
 from app.schemas.catalog import AdminCatalogSaveIn, AdminRequestResolveIn, CatalogKind
 from app.schemas.common import ErrorResponse
 from app.schemas.lesson_protection import AdminLessonResolutionIn
@@ -182,6 +182,144 @@ def trust_reprocess(
     teacher_id: UUID, payload: TeacherAction, user: CurrentUser, service: Service
 ) -> dict:
     return service.trust_reprocess(user, teacher_id, payload.justification)
+
+
+# ------------------------------------------------- Trust V2: central de credenciamento
+
+_TRUST_WRITE_ERRORS = {**_ERRORS, 422: {"model": ErrorResponse}}
+Justification = Annotated[str, Field(min_length=20, max_length=500)]
+ChangeReason = Literal[
+    "document.identity_unreadable",
+    "document.identity_mismatch",
+    "document.identity_expired",
+    "document.academic_unreadable",
+    "document.academic_unverifiable",
+    "document.academic_mismatch",
+    "profile.incomplete",
+    "profile.qualification_mismatch",
+]
+
+
+class _TrustIn(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+
+class TrustEvidenceIn(_TrustIn):
+    """Evidência humana: requisito, método, documento conferido e conferências realizadas.
+
+    O servidor valida o método permitido por requisito, as conferências obrigatórias, a versão
+    vigente do documento e se o revisor o abriu. Nenhum campo de estado vem do cliente.
+    """
+
+    requirement: Literal["identity.verified", "academic.issuer_verified"]
+    method: Literal[
+        "document_examination",
+        "official_public_registry",
+        "institution_confirmation",
+        "digital_certificate",
+    ]
+    document_id: UUID
+    result: Literal["passed", "failed", "inconclusive"]
+    checks: list[Annotated[str, Field(pattern=r"^[a-z_]{3,60}$")]] = Field(max_length=10)
+    reference: str | None = Field(default=None, min_length=3, max_length=300)
+    justification: Justification
+
+
+class TrustApproveIn(_TrustIn):
+    justification: Justification
+
+
+class TrustChangesIn(_TrustIn):
+    reasons: list[ChangeReason] = Field(min_length=1, max_length=8)
+    justification: Justification
+
+
+class TrustRejectIn(_TrustIn):
+    reason: Literal[
+        "verification.identity_not_confirmed",
+        "verification.qualification_not_confirmed",
+        "verification.document_inconsistent",
+        "verification.ineligible",
+    ]
+    justification: Justification
+
+
+class TrustRevokeIn(_TrustIn):
+    reason: Literal[
+        "verification.credential_revoked_document",
+        "verification.credential_revoked_conduct",
+        "verification.credential_revoked_request",
+    ]
+    justification: Justification
+
+
+@router.get("/trust/queue", responses=_TRUST_WRITE_ERRORS)
+def trust_queue(
+    user: CurrentUser,
+    service: Service,
+    status: Literal[
+        "awaiting", "processing", "changes_requested", "approved", "rejected", "suspended", "all"
+    ] = "awaiting",
+    q: Annotated[str | None, Query(max_length=80)] = None,
+    limit: Annotated[int, Query(ge=1, le=100)] = 25,
+    offset: Annotated[int, Query(ge=0)] = 0,
+) -> dict:
+    return service.trust_queue(user, status, q, limit, offset)
+
+
+@router.get("/trust/teachers/{teacher_id}/review", responses=_TRUST_WRITE_ERRORS)
+def trust_review_dossier(teacher_id: UUID, user: CurrentUser, service: Service) -> dict:
+    return service.trust_review_dossier(user, teacher_id)
+
+
+@router.post(
+    "/trust/documents/{document_id}/signed-url",
+    responses={**_TRUST_WRITE_ERRORS, 503: {"model": ErrorResponse}},
+)
+def trust_document_url(
+    document_id: UUID, request: Request, user: CurrentUser, token: BearerToken, service: Service
+) -> dict:
+    """URL assinada de 60 s, emitida com o JWT do revisor sob a policy do Storage. Auditada."""
+    signer = getattr(request.app.state, "document_signer", None)
+    return service.trust_document_url(user, document_id, token, signer)
+
+
+@router.post("/trust/teachers/{teacher_id}/evidence", responses=_TRUST_WRITE_ERRORS)
+def trust_record_evidence(
+    teacher_id: UUID, payload: TrustEvidenceIn, user: CurrentUser, service: Service
+) -> dict:
+    return service.trust_record_evidence(user, teacher_id, payload.model_dump())
+
+
+@router.post("/trust/teachers/{teacher_id}/approve", responses=_TRUST_WRITE_ERRORS)
+def trust_approve(
+    teacher_id: UUID, payload: TrustApproveIn, user: CurrentUser, service: Service
+) -> dict:
+    """Aprova somente se TODOS os requisitos tiverem evidência suficiente (checado no banco)."""
+    return service.trust_approve(user, teacher_id, payload.justification)
+
+
+@router.post("/trust/teachers/{teacher_id}/request-changes", responses=_TRUST_WRITE_ERRORS)
+def trust_request_changes(
+    teacher_id: UUID, payload: TrustChangesIn, user: CurrentUser, service: Service
+) -> dict:
+    return service.trust_request_changes(
+        user, teacher_id, list(payload.reasons), payload.justification
+    )
+
+
+@router.post("/trust/teachers/{teacher_id}/reject", responses=_TRUST_WRITE_ERRORS)
+def trust_reject(
+    teacher_id: UUID, payload: TrustRejectIn, user: CurrentUser, service: Service
+) -> dict:
+    return service.trust_reject(user, teacher_id, payload.reason, payload.justification)
+
+
+@router.post("/trust/teachers/{teacher_id}/revoke", responses=_TRUST_WRITE_ERRORS)
+def trust_revoke(
+    teacher_id: UUID, payload: TrustRevokeIn, user: CurrentUser, service: Service
+) -> dict:
+    return service.trust_revoke(user, teacher_id, payload.reason, payload.justification)
 
 
 @router.get("/lessons/protection", responses=_ERRORS)

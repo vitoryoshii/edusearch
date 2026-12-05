@@ -55,10 +55,16 @@ const auditAccessibility = async (label) => {
   if (shots) writeFileSync(join(shots, `axe-${label.replace(/[^a-z0-9]+/gi, "-")}.json`), JSON.stringify(report, null, 2));
   await check(report.violations.length === 0, `axe ${label}: ${report.violations.map(v=>v.id).join(', ') || 'sem violações'}`);
 };
+// Mesma troca do produto (applyTheme em @edusearch/ui): o botão de tema fica inerte atrás do modal.
+const setTheme = (theme) => b.evaluate(`(() => { const r = document.documentElement; r.setAttribute('data-theme-switching', ''); r.dataset.theme = ${JSON.stringify(theme)}; void r.offsetWidth; r.removeAttribute('data-theme-switching'); })()`);
+// Causa raiz da instabilidade: transições de cor (150 ms) interpolando entre os temas durante o axe.
+const colorTransitions = () => b.evaluate("document.getAnimations().filter(a => a instanceof CSSTransition && a.playState === 'running' && /color/.test(a.transitionProperty)).map(a => a.transitionProperty + ' ' + (a.effect?.target?.textContent || '').trim().slice(0, 30))");
 const auditDialogStates = async (label) => {
   const previous = await b.evaluate("document.documentElement.dataset.theme");
   for (const theme of ["light", "dark"]) {
-    await b.evaluate(`document.documentElement.dataset.theme=${JSON.stringify(theme)}`);
+    await setTheme(theme);
+    const running = await colorTransitions();
+    await check(running.length === 0, `sem cores interpolando após trocar o tema: ${label} ${theme}${running.length ? " " + JSON.stringify(running) : ""}`);
     const panels = await b.evaluate(`(() => {
       return [...document.querySelectorAll('dialog[open]>div')].map(panel=>{
         panel.style.animation='none'; panel.getBoundingClientRect(); panel.style.removeProperty('animation');
@@ -72,7 +78,7 @@ const auditDialogStates = async (label) => {
     await auditAccessibility(`${label} ${theme} frame25`);
     await b.evaluate("document.querySelectorAll('dialog[open]>div').forEach(p=>p.getAnimations().filter(a=>a.effect?.target===p).forEach(a=>a.finish()))");
   }
-  await b.evaluate(`document.documentElement.dataset.theme=${JSON.stringify(previous)}`);
+  await setTheme(previous);
 };
 const setJustification = (value) => b.evaluate(`(() => { const area = document.querySelector('textarea'); if (!area) return false; Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set.call(area, ${JSON.stringify(value)}); area.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
 
@@ -83,7 +89,7 @@ const MOCK = `(() => {
   const session = () => ({access_token:token(),refresh_token:"refresh-test",token_type:"bearer",expires_in:3600,expires_at:Math.floor(Date.now()/1000)+3600,user});
   const documentNumber = Number(sessionStorage.getItem("admin-e2e-document") || "0") + 1;
   sessionStorage.setItem("admin-e2e-document", String(documentNumber));
-  const state = window.__adminE2E = { documentNumber, authorized:true, api401:false, api403:false, network:false, badNonce:false, posts:0, page:0, teacher:{id:"22222222-2222-4222-8222-222222222222",display_name:"Professora E2E",account_status:"active",verification_status:"pending",credential_status:"approved",can_approve:true,is_published:false,price_cents:9000} };
+  const state = window.__adminE2E = { documentNumber, authorized:true, api401:false, api403:false, network:false, badNonce:false, posts:0, page:0, cred:{status:"pending_external",reviews:[]}, teacher:{id:"22222222-2222-4222-8222-222222222222",display_name:"Professora E2E",account_status:"active",verification_status:"pending",credential_status:"approved",can_approve:true,is_published:false,price_cents:9000} };
   let gisConfig;
   window.google = {accounts:{id:{
     initialize(config){ gisConfig=config; state.initialize=(state.initialize||0)+1; },
@@ -124,6 +130,33 @@ const MOCK = `(() => {
         requests: [{id:"r1",name:"Libras avançada",note:"Para intérpretes",status:"pending",category_id:"c1",category:"Idiomas",requester:"Professora E2E",created_at:"2026-11-30T12:00:00Z"}],
       }[kind] || [];
       return Response.json({ items: rows, total: rows.length, limit: 25, offset: 0 });
+    }
+    if (url.includes("api.admin-e2e.test/v1/admin/trust/queue")) return Response.json({total:1,items:[{teacher_id:state.teacher.id,teacher_name:"Professora E2E",status:state.cred.status,qualification_kind:"graduated",submitted_at:"2026-12-04T10:00:00Z",updated_at:"2026-12-04T10:05:00Z",review_reason:"identity.trusted_source_unavailable",human_reviews:state.cred.reviews.length,open_contestation:false}]});
+    if (url.includes("api.admin-e2e.test/v1/admin/trust/documents/") && url.endsWith("/signed-url")) { state.signed=(state.signed||0)+1; return Response.json({url:"https://storage.admin-e2e.test/object/sign/teacher-verification/x?token=t",expires_in:60,content_type:"application/pdf",kind:"identity",version:1}); }
+    if (url.includes("api.admin-e2e.test/v1/admin/trust/teachers/") && url.endsWith("/review")) {
+      const done = new Set(state.cred.reviews.filter(r=>r.result==="passed").map(r=>r.requirement));
+      const auto = ["registration.terms_current","registration.profile_complete","registration.adult","document.identity_valid","document.academic_valid"];
+      const items = [...auto.map((r,i)=>({requirement:r,human_reviewable:false,document_kind:null,automated_evidence_id:i+1,human_review_id:null,last_human_result:null,last_human_review_current:false,satisfied:true})),
+        ...[["identity.verified","identity"],["academic.issuer_verified","academic_proof"]].map(([r,k])=>({requirement:r,human_reviewable:true,document_kind:k,automated_evidence_id:null,human_review_id:done.has(r)?"h-"+r:null,last_human_result:done.has(r)?"passed":null,last_human_review_current:done.has(r),satisfied:done.has(r)}))];
+      const open = ["pending_external","under_review"].includes(state.cred.status);
+      return Response.json({teacher_id:state.teacher.id,teacher_name:"Professora E2E",account_status:"active",credential_status:state.cred.status,
+        profile:{headline:null,bio:"Professora fictícia de matemática para testes.",academic_background:"Licenciatura em Matemática",experience:"3-5",modality:"online",price_cents:8000,lesson_durations_minutes:[60],verification_status:"pending",is_published:false,subjects:["Matemática"]},
+        documents_current:[{id:"doc-identity",kind:"identity",version:1,status:"quarantined",inspection_status:"passed",content_type:"application/pdf",size_bytes:1024,uploaded_at:"2026-12-04T09:00:00Z",review_reason:null},{id:"doc-academic",kind:"academic_proof",version:1,status:"quarantined",inspection_status:"passed",content_type:"application/pdf",size_bytes:2048,uploaded_at:"2026-12-04T09:01:00Z",review_reason:null}],
+        requirements:{complete:items.every(i=>i.satisfied),job_id:"job-1",rules_version:"trust-rules-2026.11-v1",items},
+        human_rules:[{requirement:"academic.issuer_verified",document_kind:"academic_proof",allowed_methods:["official_public_registry","institution_confirmation","digital_certificate"],required_checks:["holder_matches_identity","institution_recognized","qualification_matches_declaration","source_confirms_record"]},{requirement:"identity.verified",document_kind:"identity",allowed_methods:["document_examination","official_public_registry","digital_certificate"],required_checks:["name_matches_profile","document_authentic_features","document_valid","no_tampering_signs"]}],
+        human_reviews:state.cred.reviews.map((r,i)=>({id:"h"+i,requirement:r.requirement,method:r.method,document_id:r.document_id,document_version:1,result:r.result,checks:r.checks,reference:r.reference,justification:r.justification,reviewer_name:"Admin de teste",recorded_at:"2026-12-05T10:00:00Z"})),
+        history:[{action:"teacher.verification_submitted",from_status:"draft",to_status:"submitted",detail:null,actor_kind:"teacher",occurred_at:"2026-12-04T10:00:00Z"},{action:"trust.decision_recorded",from_status:"submitted",to_status:"pending_external",detail:"pending_external:identity.trusted_source_unavailable",actor_kind:"service",occurred_at:"2026-12-04T10:05:00Z"}],
+        can_review:open,can_decide:open,can_revoke:state.cred.status==="approved",permissions:{verify:true,approve:true,reject:true,suspend:true},require_distinct_approver:false});
+    }
+    if (url.includes("api.admin-e2e.test/v1/admin/trust/teachers/") && url.endsWith("/evidence") && init.method==="POST") {
+      const body=JSON.parse(init.body); state.cred.reviews=[...state.cred.reviews,body]; state.cred.status="under_review";
+      return Response.json({id:"h"+state.cred.reviews.length,status:"under_review"});
+    }
+    if (url.includes("api.admin-e2e.test/v1/admin/trust/teachers/") && ["approve","request-changes","reject","revoke"].includes(url.split("/").pop()) && init.method==="POST") {
+      const action=url.split("/").pop(); state.decisionPosts=[...(state.decisionPosts||[]),{action,body:JSON.parse(init.body)}];
+      await new Promise(resolve=>setTimeout(resolve,400));
+      state.cred.status={approve:"approved","request-changes":"changes_requested",reject:"rejected",revoke:"suspended"}[action];
+      return Response.json({status:state.cred.status,decision_id:"dec-1"});
     }
     if (url.includes("api.admin-e2e.test/v1/admin/trust/contestations/") && init.method==="POST") {
       state.trustPosts=[...(state.trustPosts||[]),JSON.parse(init.body)];
@@ -172,7 +205,7 @@ await check(await waitForNewDocument(logOutDocument), "logout remove a sessão e
 await click("[data-e2e-google]");
 await check(await waitFor("!!document.querySelector('aside nav[aria-label]')"), "novo login após logout valida o servidor");
 
-for (const path of ["/students", "/teachers", "/trust", "/catalog", "/protection", "/lessons", "/payments", "/payout-accounts", "/notifications", "/audit", "/administrators"]) {
+for (const path of ["/students", "/teachers", "/credentialing", "/trust", "/catalog", "/protection", "/lessons", "/payments", "/payout-accounts", "/notifications", "/audit", "/administrators"]) {
   await b.go(base + path);
   await check(await waitFor("!document.querySelector('[role=status]')"), `navegação administrativa ${path}`);
 }
@@ -187,7 +220,7 @@ await waitFor("[...document.querySelectorAll('button')].some(b=>b.textContent===
 await b.evaluate("[...document.querySelectorAll('button')].find(b=>b.textContent==='Aprovar')?.click()");
 await setJustification("Credenciamento alterado no servidor");
 await b.evaluate("[...document.querySelectorAll('dialog[open] button')].find(b=>b.textContent==='Confirmar')?.click()");
-await check(await waitFor("document.querySelector('dialog[open] [role=alert]')?.textContent.includes('Trust Engine')"), "422 por evidência ausente permanece visível no diálogo");
+await check(await waitFor("document.querySelector('dialog[open] [role=alert]')?.textContent.includes('Central de credenciamento')"), "422 por evidência ausente permanece visível no diálogo");
 await auditDialogStates("confirmação administrativa erro 422");
 await check(await b.evaluate("window.__adminE2E.teacher.verification_status==='pending' && window.__adminE2E.lastTeacherPayload.justification==='Credenciamento alterado no servidor'"), "recusa preserva o professor e o payload corresponde ao FastAPI");
 await b.evaluate("window.__adminE2E.blockApproval=false;window.__adminE2E.posts=0;[...document.querySelectorAll('dialog[open] button')].find(b=>b.textContent==='Cancelar')?.click()");
@@ -249,6 +282,83 @@ await b.evaluate("[...document.querySelectorAll('button')].find(x => x.textConte
 await setJustification("Reprocessar após integração");
 await b.evaluate("[...document.querySelectorAll('button')].find(x => x.textContent === 'Confirmar')?.click()");
 await check(await waitFor("window.__adminE2E.trustPosts?.[0]?.resolution === 'reprocess'"), "Trust Engine: contestação resolvida com justificativa");
+
+
+/* Central de credenciamento (Trust V2): evidência humana fundamentada e decisão auditada */
+const setField = (selector, value) => b.evaluate(`(() => { const el = document.querySelector(${JSON.stringify(selector)}); if (!el) return false; const proto = el.tagName === 'SELECT' ? HTMLSelectElement.prototype : el.tagName === 'TEXTAREA' ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype; Object.getOwnPropertyDescriptor(proto, 'value').set.call(el, ${JSON.stringify(value)}); el.dispatchEvent(new Event(el.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true })); return true; })()`);
+const checkAll = () => b.evaluate("[...document.querySelectorAll('.evidence-form fieldset:last-of-type input[type=checkbox]')].forEach(x => { if (!x.checked) x.click(); })");
+await b.go(base + "/credentialing");
+await check(await waitFor("document.querySelector('[data-testid=credentialing-center] tbody')?.textContent.includes('Professora E2E')"), "Credenciamento: fila carregada com filtro padrão");
+await auditAccessibility("Credenciamento fila");
+// Botão real de tema: a troca é instantânea e o contraste vale já no primeiro quadro.
+for (let i = 0; i < 2; i++) {
+  const before = await b.evaluate("document.documentElement.dataset.theme");
+  await b.evaluate("[...document.querySelectorAll('.header-tools button')].find(x => /^Tema (claro|escuro)$/.test(x.textContent))?.click()");
+  await waitFor(`document.documentElement.dataset.theme !== ${JSON.stringify(before)}`);
+  const running = await colorTransitions();
+  await check(running.length === 0, `Tema: troca pelo botão sem cores interpolando (${before} → outro)${running.length ? " " + JSON.stringify(running) : ""}`);
+  await auditAccessibility(`troca de tema pelo botão a partir de ${before}`);
+}
+await b.evaluate("[...document.querySelectorAll('button')].find(x => x.textContent === 'Abrir dossiê')?.click()");
+await check(await waitFor("!!document.querySelector('[data-testid=credential-dossier] [data-testid=requirements]')"), "Credenciamento: dossiê com requisitos da política");
+await check(await b.evaluate("[...document.querySelectorAll('[data-testid=decision-bar] button')].find(x => x.textContent === 'Aprovar credenciamento')?.disabled === true"), "Credenciamento: aprovação bloqueada sem evidência humana");
+await check(await b.evaluate("!document.querySelector('[data-testid=credential-dossier]').textContent.includes('storage_path') && !document.querySelector('[data-testid=credential-dossier] a[href*=storage]')"), "Credenciamento: nenhum link de documento antes do pedido auditado");
+await b.evaluate("[...document.querySelectorAll('[data-testid=credential-dossier] button')].filter(x => x.textContent === 'Visualizar').forEach(x => x.click())");
+await check(await waitFor("document.querySelectorAll('[data-testid=credential-dossier] a[rel~=noopener]').length >= 1 && window.__adminE2E.signed >= 1"), "Credenciamento: documento aberto por link assinado de curta duração");
+await auditDialogStates("dossiê de credenciamento");
+// Identidade: exame documental com todas as conferências.
+await setField(".evidence-form select", "identity.verified");
+await checkAll();
+await setField(".evidence-form textarea", "Documento conferido contra o cadastro, sem sinais de adulteração.");
+await b.evaluate("document.querySelector('.evidence-form').requestSubmit()");
+await check(await waitFor("window.__adminE2E.cred.reviews.length === 1 && window.__adminE2E.cred.reviews[0].checks.length === 4 && window.__adminE2E.cred.reviews[0].document_id === 'doc-identity' && window.__adminE2E.cred.reviews[0].reference === null"), "Credenciamento: evidência de identidade com conferências e documento");
+// Formação: registro público oficial exige referência verificável.
+await waitFor("!!document.querySelector('.evidence-form select')");
+await setField(".evidence-form select", "academic.issuer_verified");
+await check(await waitFor("[...document.querySelectorAll('.evidence-form select')[1].options].every(o => o.value !== 'document_examination')"), "Credenciamento: exame documental não é oferecido para formação");
+await checkAll();
+await setField(".evidence-form textarea", "Diploma confirmado na consulta pública do e-MEC para a instituição.");
+await check(await b.evaluate("document.querySelector('.evidence-form button[type=submit]').disabled === true"), "Credenciamento: referência obrigatória para fonte externa");
+await setField(".evidence-form input:not([type])", "Consulta e-MEC protocolo ABC-XYZ");
+await b.evaluate("document.querySelector('.evidence-form').requestSubmit()");
+await check(await waitFor("window.__adminE2E.cred.reviews.length === 2 && window.__adminE2E.cred.reviews[1].method === 'official_public_registry' && window.__adminE2E.cred.reviews[1].reference.includes('e-MEC')"), "Credenciamento: evidência de formação com referência");
+await check(await waitFor("[...document.querySelectorAll('[data-testid=decision-bar] button')].find(x => x.textContent === 'Aprovar credenciamento')?.disabled === false"), "Credenciamento: aprovação liberada com todos os requisitos");
+await b.evaluate("[...document.querySelectorAll('[data-testid=decision-bar] button')].find(x => x.textContent === 'Não aprovar')?.click()");
+await waitFor("!!document.querySelector('[data-testid=decision-dialog]')");
+await b.evaluate("[...document.querySelectorAll('dialog[open] button')].find(x => x.textContent === 'Cancelar')?.click()");
+await check(await waitFor("!document.querySelector('[data-testid=decision-dialog]') && !!document.querySelector('[data-testid=credential-dossier] [data-testid=requirements]') && (window.__adminE2E.decisionPosts?.length ?? 0) === 0"), "Credenciamento: cancelar a decisão volta ao dossiê sem enviar nada");
+await b.evaluate("[...document.querySelectorAll('[data-testid=decision-bar] button')].find(x => x.textContent === 'Aprovar credenciamento')?.click()");
+await check(await waitFor("!!document.querySelector('[data-testid=decision-dialog]')"), "Credenciamento: confirmação da decisão");
+await setField("[data-testid=decision-dialog] textarea", "Requisitos comprovados por exame documental e registro público.");
+await check(await b.evaluate("document.querySelectorAll('dialog[open]').length === 1"), "Credenciamento: um modal por vez (dossiê oculto durante a confirmação)");
+await auditDialogStates("decisão de credenciamento");
+await b.evaluate("(() => { const btn = [...document.querySelectorAll('dialog[open] button')].find(x => x.textContent === 'Confirmar aprovação'); btn?.click(); btn?.click(); })()");
+await check(await waitFor("[...document.querySelectorAll('dialog[open] button')].some(x => x.textContent === 'Enviando…' && x.disabled)"), "Credenciamento: envio bloqueia nova submissão");
+await check(await waitFor("!document.querySelector('[data-testid=decision-dialog]') && window.__adminE2E.decisionPosts?.length === 1 && window.__adminE2E.decisionPosts[0].action === 'approve'"), "Credenciamento: uma única decisão enviada");
+await check(await waitFor("document.querySelector('[data-testid=credentialing-center] [role=status]')?.textContent.includes('aprovado')"), "Credenciamento: confirmação visível após decisão");
+if (shots) await b.screenshot(join(shots, "admin-credenciamento.png"));
+// Suspensão de credencial aprovada: motivo padronizado obrigatório e justificativa.
+await b.evaluate("[...document.querySelectorAll('button')].find(x => x.textContent === 'Abrir dossiê')?.click()");
+await check(await waitFor("[...document.querySelectorAll('[data-testid=credential-dossier] button')].some(x => x.textContent === 'Suspender credenciamento') && ![...document.querySelectorAll('[data-testid=credential-dossier] button')].some(x => x.textContent === 'Aprovar credenciamento')"), "Credenciamento: credencial aprovada oferece suspensão, não nova aprovação");
+await b.evaluate("[...document.querySelectorAll('[data-testid=credential-dossier] button')].find(x => x.textContent === 'Suspender credenciamento')?.click()");
+await check(await waitFor("!!document.querySelector('[data-testid=decision-dialog] select')"), "Credenciamento: suspensão pede motivo padronizado");
+await setField("[data-testid=decision-dialog] textarea", "Conduta incompatível registrada em denúncia confirmada pela equipe.");
+await check(await b.evaluate("[...document.querySelectorAll('dialog[open] button')].find(x => x.textContent === 'Confirmar suspensão')?.disabled === true"), "Credenciamento: suspensão bloqueada sem motivo");
+await setField("[data-testid=decision-dialog] select", "verification.credential_revoked_conduct");
+await b.evaluate("[...document.querySelectorAll('dialog[open] button')].find(x => x.textContent === 'Confirmar suspensão')?.click()");
+await check(await waitFor("window.__adminE2E.decisionPosts?.length === 2 && window.__adminE2E.decisionPosts[1].action === 'revoke' && window.__adminE2E.decisionPosts[1].body.reason === 'verification.credential_revoked_conduct'"), "Credenciamento: suspensão enviada com motivo e justificativa");
+await check(await waitFor("document.querySelector('[data-testid=credentialing-center] [role=status]')?.textContent.includes('suspenso')"), "Credenciamento: confirmação visível após suspensão");
+for (const [width, dark] of [[320,false],[390,true],[768,false],[1024,true],[1440,false]]) {
+  await b.viewport(width, { dark });
+  await b.go(base + "/credentialing");
+  await check(await waitFor("document.querySelector('[data-testid=credentialing-center] tbody')?.textContent.includes('Professora E2E')"), `Credenciamento carregado em ${width}px`);
+  await b.evaluate("[...document.querySelectorAll('button')].find(x => x.textContent === 'Abrir dossiê')?.click()");
+  await check(await waitFor("!!document.querySelector('[data-testid=credential-dossier] [data-testid=decision-bar]')"), `Dossiê aberto em ${width}px`);
+  await auditAccessibility(`Credenciamento dossiê ${width}px ${dark ? "dark" : "light"}`);
+  await check(await b.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth"), `Credenciamento sem overflow horizontal em ${width}px`);
+  if (shots) await b.screenshot(join(shots, `admin-credenciamento-${width}-${dark ? "dark" : "light"}.png`));
+}
+await b.viewport(1440, { dark: false });
 
 await b.go(base + "/protection");
 await check(await waitFor("!!document.querySelector('[data-testid=lesson-protection-monitor]')"), "Proteção de Aula: monitoramento carregado");

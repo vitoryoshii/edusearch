@@ -202,6 +202,13 @@
   dialog::backdrop {
     background-color: var(--es-scrim);
   }
+
+  /* Troca de tema instantânea (ver applyTheme): nenhuma cor intermediária entre os temas. */
+  [data-theme-switching] *,
+  [data-theme-switching] *::before,
+  [data-theme-switching] *::after {
+    transition: none !important;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

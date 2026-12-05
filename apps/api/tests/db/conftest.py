@@ -130,6 +130,35 @@ class Users:
                 "delete from private.notification_outbox where recipient_user_id = any(%s)",
                 (self.created,),
             )
+            # Trust V2: histórico append-only (gatilhos de imutabilidade). Só no banco
+            # descartável os gatilhos são desligados para limpar os usuários efêmeros.
+            for table, where in (
+                (
+                    "private.teacher_verification_decision_basis",
+                    "decision_id in (select id from private.teacher_verification_decisions "
+                    "where teacher_id = any(%s) or actor_id = any(%s))",
+                ),
+                (
+                    "private.teacher_verification_human_reviews",
+                    "teacher_id = any(%s) or reviewer_id = any(%s)",
+                ),
+                (
+                    "private.teacher_document_access_grants",
+                    "actor_id = any(%s) or document_id in (select id from "
+                    "private.teacher_verification_documents where teacher_id = any(%s))",
+                ),
+            ):
+                if self._admin.execute(
+                    "select to_regclass(%s) is not null as ok", (table,)
+                ).fetchone()["ok"]:
+                    self._admin.execute(f"alter table {table} disable trigger user")
+                    try:
+                        self._admin.execute(
+                            f"delete from {table} where {where}",  # noqa: S608
+                            (self.created, self.created),
+                        )
+                    finally:
+                        self._admin.execute(f"alter table {table} enable trigger user")
             # Trust Engine e auditoria do credenciamento também usam RESTRICT.
             self._admin.execute(
                 "delete from private.teacher_verification_evidence where job_id in ("
