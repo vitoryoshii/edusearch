@@ -51,7 +51,8 @@ class Settings(BaseSettings):
 
     # ------------------------------------------------------------------ agenda (Fase 3A)
     # off (padrão): rotas de agenda/aulas respondem 403 "scheduling_disabled".
-    # testing: liberadas para as contas de teste (o controle de admissão já restringe quem entra).
+    # testing: liberadas para toda conta autenticada. Só fica restrito a testadores se o hook de
+    # admissão (allowlist, 20261119120200) estiver LIGADO no Supabase Auth — hoje desligado.
     # Não há "production": aulas comerciais e pagamentos seguem desabilitados nesta fase.
     scheduling_stage: str = "off"
 
