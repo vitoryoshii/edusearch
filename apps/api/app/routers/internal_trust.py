@@ -1,10 +1,10 @@
 """Endpoint máquina-a-máquina do Trust Engine; nunca expõe dados do dossiê."""
 
-import hmac
 from typing import Annotated
 
 from fastapi import APIRouter, Header, Request
 
+from app.auth.service import service_secret_matches
 from app.errors import service_unavailable, unauthorized
 
 router = APIRouter(prefix="/v1/internal/trust", tags=["internal"])
@@ -16,8 +16,7 @@ def dispatch_trust_jobs(
     secret: Annotated[str | None, Header(alias="X-Trust-Dispatch-Secret")] = None,
 ) -> dict[str, int]:
     settings = request.app.state.settings
-    expected = settings.trust_dispatch_secret
-    if expected is None or not hmac.compare_digest(secret or "", expected.get_secret_value()):
+    if not service_secret_matches(secret, settings.trust_dispatch_secret):
         raise unauthorized("invalid_dispatch_credentials", "Credencial de serviço inválida.")
     dispatcher = getattr(request.app.state, "trust_dispatcher", None)
     if dispatcher is None:
