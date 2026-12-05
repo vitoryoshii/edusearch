@@ -182,4 +182,55 @@ Ambiente: Windows 11, Node 26.14, pnpm 10.34.9 (via npx), Python 3.15.2, Chrome 
 Sem Docker/Supabase CLI ⇒ testes PostgreSQL e o e2e do Worker (workerd) **não executados localmente**;
 eles rodam no Backend CI da PR.
 
-__TEST_RESULTS__
+### Aprovados
+
+| Suíte | Comando | Resultado |
+| --- | --- | --- |
+| Typecheck (todos os pacotes) | `pnpm -r typecheck` | ✅ |
+| Lint web / Admin | `pnpm --filter @edusearch/web lint`, `... admin lint` | ✅ / ✅ |
+| Lint e formatação API | `ruff check .`, `ruff format --check .` | ✅ (118 arquivos) |
+| Build (website, web, admin, ui) | `pnpm -r build` | ✅; bundles sem segredos; build de produção sem demonstração |
+| Unitários web | `test:unit` | ✅ 105/105 (2 novos) |
+| Unitários Admin | `test:auth` | ✅ 6/6 |
+| Jurídico website | `test:legal`, `check:legal` | ✅ 25/25; ✅ |
+| API sem banco | `pytest -q` | ✅ 325 aprovados (4 novos) |
+| Workers cron | `node --test` trust-cron / lesson-protection-cron | ✅ 7/7; ✅ 7/7 |
+| Smoke | `smoke.mjs` | ✅ 36 rotas |
+| Acessibilidade (axe + teclado) | `a11y.mjs` | ✅ |
+| Login/onboarding | `auth.mjs` | ✅ 194 verificações |
+| Persistência | `persistence.mjs` | ✅ 81 |
+| Agenda/marketplace | `agenda.mjs` | ✅ 110 |
+| Checkout Pix sandbox | `payments.mjs` | ✅ 55 |
+| Credenciamento | `credentialing.mjs` | ✅ 26 |
+| Proteção de Aula | `lessonProtection.mjs` | ✅ 32 |
+| Smart Match | `matching.mjs` | ✅ 17 |
+| Learning Space | `learning.mjs` | ✅ 19 |
+| Aceite jurídico | `legal.mjs` | ✅ 31 |
+| Produção sem demonstração | `no-demo.mjs` | ✅ 17 |
+| Páginas jurídicas (navegador) | `legal-browser.mjs` | ✅ 108 |
+| Jornada completa (regressão) | `journey.mjs` | ✅ 41/41 etapas |
+| Dependências | `pnpm audit --prod`, `pip-audit -r constraints.txt` | ✅ nenhuma vulnerabilidade conhecida |
+
+### Reprovados / instáveis
+
+| Suíte | Resultado | Análise |
+| --- | --- | --- |
+| Admin E2E (`admin.e2e.mjs`) | ⚠️ intermitente: 3 execuções → 211/212, 212/212, 210/212 | Falha só no axe `color-contrast` do diálogo de confirmação no quadro 25 da animação, em estados/temas diferentes a cada execução. Cores medidas (`#556b7d` sobre `#b6bfc6`) são intermediárias da `transition` de 150 ms do botão; os valores computados finais passam. O código do Admin executado é idêntico à base `1a828f0` (esta PR só adiciona `public/_headers`, que o servidor Vite não aplica). **Pré-existente, não é regressão.** Registrado como P1 de estabilidade de teste |
+
+### Não executados localmente (bloqueados por ambiente)
+
+| Suíte | Motivo | Onde roda |
+| --- | --- | --- |
+| PostgreSQL (`pytest tests/db`, 277 testes), lint plpgsql, Security Advisor, reset | Sem Docker/Supabase CLI nesta máquina | Backend CI → job "database" da PR |
+| E2E da API no workerd (`worker/e2e.py`) | Sem Docker/uv | Backend CI → job "worker" |
+| Verificações em produção | Sem credenciais (por decisão desta implantação) | Operador autorizado |
+
+### Limitações do ambiente
+
+Node local 26 (CI usa 22); Python 3.15 (CI usa 3.13); Chrome 158 headless. Os servidores Vite precisam
+subir em sequência (subir todos juntos corrompe o cache `.vite` e gera "Invalid hook call" — artefato do
+ambiente, observado e descartado nesta auditoria).
+
+### Regressões identificadas
+
+Nenhuma regressão funcional introduzida pelas últimas implantações foi encontrada nas suítes executadas.
