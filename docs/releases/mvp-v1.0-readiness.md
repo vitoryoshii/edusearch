@@ -58,7 +58,7 @@ Colunas de evidência: **Código** = arquivos; **Testes** = suíte que cobre (re
 | Login/onboarding | IMPLEMENTED_NOT_VALIDATED | `TeacherOnboarding.tsx` | `persistence.mjs` | `testing` | — | P1 | — | Legal vigente |
 | Perfil profissional, disciplinas, formação | IMPLEMENTED_NOT_VALIDATED | `/v1/me/teacher-profile` | `test_onboarding_*` | — | — | P1 | — | — |
 | Upload de documentos / Storage privado | IMPLEMENTED_NOT_VALIDATED | `Credentialing.tsx`, `trust/inspection.py` | `credentialing.mjs`, `test_trust_engine*` | — | Upload pelo titular, SHA-256, limite 10 MiB, PDF sem scripts | P1 | — | Bucket privado + policies conferidos em produção |
-| Trust Engine / credenciamento | IMPLEMENTED_NOT_VALIDATED (Trust V2) | `app/trust/*`, `20261205090000_trust_v2_human_review.sql` | `test_trust_engine*`, `test_trust_v2_db.py` (22), `admin.e2e.mjs`, `credentialing.mjs` | Cron Trust **implantado** (5 min, informado em 05/12); migration V2 **não aplicada** | Revisão humana auditável substitui só identidade/formação; aprovação recalcula todos os requisitos no banco | **P0** até o deploy | Migration aplicada + primeiro credenciamento real revisado e auditado | Autorização de deploy, revisores habilitados |
+| Trust Engine / credenciamento | IMPLEMENTED_NOT_VALIDATED (Trust V2) | `app/trust/*`, `20261205090000_trust_v2_human_review.sql` | `test_trust_engine*`, `test_trust_v2_db.py` (22), `admin.e2e.mjs`, `credentialing.mjs` | Cron Trust **implantado** (5 min, informado em 05/12); migration V2 **aplicada** (verificado 05/12); API/Admin aguardam merge | Revisão humana auditável substitui só identidade/formação; aprovação recalcula todos os requisitos no banco | **P0** até o deploy | Migration aplicada + primeiro credenciamento real revisado e auditado | Autorização de deploy, revisores habilitados |
 | Elegibilidade comercial | IMPLEMENTED_NOT_VALIDATED | `20261201100000_*` (gatilho) | `test_*_db.py` | — | Correta; depende do credenciamento | — | — | Trust Engine |
 | Preços | IMPLEMENTED_NOT_VALIDATED | perfil + `payment_create_hold` | `test_payments_db.py` | — | — | P1 | — | — |
 | Disponibilidade recorrente / agenda | IMPLEMENTED_NOT_VALIDATED | `/v1/me/availability`, `Agenda.tsx` | `agenda.mjs` | `testing` | — | P1 | — | Estágio de agenda |
@@ -130,16 +130,17 @@ Nada foi recriado nem alterado.
 | Domínio `mail.edusearch.com.br` no Resend | ✅ verificado | ✅ | ❌ sem entrega real conferida |
 | Pagamentos: API `production` / PWA `sandbox` | ✅ | ✅ | ❌ split e Pix real pendentes |
 | 7 documentos jurídicos V1.0 | ✅ como `candidate` | ✅ no Supabase | ❌ sem vigência |
-| Admin V2.1 (migration `20261202100000`) | ✅ | ✅ aplicada | — |
-| Trust V2 (migration `20261205090000`, API, Admin) | ✅ no código (PR #60) | ❌ pendente de aprovação | ❌ |
+| Admin V2.1 (migration `20261202100000`) | ✅ | ✅ aplicada (verificado) | — |
+| Trust V2: migration `20261205090000` | ✅ | ✅ aplicada (verificado; versão da PR #60) | ❌ |
+| Trust V2: API, Admin, Web | ✅ PR #60, 11/11 checks no `215b723` | ❌ aguardando merge | ❌ checklist em `teacher-trust-v2.md` §9.5 |
 
 ## 3. Backlog definitivo do MVP
 
 ### P0 — Bloqueadores de lançamento
 
 1. **Credenciamento: deploy da Trust V2.** ~~Sem caminho de aprovação~~: **resolvido em código** pela revisão humana
-   auditável ([teacher-trust-v2.md](teacher-trust-v2.md)). Falta aplicar a migration `20261205090000` (após
-   `20261202100000`, já aplicada), publicar API e Admin e habilitar revisores. Até lá: zero professores publicados ⇒
+   auditável ([teacher-trust-v2.md](teacher-trust-v2.md)). Migration `20261205090000` já aplicada (verificado em
+   05/12); falta o merge da PR #60 (API, Admin, Web), habilitar revisores e homologar (§9.5 do registro). Até lá: zero professores publicados ⇒
    busca, Smart Match, agenda e checkout vazios.
 2. **Documentos jurídicos sem vigência.** Bloqueia estágio `production` de login, persistência, agenda e
    pagamentos no frontend. Requer dados cadastrais e verificações de `checklist-publicacao.md`, depois a
@@ -187,8 +188,8 @@ Nenhuma migration, flag, secret, comissão, dado de produção ou deploy foi alt
 
 | Item | Situação |
 | --- | --- |
-| `20261202100000_admin_stabilization_reads.sql` | **Aplicada em produção** (informado em 05/12; não reverificado, sem credenciais) |
-| `20261205090000_trust_v2_human_review.sql` | No repositório (PR #60); **pendente até a aprovação final**, não aplicada. Aditiva, rollback compensatório em `supabase/rollback/20261205_trust_v2_human_review_down.sql` |
+| `20261202100000_admin_stabilization_reads.sql` | **Aplicada em produção** (verificado em 05/12 por `supabase migration list`) |
+| `20261205090000_trust_v2_human_review.sql` | **Aplicada em produção** (verificado em 05/12 por `migration list`, `db push --dry-run` = up to date e consulta ao catálogo; versão idêntica à PR #60). Aplicação anterior à autorização final: confirmar o responsável. Aditiva, rollback compensatório em `supabase/rollback/20261205_trust_v2_human_review_down.sql` |
 | `supabase/pending/legal_v1_0_current.sql` | Preparada; só entra em `migrations/` com autorização jurídica |
 | Migrations `20261128*`/`20261129*`/`20261201*` | Status em produção não comprovado nesta auditoria — conferir `supabase migration list` com operador |
 | API (Vercel) | `API_SCHEDULING_STAGE`, `API_PAYMENTS_STAGE`, `API_PAYMENTS_PRODUCTION_APPROVED`, `API_ABACATEPAY_SPLIT_ENABLED`, `API_ABACATEPAY_API_KEY`, `API_ABACATEPAY_WEBHOOK_SECRET`, `API_ABACATEPAY_WEBHOOK_PUBLIC_KEY`, `API_SUBACCOUNT_WITHDRAWALS_ENABLED` (manter `false`), `API_NOTIFICATIONS_STAGE`, `API_RESEND_API_KEY`, `API_RESEND_FROM`, `API_NOTIFICATIONS_DISPATCH_SECRET`, `API_TRUST_DISPATCH_SECRET`, `API_LESSON_PROTECTION_SWEEP_SECRET`, `API_CORS_ORIGINS` (incluir Admin) |

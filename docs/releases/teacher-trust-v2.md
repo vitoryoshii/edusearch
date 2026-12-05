@@ -5,7 +5,7 @@
 | Branch | `feat/teacher-trust-human-review-v2` (base `main` = `0ea3eb4`, inclui a PR #59) |
 | Migration | `supabase/migrations/20261205090000_trust_v2_human_review.sql` (aditiva) |
 | Rollback | `supabase/rollback/20261205_trust_v2_human_review_down.sql` (compensatório, manual) |
-| Situação | Implementado e testado localmente. **Não aplicado em produção.** Depende de autorização de deploy (§9) |
+| Situação | Banco de produção **já contém** a migration (verificado em 2026-12-05, §9.1). API, Admin e Web aguardam o merge da PR #60 |
 | Resolve | P0-1 da matriz de prontidão: não havia caminho legítimo para aprovar um professor |
 
 ## 1. Problema
@@ -190,22 +190,82 @@ rollback removeu funções, policy e permissão, preservando o histórico.
 
 ## 9. Operação, deploy e rollback
 
-**Ordem de deploy (nada é automático; sem `db push`):**
+### 9.1 Estado verificado em produção (2026-12-05, leitura apenas)
 
-1. Confirmar com o operador o `supabase migration list` de produção. A migration `20261202100000`
-   (Admin V2.1) já está aplicada (informado em 05/12); a `20261205090000` só entra após a aprovação final.
-2. Aplicar `20261205090000_trust_v2_human_review.sql` por pipeline revisado. Ela é aditiva e não precisa
-   de janela de manutenção.
-3. Publicar a API (rotas novas; sem flag). Só então publicar o Admin (`/credentialing`) e o web (textos).
-4. Conferir que o papel `edusearch_api` recebeu EXECUTE nas funções novas e que a policy do Storage existe.
-5. Definir quem tem `operations_admin`. Com dois ou mais revisores, ligar
-   `update private.trust_review_policy set require_distinct_approver = true;` por migration ou runbook auditado.
+Verificação feita com Supabase CLI 2.x no projeto vinculado `edusearch-db` (`pgltvnwdvatyihrozlvn`,
+Postgres 17, `ACTIVE_HEALTHY`). Só comandos de leitura: `migration list`, `db push --dry-run` e consultas
+`select` ao catálogo. Nada foi aplicado por esta implantação.
 
-**Rollback:** reverter primeiro o Admin e a API, depois executar o script compensatório revisado. Ele remove
-policy, schema `trust_review`, funções e a permissão `teachers.verify`. Preserva as tabelas de histórico,
-que ficam inertes, e as decisões já tomadas. Para despublicar professores aprovados, use a ação de
-suspensão, nunca `UPDATE` manual. Se a migration constar como aplicada, prefira uma nova migration
-compensatória.
+| Verificação | Resultado |
+| --- | --- |
+| `migration list` | 39/39 migrations locais registradas no remoto, incluindo `20261202100000` (Admin V2.1) e **`20261205090000` (Trust V2)** |
+| `db push --dry-run` | `Remote database is up to date`: nenhuma migration pendente |
+| Versão aplicada da Trust V2 | É a versão corrigida da PR #60 (`f11b153`): os 6 gatilhos de imutabilidade (UPDATE/DELETE e TRUNCATE nas 3 tabelas), a aprovação que recusa conta suspensa e só aceita as versões revisadas |
+| Grants | As 8 funções `admin_trust_*` novas são executáveis só por `edusearch_api`; `trust_review.can_read_document` só por `authenticated`; `trust_v2_requirements` por nenhum papel cliente; nenhuma por `anon` |
+| Storage e RBAC | Policy `teacher_verification_storage_select_reviewer` e schema `trust_review` presentes; `teachers.verify` não é concedida a usuário sem papel |
+| Política | `trust-human-review-2026.12-v1`, 2 regras, `require_distinct_approver = false` |
+| Dados | 0 revisões humanas, 0 concessões de acesso; 1 dossiê em `draft`. Nenhum professor credenciado |
+
+> **Atenção:** a migration foi aplicada em produção **antes** da autorização final prevista nesta
+> implantação, e não por ela. O conteúdo aplicado é idêntico ao revisado e o banco está consistente, mas
+> o responsável deve confirmar quem aplicou e registrar a autorização.
+
+A migration é aditiva: a API de produção atual (sem as rotas novas) continua funcionando sem mudança. O
+banco já está **à frente** do código, que é a ordem correta.
+
+### 9.2 Mecanismos de deploy
+
+| Camada | Mecanismo | Gatilho |
+| --- | --- | --- |
+| Banco | Manual (Supabase CLI ou pipeline revisado). O CI nunca toca o remoto | Já aplicado (§9.1) |
+| API | Vercel, integração Git (preview por PR comprovado pelo check `Vercel`) | Merge em `main` |
+| Web | Cloudflare Pages `edusearch-app` (preview por PR comprovado) | Merge em `main` |
+| Site | Cloudflare Pages `edusearch` | Merge em `main` |
+| Admin | Cloudflare Pages `edusearch-admin` (`docs/admin-v1.md`). **Não publica preview nesta PR**: confirmar no painel se o deploy automático está ligado | Merge em `main` ou deploy manual |
+
+### 9.3 Sequência exata de implantação
+
+1. **Banco:** concluído. Antes do merge, repetir `supabase migration list` e `db push --dry-run` e confirmar que continuam iguais.
+2. **Merge da PR #60** (autorização final). A Vercel e os Pages começam juntos.
+3. **API:** aguardar o deploy de produção da Vercel ficar `Ready`. Testar `GET /health` e, com uma conta `operations_admin`, `GET /v1/admin/trust/queue` (200). Sem conta, o esperado é 401.
+4. **Admin:** confirmar o deploy do `edusearch-admin` (ou disparar o deploy manual). Abrir `/credentialing`. Se o Admin terminar antes da API, a central mostra erro recuperável até a API ficar pronta; não há escrita parcial.
+5. **Web:** confirmar o deploy do `edusearch-app`. As mudanças são só de textos e estados do professor.
+6. **Revisores:** definir quem tem `operations_admin`. Com dois ou mais, ligar `require_distinct_approver` por migration ou runbook auditado.
+7. Executar a homologação (§9.5) antes de anunciar professores.
+
+### 9.4 Recuperação em caso de falha
+
+| Falha | Ação | Efeito nos dados |
+| --- | --- | --- |
+| API com erro após o deploy | *Instant Rollback* da Vercel para o deploy anterior. A API antiga ignora as funções novas | Nenhum |
+| Admin ou Web com erro | *Rollback* do Cloudflare Pages para o deploy anterior | Nenhum |
+| Defeito no fluxo de credenciamento | Não aprovar ninguém. Suspender pela própria central (`teachers.suspend`) quem tiver sido aprovado indevidamente | Histórico preservado |
+| Precisar retirar o banco | **Nova** migration compensatória com o conteúdo de `supabase/rollback/20261205_trust_v2_human_review_down.sql`, revisada e aplicada só após API e Admin revertidos. A migration já consta como aplicada: nunca editar nem apagar o histórico | Revisões, concessões e decisões ficam preservadas e inertes |
+
+### 9.5 Checklist de homologação (produção, contas reais autorizadas)
+
+Use um professor real de homologação (com consentimento), um revisor `operations_admin` e uma conta
+aluno. Nenhum dado fictício em produção. Registre data, conta e resultado de cada item.
+
+| # | Item | Como verificar | Esperado |
+| --- | --- | --- | --- |
+| 1 | Cadastro do professor | Onboarding, dossiê e termos vigentes | Rascunho salvo; perfil não publicado |
+| 2 | Envio de documentos | PDF/JPEG da identidade e do comprovante | "Arquivo recebido (v1)", nunca "Verificado"; arquivo só no bucket privado |
+| 3 | Inspeção técnica | Enviar o dossiê; aguardar o `trust-cron` (5 min) | Status "Aguardando análise" (`pending_external`) |
+| 4 | Acesso auditado ao documento | Central → dossiê → Visualizar | Link de 60 s; `trust.document_viewed` no log de auditoria; URL não abre após expirar |
+| 5 | Evidência de identidade | Exame documental com as 4 conferências e justificativa | Status "Em análise"; registro com hash e versão |
+| 6 | Evidência de formação | Registro público (e-MEC) com referência | Exame documental não é oferecido; referência obrigatória; CPF na referência é recusado |
+| 7 | Solicitação de correções | "Solicitar correções" com motivo | Professor vê o motivo exato, sem revisor nem justificativa; e-mail no outbox (`correcao-v1`) |
+| 8 | Reenvio | Nova versão do documento e novo envio | v2; revisões antigas não contam; aprovação bloqueada até nova revisão |
+| 9 | Aprovação e publicação | "Aprovar credenciamento" | Decisão com base vinculada às revisões; perfil publicado; e-mail `aprovado-v1` no outbox |
+| 10 | Busca | Conta aluno → Explorar | Professor visível |
+| 11 | Smart Match | Com preço, durações, agenda e conta de recebimento ativa (produção) | Professor entre os candidatos. Sem agenda ou recebedor, ausente (esperado) |
+| 12 | Suspensão | "Suspender credenciamento" com motivo | Sai da busca e do Smart Match; nova reserva recusada (`teacher_not_eligible`); aulas e pagamentos existentes intactos |
+| 13 | Permissões | `support_admin`, `finance_admin` e `auditor` | Não abrem documentos nem decidem (403) |
+| 14 | Autoavaliação | Revisor tentando revisar o próprio dossiê | 403 `trust_self_review_forbidden` |
+| 15 | Isolamento | Aluno e outro professor tentando ler o objeto do Storage | Negado |
+| 16 | Imutabilidade | Conferir no SQL Editor (somente leitura) as revisões e decisões | Registros presentes; nenhuma edição possível pela API |
+| 17 | Notificações | Outbox | Apenas templates aprovados, sem dados de documento. Envio real só com `API_NOTIFICATIONS_STAGE` homologado |
 
 ## 10. Revisão de segurança (PR #60)
 
