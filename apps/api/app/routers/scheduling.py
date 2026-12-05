@@ -8,6 +8,9 @@ from app.schemas.common import ErrorResponse
 from app.schemas.scheduling import (
     AuthorizationComplete,
     AuthorizationStart,
+    AvailabilityExceptionIn,
+    AvailabilityExceptionOut,
+    AvailabilityExceptionsOut,
     AvailabilityIn,
     AvailabilityOut,
     BookableTeacher,
@@ -47,8 +50,8 @@ _WRITE = {
 
 @router.get("/v1/scheduling/status", response_model=SchedulingStatus, responses=_ERRORS)
 def scheduling_status(user: CurrentUser, service: Service) -> SchedulingStatus:
-    """O que está liberado nesta fase. Pagamentos e aulas comerciais: sempre desligados."""
-    return service.status()
+    """O que está liberado nesta fase para esta conta (estágio, admissão, interruptor)."""
+    return service.status(user)
 
 
 # ------------------------------------------------------------------ Google Agenda (professor)
@@ -98,6 +101,36 @@ def put_availability(
 ) -> AvailabilityOut:
     """Substitui as janelas semanais (horário de America/Sao_Paulo)."""
     return service.put_availability(user, payload)
+
+
+@router.get(
+    "/v1/me/availability/exceptions", response_model=AvailabilityExceptionsOut, responses=_ERRORS
+)
+def list_availability_exceptions(user: CurrentUser, service: Service) -> AvailabilityExceptionsOut:
+    """Horários extras e bloqueios futuros do próprio professor (só ele vê a observação)."""
+    return service.list_exceptions(user)
+
+
+@router.post(
+    "/v1/me/availability/exceptions",
+    response_model=AvailabilityExceptionOut,
+    status_code=201,
+    responses=_WRITE,
+)
+def add_availability_exception(
+    payload: AvailabilityExceptionIn, user: CurrentUser, service: Service
+) -> AvailabilityExceptionOut:
+    """Cria um horário extra numa data ou um bloqueio. Bloqueio sobre aula marcada: 409."""
+    return service.add_exception(user, payload)
+
+
+@router.delete("/v1/me/availability/exceptions/{exception_id}", status_code=204, responses=_WRITE)
+def delete_availability_exception(
+    exception_id: UUID, user: CurrentUser, service: Service
+) -> Response:
+    """Remove um horário extra (sem aulas dentro) ou um bloqueio."""
+    service.delete_exception(user, exception_id)
+    return Response(status_code=204)
 
 
 # ------------------------------------------------------------------ reservas (aluno)

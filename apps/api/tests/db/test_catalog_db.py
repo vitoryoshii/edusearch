@@ -73,10 +73,23 @@ def test_public_profile_has_only_real_fields(client, people) -> None:
         "pratica",
     ]
     assert body["is_own_profile"] is False and body["is_published"] is True
-    for forbidden in ("price_cents", "rating", "reviews", "verification_status", "email"):
+    # Preço por aula: o MESMO valor cadastrado que o checkout cobra (recalculado no servidor).
+    assert body["price_cents"] == TEACHER["price_cents"]
+    # Categoria do credenciamento aprovado (nunca instituição, curso ou documentos).
+    assert body["credential"] in {"graduated", "specialist", "university_student", "tutor"}
+    for forbidden in (
+        "rating",
+        "reviews",
+        "verification_status",
+        "email",
+        "institution",
+        "birth_date",
+        "qualification",
+    ):
         assert forbidden not in body
     card = client.get("/v1/teachers", headers=auth(st)).json()[0]
-    assert "price_cents" not in card and "rating" not in card
+    assert card["price_cents"] == TEACHER["price_cents"] and "rating" not in card
+    assert card["credential"] == body["credential"]
     assert card["next_slot"] is not None  # disponibilidade total no fixture
 
 

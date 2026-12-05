@@ -247,11 +247,18 @@ def abacate() -> FakeAbacate:
 def make_client(settings, verifier, api_database_url, google, cipher, abacate):
     clients: list[TestClient] = []
 
-    def _make(stage: str = "sandbox", split: bool = False, withdrawals: bool = False) -> TestClient:
+    def _make(
+        stage: str = "sandbox",
+        split: bool = False,
+        withdrawals: bool = False,
+        scheduling: str = "testing",
+        paused: bool = False,
+    ) -> TestClient:
         api_key = "abc_prod_teste" if stage == "production" else "abc_dev_teste"
         s = settings.model_copy(
             update={
-                "scheduling_stage": "testing",
+                "scheduling_stage": scheduling,
+                "scheduling_bookings_paused": paused,
                 "google_oauth_redirect_uri": "https://app.example.com/conta/agenda/google/retorno",
                 "payments_stage": stage,
                 # Só habilita a configuração de produção no processo de teste: não cria cobrança.

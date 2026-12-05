@@ -5,12 +5,29 @@ import { Button, Chip, Select, Card, buttonClasses, useToast } from "@edusearch/
 import { LegalLinks } from "../LegalLinks";
 import { QueryContent } from "../QueryContent";
 import { ApiError, describeError } from "../../lib/api/client";
-import type { Lesson } from "../../lib/api/scheduling";
+import type { Lesson, SchedulingBlockedReason, SchedulingStatus } from "../../lib/api/scheduling";
 import { FEATURES } from "../../lib/features";
-import { useAccountUid, useBookLessonMutation, useCheckoutMutation, useSlotsQuery } from "../../lib/query/hooks";
+import { formatMoney } from "../../lib/format";
+import { useAccountUid, useBookLessonMutation, useCheckoutMutation, useSchedulingStatusQuery, useSlotsQuery } from "../../lib/query/hooks";
 import { SLOT_PERIOD_LABEL, dateParts, groupSlotsByDay, groupSlotsByPeriod, timeOf } from "../../lib/scheduling";
 
-type Offer = { id: string; display_name?: string | null; subjects: string[]; lesson_durations_minutes: number[] };
+type Offer = { id: string; display_name?: string | null; subjects: string[]; lesson_durations_minutes: number[]; price_cents?: number | null };
+
+const BLOCKED_TEXT: Record<SchedulingBlockedReason, string> = {
+  scheduling_disabled: "A agenda ainda não está disponível nesta fase.",
+  bookings_paused: "Novas reservas estão temporariamente pausadas. Suas aulas marcadas continuam valendo.",
+  not_admitted: "A agenda está em beta fechado e ainda não foi liberada para a sua conta.",
+  legal_documents_not_current: "As reservas abrem quando os documentos da contratação estiverem vigentes.",
+};
+
+/** Motivo para NÃO oferecer a reserva agora (estado da API para esta conta); null = pode reservar. */
+export function bookingBlock(status: SchedulingStatus | undefined, paid: boolean): string | null {
+  // Sem resposta (ou API anterior sem estes campos): não bloqueia; o servidor recusa se for o caso.
+  if (!status) return null;
+  if (status.bookings_open === false) return BLOCKED_TEXT[status.blocked_reason ?? "scheduling_disabled"];
+  if (!paid && status.test_lessons_enabled === false) return "Nesta fase as reservas são feitas com pagamento, que ainda não está disponível neste ambiente.";
+  return null;
+}
 
 /**
  * Reserva de aula de TESTE com UM professor (perfil público). Disciplina e duração vêm do cadastro
@@ -39,6 +56,8 @@ export function BookingPanel({ teacher, subjectName, onBooked }: { teacher: Offe
   const checkoutMutation = useCheckoutMutation();
   const navigate = useNavigate();
   const paid = FEATURES.payments !== "off";
+  const status = useSchedulingStatusQuery();
+  const blocked = bookingBlock(status.data, paid);
   // A API é a fonte de verdade: se uma revalidação retirar o horário, não deixa o CTA usar cache antigo.
   useEffect(() => {
     if (slot && slots.data && !slots.data.slots.includes(slot)) {
@@ -136,8 +155,13 @@ export function BookingPanel({ teacher, subjectName, onBooked }: { teacher: Offe
         )}
       </QueryContent>
       <BookingSummary teacher={teacher} subjectName={subjectName} subject={subject} duration={duration} slot={slot} paid={paid} />
+      {blocked && (
+        <p role="status" data-testid="booking-blocked" className="rounded-control border border-warning/30 bg-warning-soft px-3 py-2 text-sm font-medium text-warning-text">
+          {blocked}
+        </p>
+      )}
       <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
-        <Button className="w-full sm:w-auto" disabled={!slot || !subject} loading={book.pending} onClick={() => void book.run().catch(fail)} data-testid="book-lesson">
+        <Button className="w-full sm:w-auto" disabled={!slot || !subject || !!blocked} loading={book.pending} onClick={() => void book.run().catch(fail)} data-testid="book-lesson">
           {!slot ? "Escolha uma data e horário" : paid ? "Reservar e pagar com Pix" : "Confirmar reserva"}
         </Button>
         {booked && (
@@ -213,6 +237,7 @@ function BookingSummary({ teacher, subjectName, subject, duration, slot, paid }:
     ["Duração", `${duration} minutos`],
     ["Data", parts ? `${parts.weekday.toUpperCase()}, ${parts.day} ${parts.month}` : "Escolha um horário"],
     ["Horário", slot ? timeOf(slot) : "—"],
+    ...(paid && typeof teacher.price_cents === "number" ? [["Valor da aula", formatMoney(teacher.price_cents)]] : []),
   ];
   return (
     <Card tone="soft" aria-live="polite" data-testid="booking-summary" className="min-w-0">
@@ -225,7 +250,7 @@ function BookingSummary({ teacher, subjectName, subject, duration, slot, paid }:
           </div>
         ))}
       </dl>
-      <p className="mt-4 text-xs leading-relaxed text-fg-muted">{paid ? "O valor e o Pix são definidos com segurança pelo servidor na próxima etapa." : "Reserva sem pagamento Pix."}</p>
+      <p className="mt-4 text-xs leading-relaxed text-fg-muted">{paid ? "O valor é confirmado pelo servidor ao gerar o Pix. A aula só fica confirmada depois do pagamento." : "Reserva sem pagamento Pix."}</p>
     </Card>
   );
 }

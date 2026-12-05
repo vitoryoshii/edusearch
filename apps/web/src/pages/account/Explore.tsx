@@ -8,7 +8,7 @@ import { useSubjectNames } from "../../components/marketplace/LessonList";
 import { describeError } from "../../lib/api/client";
 import type { BookableTeacher } from "../../lib/api/scheduling";
 import { FEATURES } from "../../lib/features";
-import { PERIOD_LABELS } from "../../lib/format";
+import { PERIOD_LABELS, formatMoney } from "../../lib/format";
 import { useCatalogQuery } from "../../lib/query/hooks";
 import { SubjectCombobox } from "../../components/SubjectCombobox";
 import {
@@ -21,7 +21,7 @@ import {
   type CatalogFilters,
 } from "../../lib/marketplace";
 import { EXPERIENCE_LABELS, MODALITY_LABELS, type ExperienceRange, type Modality } from "../../lib/onboarding";
-import { nextSlotLabel } from "../../lib/scheduling";
+import { CREDENTIAL_LABEL, nextSlotLabel } from "../../lib/scheduling";
 
 /** Catálogo REAL: só professores aprovados e publicados (garantido pela API e pelo RLS). */
 export default function Explore() {
@@ -194,8 +194,14 @@ function TeacherResultCard({ teacher: t, subjectName }: { teacher: BookableTeach
               .filter(Boolean)
               .join(" · ")}
           </p>
+          {FEATURES.payments !== "off" && typeof t.price_cents === "number" && (
+            <p className="mt-1 text-sm font-semibold text-fg-strong tabular-nums" data-testid="result-price">
+              {formatMoney(t.price_cents)} <span className="text-xs font-normal text-fg-muted">por aula</span>
+            </p>
+          )}
         </div>
       </div>
+      {t.credential && <p className="-mt-2 text-xs font-medium text-fg-muted" data-testid="result-credential">{CREDENTIAL_LABEL[t.credential]}</p>}
       <div className="flex flex-wrap gap-1.5">
         {t.subjects.map((s) => (
           <Badge key={s} tone="primary">

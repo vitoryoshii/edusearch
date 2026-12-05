@@ -252,6 +252,49 @@ def test_calendar_needs_all_settings_and_https_redirect() -> None:
     with pytest.raises(ValueError):
         Settings(**base, google_oauth_redirect_uri="http://app.edusearch.com.br/x")
     with pytest.raises(ValueError):
-        Settings(**base, scheduling_stage="production")
+        Settings(**base, scheduling_stage="public")
+    # "production" (beta fechado) existe, mas nunca é o padrão nem liga sozinho.
+    assert Settings(**base, scheduling_stage="production").scheduling_stage == "production"
     assert Settings(**base).scheduling_stage == "off"
+    assert Settings(**base).scheduling_bookings_paused is False
     assert time.time() > 0
+
+
+# ------------------------------------------------------------------ horários extras e bloqueios
+
+
+def test_extra_hours_allow_a_date_outside_the_weekly_windows() -> None:
+    weekly = [Window("seg", 8 * 60, 9 * 60)]
+    sat = local(2026, 12, 5, 18)  # sábado, sem janela semanal
+    extra = [(sat, sat + timedelta(hours=2))]
+    assert booking_problem(sat, 60, weekly, [], now=NOW) == (
+        "horário fora da disponibilidade do professor"
+    )
+    assert booking_problem(sat, 60, weekly, [], now=NOW, extra=extra) is None
+    # Não pode ultrapassar o fim do horário extra.
+    assert booking_problem(sat + timedelta(minutes=90), 60, weekly, [], now=NOW, extra=extra)
+    slots = available_slots(weekly, 60, [], now=NOW, days=7, extra=extra)
+    sat_slots = [s for s in slots if s.astimezone(LOCAL_TZ).date() == sat.date()]
+    assert [s.astimezone(LOCAL_TZ).strftime("%H:%M") for s in sat_slots] == [
+        "18:00",
+        "18:30",
+        "19:00",
+    ]
+
+
+def test_block_inside_busy_removes_slots_even_with_extra_hours() -> None:
+    sat = local(2026, 12, 5, 18)
+    extra = [(sat, sat + timedelta(hours=2))]
+    block = [(sat, sat + timedelta(hours=1))]
+    slots = available_slots([], 60, block, now=NOW, days=7, extra=extra)
+    assert [s.astimezone(LOCAL_TZ).strftime("%H:%M") for s in slots] == ["19:00"]
+    assert booking_problem(sat, 60, [], block, now=NOW, extra=extra) == "horário indisponível"
+
+
+def test_extra_hours_still_respect_notice_and_horizon() -> None:
+    soon = NOW + timedelta(minutes=30)  # dentro da antecedência mínima de 2 h
+    far = NOW + timedelta(days=90)  # além do horizonte de 60 dias
+    extra = [(soon, soon + timedelta(hours=3)), (far, far + timedelta(hours=2))]
+    slots = available_slots([], 60, [], now=NOW, days=60, extra=extra)
+    # Só os inícios com 2 h de antecedência que cabem no extra; nada além de 60 dias.
+    assert slots == [NOW + timedelta(hours=2), NOW + timedelta(hours=2, minutes=30)]

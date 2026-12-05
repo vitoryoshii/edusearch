@@ -6,7 +6,8 @@ import { QueryContent } from "../../components/QueryContent";
 import { BookingPanel } from "../../components/marketplace/BookingPanel";
 import { useSubjectNames } from "../../components/marketplace/LessonList";
 import { FEATURES } from "../../lib/features";
-import { METHODOLOGY_LABELS } from "../../lib/format";
+import { METHODOLOGY_LABELS, formatMoney } from "../../lib/format";
+import { CREDENTIAL_LABEL } from "../../lib/scheduling";
 import { useTeacherProfileQuery } from "../../lib/query/hooks";
 import { EXPERIENCE_LABELS, MODALITY_LABELS, ONBOARDING_PATH, type ExperienceRange, type Modality } from "../../lib/onboarding";
 import type { Methodology } from "../../lib/api/types";
@@ -80,7 +81,19 @@ function TeacherDetailsPage({ id, canBook }: { id: string; canBook: boolean }) {
                   <div className="min-w-0">
                     <h1 className="break-words text-2xl font-semibold tracking-tight text-fg-strong">{t.display_name}</h1>
                     {t.headline && <p className="mt-1 break-words text-fg">{t.headline}</p>}
+                    {FEATURES.payments !== "off" && typeof t.price_cents === "number" && (
+                      <p className="mt-2 text-lg font-semibold text-fg-strong tabular-nums" data-testid="teacher-price">
+                        {formatMoney(t.price_cents)} <span className="text-sm font-normal text-fg-muted">por aula</span>
+                      </p>
+                    )}
                     <div className="mt-3 flex flex-wrap gap-1.5">
+                      {t.credential && (
+                        <span className="inline-flex max-w-full" data-testid="teacher-credential" data-credential={t.credential}>
+                          <Badge tone={t.credential === "university_student" ? "neutral" : "success"} className="max-w-full whitespace-normal break-words">
+                            {CREDENTIAL_LABEL[t.credential]}
+                          </Badge>
+                        </span>
+                      )}
                       {t.modality && <Badge tone="neutral" className="max-w-full whitespace-normal break-words">{MODALITY_LABELS[t.modality as Modality]}</Badge>}
                       {t.experience && <Badge tone="neutral" className="max-w-full whitespace-normal break-words">Experiência: {EXPERIENCE_LABELS[t.experience as ExperienceRange]}</Badge>}
                       {t.lesson_durations_minutes.length > 0 && <Badge tone="neutral" className="max-w-full whitespace-normal break-words">Aulas de {[...t.lesson_durations_minutes].sort((a, b) => a - b).join(", ")} min</Badge>}
@@ -104,7 +117,12 @@ function TeacherDetailsPage({ id, canBook }: { id: string; canBook: boolean }) {
                   </div>
                 </Section>
                 {t.specialties && <Section title="Especialidades"><p className="break-words">{t.specialties}</p></Section>}
-                {t.academic_background && <Section title="Formação"><p className="break-words">{t.academic_background}</p></Section>}
+                {t.academic_background && (
+                  <Section title="Formação (informada pelo professor)">
+                    <p className="break-words">{t.academic_background}</p>
+                    {t.credential === "university_student" && <p className="mt-1 text-xs text-fg-muted">Graduação em andamento, conforme o credenciamento.</p>}
+                  </Section>
+                )}
                 {(t.teaching_methods.length > 0 || t.methodology) && (
                   <Section title="Como são as aulas">
                     {t.teaching_methods.length > 0 && (

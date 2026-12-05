@@ -25,6 +25,7 @@ def _hhmm(value: str) -> str:
 
 HHMM = Annotated[str, AfterValidator(_hhmm)]
 
+CredentialKind = Literal["graduated", "specialist", "university_student", "tutor"]
 CalendarStatus = Literal["not_configured", "not_connected", "connected", "revoked"]
 SyncStatus = Literal["not_connected", "pending", "synced", "failed", "removed"]
 LessonStatus = Literal["scheduled", "cancelled", "awaiting_payment", "expired"]
@@ -34,10 +35,28 @@ LessonStatus = Literal["scheduled", "cancelled", "awaiting_payment", "expired"]
 
 
 class SchedulingStatus(BaseModel):
-    """O que está liberado nesta fase (o frontend esconde o que não estiver)."""
+    """O que está liberado nesta fase para ESTA conta (o frontend esconde o que não estiver)."""
 
-    stage: Literal["off", "testing"]
+    stage: Literal["off", "testing", "production"]
     calendar_configured: bool
+    # Interruptor de emergência ligado: novas reservas pausadas (o resto da agenda funciona).
+    bookings_paused: bool = False
+    # Esta conta pode fazer novas reservas agora (estágio, admissão, documentos e interruptor).
+    bookings_open: bool = False
+    # Aula de teste gratuita (POST /v1/lessons): só em testing. Em production, só checkout.
+    test_lessons_enabled: bool = False
+    # production: conta na allowlist do beta fechado (testing/off: sempre true).
+    admitted: bool = True
+    # Motivo de bookings_open=false, em código estável (null quando aberto).
+    blocked_reason: (
+        Literal[
+            "scheduling_disabled",
+            "bookings_paused",
+            "not_admitted",
+            "legal_documents_not_current",
+        ]
+        | None
+    ) = None
     payments_enabled: Literal[False] = False
     commercial_lessons_enabled: Literal[False] = False
 
@@ -84,6 +103,43 @@ class AvailabilityOut(BaseModel):
     windows: list[AvailabilityWindow]
 
 
+ExceptionKind = Literal["blocked", "extra"]
+
+
+class AvailabilityExceptionIn(BaseModel):
+    """Horário extra numa data ou bloqueio (férias, compromisso). Horários com fuso."""
+
+    model_config = _STRICT
+
+    kind: ExceptionKind
+    starts_at: datetime
+    ends_at: datetime
+    note: Annotated[str, Field(min_length=1, max_length=120)] | None = None
+
+    @model_validator(mode="after")
+    def _valid(self) -> Self:
+        if self.starts_at.tzinfo is None or self.ends_at.tzinfo is None:
+            raise ValueError("informe os horários com fuso (ex.: 2026-12-20T08:00:00-03:00)")
+        if self.ends_at <= self.starts_at:
+            raise ValueError("o fim precisa ser depois do início")
+        if self.note is not None and not self.note.strip():
+            raise ValueError("observação vazia")
+        return self
+
+
+class AvailabilityExceptionOut(BaseModel):
+    id: UUID
+    kind: ExceptionKind
+    starts_at: datetime
+    ends_at: datetime
+    note: str | None
+
+
+class AvailabilityExceptionsOut(BaseModel):
+    timezone: Literal["America/Sao_Paulo"] = "America/Sao_Paulo"
+    exceptions: list[AvailabilityExceptionOut]
+
+
 # ------------------------------------------------------------------------------- professores
 
 
@@ -98,6 +154,10 @@ class BookableTeacher(BaseModel):
     lesson_durations_minutes: list[int]
     modality: str | None
     experience: str | None = None
+    # Preço por aula (centavos) definido pelo professor; o checkout recalcula no servidor.
+    price_cents: int | None = None
+    # Categoria do credenciamento APROVADO; "university_student" = graduação em andamento.
+    credential: CredentialKind | None = None
     # Primeiro horário livre (menor duração oferecida) nos próximos 14 dias; null se não houver.
     next_slot: datetime | None = None
 
@@ -118,6 +178,8 @@ class TeacherPublicProfile(BaseModel):
     modality: str | None
     lesson_durations_minutes: list[int]
     subjects: list[str]
+    price_cents: int | None = None
+    credential: "CredentialKind | None" = None
     is_published: bool
     is_own_profile: bool
     timezone: Literal["America/Sao_Paulo"] = "America/Sao_Paulo"

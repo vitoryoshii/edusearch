@@ -112,7 +112,10 @@ export function RealLessonCalendar({ lessons, windows }: { lessons: Lesson[]; wi
       <div className="flex items-center justify-between gap-3">
         <Button variant="secondary" size="sm" onClick={() => step(-1)} aria-label={`${mode === "month" ? "Mês" : mode === "week" ? "Semana" : "Dia"} anterior`}>Anterior</Button>
         <div className="min-w-0 text-center"><p className="truncate font-semibold text-fg-strong" aria-live="polite">{title}</p>{focus !== currentToday && <button type="button" className="text-sm font-medium text-link hover:underline" onClick={() => setFocus(currentToday)}>Hoje</button>}</div>
-        <Button variant="secondary" size="sm" onClick={() => step(1)} aria-label={mode === "month" ? "Próximo mês" : mode === "week" ? "Próxima semana" : "Próximo dia"}>Próximo</Button>
+        <Button variant="secondary" size="sm" onClick={() => step(1)} aria-label={mode === "month" ? "Próximo mês" : mode === "week" ? "Próxima semana" : "Próximo dia"}>
+          {/* O texto visível precisa estar no nome acessível (WCAG 2.5.3): "Próxima" na semana. */}
+          {mode === "week" ? "Próxima" : "Próximo"}
+        </Button>
       </div>
       {mode === "day" && <section className="rounded-card border border-line bg-surface p-4 shadow-card" aria-label={`Agenda de ${dayName(focus)}`}>{eventList(focus)}</section>}
       {mode === "week" && <ol className="grid gap-2.5" aria-label="Semana da agenda">{weekDays(focus).map((key) => <li key={key} className={cn("rounded-card border bg-surface shadow-card", key === currentToday ? "border-primary" : "border-line")}><div className="border-b border-line px-4 py-3"><p className="font-semibold text-fg-strong">{dayName(key)}{key === currentToday ? <span className="ml-2 text-sm text-link">· Hoje</span> : null}</p></div><div className="p-3 sm:p-4">{eventList(key)}</div></li>)}</ol>}

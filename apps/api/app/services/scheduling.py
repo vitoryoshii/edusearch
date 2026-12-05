@@ -47,6 +47,9 @@ from app.scheduling import (
 )
 from app.schemas.scheduling import (
     AuthorizationStart,
+    AvailabilityExceptionIn,
+    AvailabilityExceptionOut,
+    AvailabilityExceptionsOut,
     AvailabilityIn,
     AvailabilityOut,
     AvailabilityWindow,
@@ -63,6 +66,14 @@ from app.schemas.scheduling import (
 )
 from app.services.legal import booking_legal_error, require_booking_acceptances
 from app.services.profiles import account_suspended, load_profile
+from app.services.scheduling_gate import (
+    booking_state,
+    is_admitted,
+    require_access,
+    require_booking,
+    require_enabled,
+    scheduling_disabled,
+)
 
 logger = logging.getLogger("edusearch.api.scheduling")
 
@@ -70,8 +81,25 @@ logger = logging.getLogger("edusearch.api.scheduling")
 CATALOG_SCAN_CAP = 200
 
 
-def scheduling_disabled() -> ApiError:
-    return forbidden("scheduling_disabled", "A agenda ainda não está disponível nesta fase.")
+__all__ = [
+    "DbSchedulingService",
+    "SchedulingService",
+    "get_scheduling_service",
+    "scheduling_disabled",
+]
+
+# Exceções de disponibilidade: códigos do gatilho do banco → resposta da API.
+_EXCEPTION_ERRORS = {
+    "availability_exception_out_of_range": "use datas entre hoje e os próximos 120 dias",
+    "availability_exception_limit": "no máximo 100 horários extras e bloqueios futuros",
+    "availability_exception_same_day": "o horário extra precisa terminar no mesmo dia",
+    "availability_block_has_lessons": (
+        "há aulas marcadas nesse período; cancele ou reagende antes de bloquear"
+    ),
+    "availability_extra_has_lessons": (
+        "há aulas marcadas nesse horário extra; cancele ou reagende antes de removê-lo"
+    ),
+}
 
 
 def calendar_not_configured() -> ApiError:
@@ -86,7 +114,12 @@ def _role_required(role: str) -> ApiError:
 
 
 class SchedulingService(Protocol):
-    def status(self) -> SchedulingStatus: ...
+    def status(self, user: AuthenticatedUser) -> SchedulingStatus: ...
+    def list_exceptions(self, user: AuthenticatedUser) -> AvailabilityExceptionsOut: ...
+    def add_exception(
+        self, user: AuthenticatedUser, data: AvailabilityExceptionIn
+    ) -> AvailabilityExceptionOut: ...
+    def delete_exception(self, user: AuthenticatedUser, exception_id: UUID) -> None: ...
     def calendar(self, user: AuthenticatedUser) -> CalendarConnection: ...
     def start_authorization(self, user: AuthenticatedUser) -> AuthorizationStart: ...
     def complete_authorization(
@@ -131,8 +164,7 @@ class DbSchedulingService:
     # ------------------------------------------------------------------ guardas
 
     def _enabled(self) -> None:
-        if self._settings.scheduling_stage == "off":
-            raise scheduling_disabled()
+        require_enabled(self._settings)
 
     def _calendar_ready(self) -> tuple[GoogleCalendarClient, TokenCipher]:
         self._enabled()
@@ -149,10 +181,20 @@ class DbSchedulingService:
 
     # ------------------------------------------------------------------ estado
 
-    def status(self) -> SchedulingStatus:
+    def status(self, user: AuthenticatedUser) -> SchedulingStatus:
+        s = self._settings
+        if s.scheduling_stage != "production":
+            # off/testing não consultam o banco (admissão e documentos só valem em production).
+            state = booking_state(None, s, user.id)
+        else:
+            with self._db.user_transaction(user) as conn:
+                state = booking_state(conn, s, user.id)
         return SchedulingStatus(
-            stage=self._settings.scheduling_stage,  # type: ignore[arg-type]
+            stage=s.scheduling_stage,  # type: ignore[arg-type]
             calendar_configured=self._google is not None and self._cipher is not None,
+            bookings_paused=s.scheduling_bookings_paused,
+            test_lessons_enabled=s.scheduling_stage == "testing" and state["bookings_open"],
+            **state,
         )
 
     # ------------------------------------------------------------------ Google Agenda
@@ -275,6 +317,7 @@ class DbSchedulingService:
         self._enabled()
         with self._db.user_transaction(user) as conn:
             self._guard(conn, user, "teacher")
+            require_access(conn, self._settings, user.id)
             return self._windows_out(SchedulingRepository(conn).list_windows(user.id))
 
     def put_availability(self, user: AuthenticatedUser, data: AvailabilityIn) -> AvailabilityOut:
@@ -292,6 +335,7 @@ class DbSchedulingService:
             ) from exc
         with self._db.user_transaction(user) as conn:
             self._guard(conn, user, "teacher", write=True)
+            require_access(conn, self._settings, user.id)
             repo = SchedulingRepository(conn)
             if not repo.has_teacher_profile(user.id):
                 raise ApiError(
@@ -299,6 +343,83 @@ class DbSchedulingService:
                 )
             repo.replace_windows(user.id, windows)
             return self._windows_out(repo.list_windows(user.id))
+
+    # ------------------------------------------------- horários extras e bloqueios (professor)
+
+    def list_exceptions(self, user: AuthenticatedUser) -> AvailabilityExceptionsOut:
+        self._enabled()
+        with self._db.user_transaction(user) as conn:
+            self._guard(conn, user, "teacher")
+            require_access(conn, self._settings, user.id)
+            rows = SchedulingRepository(conn).list_exceptions(user.id, self._now())
+        return AvailabilityExceptionsOut(exceptions=[AvailabilityExceptionOut(**r) for r in rows])
+
+    def add_exception(
+        self, user: AuthenticatedUser, data: AvailabilityExceptionIn
+    ) -> AvailabilityExceptionOut:
+        self._enabled()
+        start, end = data.starts_at.astimezone(UTC), data.ends_at.astimezone(UTC)
+        if (
+            start.second
+            or start.microsecond
+            or end.second
+            or end.microsecond
+            or (start.minute % 15 or end.minute % 15)
+        ):
+            raise ApiError(
+                422, "invalid_availability_exception", "Use horários de 15 em 15 minutos."
+            )
+        note = data.note.strip() if data.note else None
+        with self._db.user_transaction(user) as conn:
+            self._guard(conn, user, "teacher", write=True)
+            require_access(conn, self._settings, user.id)
+            repo = SchedulingRepository(conn)
+            if not repo.has_teacher_profile(user.id):
+                raise ApiError(
+                    409, "teacher_profile_required", "Salve o cadastro de professor antes."
+                )
+            try:
+                with conn.transaction():
+                    row = repo.insert_exception(user.id, data.kind, start, end, note)
+            except psycopg.errors.ExclusionViolation as exc:
+                raise ApiError(
+                    409,
+                    "availability_exception_overlap",
+                    "Já existe um horário do mesmo tipo nesse período.",
+                ) from exc
+            except psycopg.errors.CheckViolation as exc:
+                raise ApiError(
+                    422,
+                    "invalid_availability_exception",
+                    "Período inválido: bloqueios até 31 dias e horários extras até 12 horas.",
+                ) from exc
+            except psycopg.errors.RaiseException as exc:
+                code = (getattr(exc.diag, "message_primary", None) or "").strip()
+                if code not in _EXCEPTION_ERRORS:
+                    raise
+                status = 409 if code.endswith("has_lessons") else 422
+                raise ApiError(
+                    status, code, f"Não foi possível salvar: {_EXCEPTION_ERRORS[code]}."
+                ) from exc
+        return AvailabilityExceptionOut(**row)
+
+    def delete_exception(self, user: AuthenticatedUser, exception_id: UUID) -> None:
+        self._enabled()
+        with self._db.user_transaction(user) as conn:
+            self._guard(conn, user, "teacher", write=True)
+            require_access(conn, self._settings, user.id)
+            try:
+                with conn.transaction():
+                    deleted = SchedulingRepository(conn).delete_exception(user.id, exception_id)
+            except psycopg.errors.RaiseException as exc:
+                code = (getattr(exc.diag, "message_primary", None) or "").strip()
+                if code not in _EXCEPTION_ERRORS:
+                    raise
+                raise ApiError(
+                    409, code, f"Não foi possível remover: {_EXCEPTION_ERRORS[code]}."
+                ) from exc
+        if not deleted:
+            raise not_found("availability_exception_not_found", "Horário não encontrado.")
 
     # ------------------------------------------------------------------ professores e horários
 
@@ -313,21 +434,43 @@ class DbSchedulingService:
         """
         self._enabled()
         f = filters or CatalogFilters()
+        production = self._settings.scheduling_stage == "production"
         with self._db.user_transaction(user) as conn:
             self._guard(conn, user, "student")
+            require_access(conn, self._settings, user.id)
             repo = CatalogRepository(conn)
             common = dict(
                 exclude=user.id, q=f.q, subject=f.subject, modality=f.modality, period=f.period
             )
-            if f.available_only:
+            if f.available_only or production:
+                # Beta fechado: só professores admitidos aparecem (filtro antes de paginar).
                 rows = repo.search(**common, limit=CATALOG_SCAN_CAP, offset=0)
-                rows = [r | {"next_slot": self._next_slot(conn, user, r)} for r in rows]
-                rows = [r for r in rows if r["next_slot"] is not None]
-                page = rows[f.offset : f.offset + f.limit]
+                if production:
+                    rows = [r for r in rows if is_admitted(conn, self._settings, r["id"])]
+                if f.available_only:
+                    rows = [r | {"next_slot": self._next_slot(conn, user, r)} for r in rows]
+                    rows = [r for r in rows if r["next_slot"] is not None]
+                    page = rows[f.offset : f.offset + f.limit]
+                else:
+                    page = rows[f.offset : f.offset + f.limit]
+                    page = [r | {"next_slot": self._next_slot(conn, user, r)} for r in page]
             else:
                 page = repo.search(**common, limit=f.limit, offset=f.offset)
                 page = [r | {"next_slot": self._next_slot(conn, user, r)} for r in page]
+            page = [r | {"credential": self._credential(conn, r["id"])} for r in page]
         return [BookableTeacher(**r) for r in page]
+
+    @staticmethod
+    def _credential(conn: Any, teacher_id: UUID) -> str | None:
+        with as_connection_role(conn):
+            return SchedulingRepository(conn).public_credential(teacher_id)
+
+    def _extra(self, conn: Any, teacher_id: UUID) -> list[tuple]:
+        now = self._now()
+        with as_connection_role(conn):
+            return SchedulingRepository(conn).teacher_extra(
+                teacher_id, now - timedelta(days=1), now + timedelta(days=61)
+            )
 
     def _next_slot(
         self, conn: Any, user: AuthenticatedUser, row: dict[str, Any]
@@ -336,10 +479,13 @@ class DbSchedulingService:
         if not durations:
             return None
         windows = SchedulingRepository(conn).list_windows(row["id"])
-        if not windows:
+        extra = self._extra(conn, row["id"])
+        if not windows and not extra:
             return None
         busy = self._busy(conn, user, row["id"])
-        slots = available_slots(windows, min(durations), busy, now=self._now(), days=14)
+        slots = available_slots(
+            windows, min(durations), busy, now=self._now(), days=14, extra=extra
+        )
         return slots[0] if slots else None
 
     def teacher_profile(self, user: AuthenticatedUser, teacher_id: UUID) -> TeacherPublicProfile:
@@ -349,10 +495,16 @@ class DbSchedulingService:
             own = teacher_id == user.id
             if not own:
                 self._guard(conn, user, "student")
+                require_access(conn, self._settings, user.id)
             row = CatalogRepository(conn).profile(teacher_id)
-        if row is None or (not own and not row["is_published"]):
+            hidden = row is None or (
+                not own
+                and (not row["is_published"] or not is_admitted(conn, self._settings, teacher_id))
+            )
+            credential = None if hidden else self._credential(conn, teacher_id)
+        if hidden:
             raise not_found("teacher_not_found", "Professor não encontrado.")
-        return TeacherPublicProfile(**row, is_own_profile=own)
+        return TeacherPublicProfile(**row, is_own_profile=own, credential=credential)
 
     def _busy(self, conn: Any, user: AuthenticatedUser, teacher_id: UUID) -> list[tuple]:
         now = self._now()
@@ -370,17 +522,23 @@ class DbSchedulingService:
         self._enabled()
         with self._db.user_transaction(user) as conn:
             self._guard(conn, user, "student")
+            require_access(conn, self._settings, user.id)
             repo = SchedulingRepository(conn)
             offer = repo.teacher_offer(teacher_id)
-            if offer is None or teacher_id == user.id:
+            if (
+                offer is None
+                or teacher_id == user.id
+                or not is_admitted(conn, self._settings, teacher_id)
+            ):
                 raise not_found("teacher_not_found", "Professor não encontrado.")
             if duration not in offer["durations"]:
                 raise ApiError(
                     422, "duration_not_offered", "Duração não oferecida por este professor."
                 )
             windows = repo.list_windows(teacher_id)
+            extra = self._extra(conn, teacher_id)
             busy = self._busy(conn, user, teacher_id)
-        slots = available_slots(windows, duration, busy, now=self._now(), days=days)
+        slots = available_slots(windows, duration, busy, now=self._now(), days=days, extra=extra)
         return SlotsOut(duration_minutes=duration, slots=slots)
 
     # ------------------------------------------------------------------ aulas
@@ -452,12 +610,15 @@ class DbSchedulingService:
                     )
                 lesson_id, created = existing["id"], False
             else:
+                # Estágio: em production a aula de teste gratuita é recusada (só checkout).
+                require_booking(conn, self._settings, user.id, data.teacher_id, paid=False)
                 # Nova contratação: aceites jurídicos vigentes do aluno e do professor.
                 require_booking_acceptances(conn, user.id, data.teacher_id)
                 windows = repo.list_windows(data.teacher_id)
+                extra = self._extra(conn, data.teacher_id)
                 busy = self._busy(conn, user, data.teacher_id)
                 problem = booking_problem(
-                    start, data.duration_minutes, windows, busy, now=self._now()
+                    start, data.duration_minutes, windows, busy, now=self._now(), extra=extra
                 )
                 if problem == "horário indisponível":
                     raise ApiError(409, "slot_unavailable", "Este horário já está ocupado.")

@@ -24,6 +24,9 @@ export const STALE_MS = {
   slots: 15_000,
   calendar: 60_000,
   availability: 5 * 60_000,
+  availabilityExceptions: 60_000,
+  /** Estágio/interruptor da agenda: pode mudar por decisão de operação; revalida em 1 min. */
+  schedulingStatus: 60_000,
   studentProfile: 5 * 60_000,
   /** Pagamento: quase sempre consultado de novo (o estado muda pelo webhook, no servidor). */
   payment: 1_000,

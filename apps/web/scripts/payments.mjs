@@ -143,7 +143,7 @@ const lessonOut = (l, sub) => ({
 });
 /* Catálogo falso: T (real, logável) + Física + 14 extras, todos PUBLICADOS (o RLS real é testado no backend). */
 const CATALOG = [
-  { id: USERS.T.id, display_name: USERS.T.name, avatar_url: null, headline: "Matemática para ENEM com listas comentadas", subjects: ["matematica"], lesson_durations_minutes: [60, 45], modality: "online", experience: "3-5" },
+  { id: USERS.T.id, display_name: USERS.T.name, avatar_url: null, headline: "Matemática para ENEM com listas comentadas", subjects: ["matematica"], lesson_durations_minutes: [60, 45], modality: "online", experience: "3-5", price_cents: PRICE, credential: "graduated" },
   { id: "00000000-0000-4000-8000-0000000000f1", display_name: "Bruno Física", avatar_url: null, headline: "Física do básico ao vestibular", subjects: ["fisica"], lesson_durations_minutes: [60], modality: "presencial", experience: "1-3" },
   ...Array.from({ length: 14 }, (_, n) => ({ id: "00000000-0000-4000-8000-0000000001" + String(n).padStart(2, "0"), display_name: "Professora Extra " + String(n).padStart(2, "0"), avatar_url: null, headline: null, subjects: ["matematica"], lesson_durations_minutes: [60], modality: "hibrido", experience: null })),
 ].sort((a, b) => a.display_name.localeCompare(b.display_name));
@@ -163,7 +163,8 @@ function api(method, path, sub, body, query = new URLSearchParams()) {
     }];
   if (path === "/v1/me/student-profile" && method === "GET" && user.roles.includes("student"))
     return [200, { learning_goal: "ENEM", education_level: "medio", subjects: ["fisica", "matematica"], difficulty_areas: [], preferred_weekdays: ["seg"], preferred_periods: ["noite"], preferred_modality: "online", budget_min_cents: 5000, budget_max_cents: 8000, created_at: NOW, updated_at: NOW }];
-  if (path === "/v1/scheduling/status") return [200, { stage: "testing", calendar_configured: true, payments_enabled: false, commercial_lessons_enabled: false }];
+  if (path === "/v1/scheduling/status")
+    return [200, { stage: "testing", calendar_configured: true, bookings_paused: false, bookings_open: true, test_lessons_enabled: true, admitted: true, blocked_reason: null, payments_enabled: false, commercial_lessons_enabled: false }];
   if (path.startsWith("/v1/me/google-calendar") || path === "/v1/me/availability") {
     if (!teacher) return err(403, "role_required", "Disponível apenas para contas de professor.");
   }
@@ -489,6 +490,11 @@ await check(
   await waitFor("document.querySelector('[data-testid=book-lesson]')?.disabled === false && " + text("Reservar e pagar com Pix")),
   "após escolher horário, a reserva Pix fica habilitada",
 );
+await check(
+  await b.evaluate(`(() => { const s = document.querySelector('[data-testid=booking-summary]')?.innerText ?? ''; return s.includes('Valor da aula') && /R\\$\\s?80,00/.test(s) && s.includes('A aula só fica confirmada depois do pagamento.'); })()`),
+  "resumo mostra o valor real da aula e avisa que só confirma após o pagamento",
+);
+await check(await b.evaluate(`/R\\$\\s?80,00/.test(document.querySelector('[data-testid=teacher-price]')?.innerText ?? '')`), "perfil mostra o preço por aula do cadastro");
 await check(
   await b.evaluate(`[...document.querySelectorAll('[data-testid=legal-links-booking] a')].map((a) => a.getAttribute('href')).join(',') === 'https://edusearch.com.br/termos-de-uso,https://edusearch.com.br/cancelamento-reembolso,https://edusearch.com.br/protecao-de-aula'`),
   "antes de pagar: links para Termos, Cancelamento e Reembolso e Proteção de Aula (sem aceite simulado)",

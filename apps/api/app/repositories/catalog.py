@@ -80,6 +80,7 @@ class CatalogRepository:
             select t.user_id as id, p.display_name, p.avatar_url, t.headline,
                    t.experience::text as experience, t.modality::text as modality,
                    t.lesson_durations_minutes::int[] as lesson_durations_minutes,
+                   t.price_cents,
                    {_SUBJECTS} as subjects
               from public.teacher_profiles t
               join public.profiles p on p.id = t.user_id
@@ -98,7 +99,7 @@ class CatalogRepository:
                    t.teaching_methods::text[] as teaching_methods, t.methodology,
                    t.modality::text as modality,
                    t.lesson_durations_minutes::int[] as lesson_durations_minutes,
-                   t.is_published,
+                   t.price_cents, t.is_published,
                    {_SUBJECTS} as subjects
               from public.teacher_profiles t
               join public.profiles p on p.id = t.user_id

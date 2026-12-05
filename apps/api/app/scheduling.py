@@ -1,7 +1,8 @@
 """Regras puras de agenda: janelas semanais, horários livres e validação de reserva.
 
-Mesmas regras do trigger ``private.lessons_before_insert`` (defesa em profundidade):
-fuso America/Sao_Paulo, aula dentro de UMA janela do dia, início no futuro e até 60 dias.
+Mesmas regras de ``private.teacher_slot_allowed`` e dos gatilhos de ``public.lessons`` (defesa em
+profundidade): fuso America/Sao_Paulo, aula dentro de UMA janela semanal do dia OU de um horário
+extra daquela data, nunca sobre bloqueio/aula (``busy``), início no futuro e até 60 dias.
 """
 
 from dataclasses import dataclass
@@ -77,13 +78,17 @@ def _overlaps(start: datetime, end: datetime, busy: list[tuple[datetime, datetim
     return any(start < b_end and b_start < end for b_start, b_end in busy)
 
 
+Ranges = list[tuple[datetime, datetime]]
+
+
 def booking_problem(
     start: datetime,
     duration_minutes: int,
     windows: list[Window],
-    busy: list[tuple[datetime, datetime]],
+    busy: Ranges,
     *,
     now: datetime,
+    extra: Ranges | None = None,
 ) -> str | None:
     """Motivo (em português) para o horário NÃO poder ser reservado; ``None`` se puder."""
     if start.tzinfo is None:
@@ -101,7 +106,11 @@ def booking_problem(
     e = s + duration_minutes
     if local_start.second or local_start.microsecond or s % 15:
         return "horário inválido"
-    if not any(w.weekday == weekday and w.start_minute <= s and e <= w.end_minute for w in windows):
+    weekly = any(
+        w.weekday == weekday and w.start_minute <= s and e <= w.end_minute for w in windows
+    )
+    special = any(x_start <= start and end <= x_end for x_start, x_end in extra or [])
+    if not (weekly or special):
         return "horário fora da disponibilidade do professor"
     if _overlaps(start, end, busy):
         return "horário indisponível"
@@ -111,13 +120,31 @@ def booking_problem(
 def available_slots(
     windows: list[Window],
     duration_minutes: int,
-    busy: list[tuple[datetime, datetime]],
+    busy: Ranges,
     *,
     now: datetime,
     days: int = 14,
+    extra: Ranges | None = None,
 ) -> list[datetime]:
-    """Inícios livres (UTC), de 30 em 30 min, nos próximos ``days`` dias (horário local)."""
+    """Inícios livres (UTC), de 30 em 30 min, nos próximos ``days`` dias (horário local).
+
+    ``busy`` inclui aulas ativas e bloqueios; ``extra`` são horários extras por data.
+    """
     days = max(1, min(days, MAX_HORIZON.days))
+    limit = now + timedelta(days=days + 1)
+    step = timedelta(minutes=SLOT_STEP_MINUTES)
+    length = timedelta(minutes=duration_minutes)
+
+    def ok(start: datetime) -> bool:
+        return booking_problem(start, duration_minutes, windows, busy, now=now, extra=extra) is None
+
+    candidates: set[datetime] = set()
+    for x_start, x_end in extra or []:
+        cursor = x_start.astimezone(UTC)
+        while cursor + length <= x_end and cursor <= limit:
+            if ok(cursor):
+                candidates.add(cursor)
+            cursor += step
     today = _local(now).date()
     result: list[datetime] = []
     for offset in range(days + 1):
@@ -132,7 +159,7 @@ def available_slots(
                     minutes=minute
                 )
                 start = local.astimezone(UTC)
-                if booking_problem(start, duration_minutes, windows, busy, now=now) is None:
+                if ok(start):
                     result.append(start)
                 minute += SLOT_STEP_MINUTES
-    return sorted(set(result))
+    return sorted(set(result) | candidates)
