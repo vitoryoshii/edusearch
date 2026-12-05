@@ -157,12 +157,12 @@ As notificações usam o outbox existente e os templates Resend já publicados:
 
 As variáveis são somente `NOME` e `MOTIVO` (código). Nenhum documento, número ou justificativa interna vai
 no e-mail. Uma idempotência por decisão impede e-mail duplicado em decisões concorrentes. A revogação não
-envia e-mail: não existe template aprovado para ela (§10). Os testes verificam apenas o outbox; nenhum
+envia e-mail: não existe template aprovado para ela (§11). Os testes verificam apenas o outbox; nenhum
 envio real foi feito.
 
 ## 8. Testes
 
-O resultado das execuções está em `docs/releases/mvp-v1.0-readiness.md` §7. Cobertura nova:
+O resultado das execuções está em `docs/releases/mvp-v1.0-readiness.md` §6. Cobertura nova:
 
 | # exigido | Teste |
 | --- | --- |
@@ -193,7 +193,7 @@ rollback removeu funções, policy e permissão, preservando o histórico.
 **Ordem de deploy (nada é automático; sem `db push`):**
 
 1. Confirmar com o operador o `supabase migration list` de produção. A migration `20261202100000`
-   (Admin V2.1) precisa estar aplicada antes, conforme o gate dela.
+   (Admin V2.1) já está aplicada (informado em 05/12); a `20261205090000` só entra após a aprovação final.
 2. Aplicar `20261205090000_trust_v2_human_review.sql` por pipeline revisado. Ela é aditiva e não precisa
    de janela de manutenção.
 3. Publicar a API (rotas novas; sem flag). Só então publicar o Admin (`/credentialing`) e o web (textos).
@@ -207,11 +207,28 @@ que ficam inertes, e as decisões já tomadas. Para despublicar professores apro
 suspensão, nunca `UPDATE` manual. Se a migration constar como aplicada, prefira uma nova migration
 compensatória.
 
-## 10. Riscos e limitações
+## 10. Revisão de segurança (PR #60)
+
+| Área | Verificação | Resultado |
+| --- | --- | --- |
+| RLS e grants | Tabelas novas em `private` com RLS ligada e `revoke all` de `public`/`anon`/`authenticated`; funções `admin_trust_*` executáveis só por `edusearch_api`; `trust_review` expõe apenas o predicado booleano | ✅ testado (`test_trust_review_schema_exposes_only_the_storage_predicate`, Security Advisor no CI) |
+| SECURITY DEFINER | Todas com `search_path = ''` e nomes qualificados | ✅ |
+| Permissões | `teachers.verify` para documentos e evidência; `approve`, `reject` e `suspend` separados; o papel é consultado a cada leitura do Storage | ✅ testado (3 papéis sem permissão, revogação do papel) |
+| IDOR | Documento resolvido pelo id, com dono conferido no banco; a evidência exige documento do mesmo professor e do tipo da regra; a concessão vale por documento e por revisor | ✅ testado |
+| Segregação | Auto-revisão bloqueada na função e por CHECK; dupla checagem configurável | ✅ testado |
+| Concorrência | `FOR UPDATE` na linha de verificação em todas as escritas; aprovação recalcula os requisitos sob bloqueio | ✅ testado (duas conexões simultâneas) |
+| Imutabilidade | Gatilhos bloqueiam UPDATE e DELETE nas 3 tabelas de histórico. **Corrigido:** TRUNCATE só era bloqueado em uma delas; agora está nas três | ✅ testado |
+| Aceite de documentos | **Corrigido:** a aprovação marcava como aceitos todos os documentos em quarentena, inclusive versões superadas. Agora só aceita as versões revisadas que sustentaram a decisão | ✅ testado |
+| Conta suspensa | **Corrigido:** a aprovação não conferia a suspensão da conta. Agora recusa com `trust_approval_not_allowed` | ✅ testado |
+| Documentos | Link assinado de 60 s emitido com o JWT do revisor; caminho nunca enviado ao navegador; concessão de 2 min auditada | ✅ testado. Limite: um link já emitido vale até expirar, mesmo se a permissão for revogada nesse intervalo |
+
+Os três itens corrigidos estavam só na branch: a migration ainda não tinha sido aplicada em nenhum
+ambiente persistente, por isso a correção foi feita no próprio arquivo, sem migration nova.
+
+## 11. Riscos e limitações
 
 * **Qualidade da revisão humana:** o sistema garante rastreabilidade e requisitos mínimos, não infalibilidade. Um revisor pode errar ou agir de má-fé. A mitigação é a trilha append-only, a auditoria de cada acesso, a dupla checagem configurável e a revogação.
 * **Exame documental de identidade** sem fonte oficial é a evidência mais fraca aceita. Fica registrado como tal (método) e pode ser endurecido numa futura versão da política, sem migration de dados.
 * **Revogação sem e-mail:** não existe template `credenciamento-suspenso`. Criar no Resend antes de habilitar a notificação.
 * **Retenção:** documentos e histórico ficam guardados enquanto o credenciamento existir. Como as FKs RESTRICT preservam o histórico, a exclusão da conta de um professor revisado exige um runbook de LGPD (anonimizar, não apagar evidência).
-* **Admin E2E:** o axe de contraste no quadro 25 da animação do `Dialog` compartilhado continua intermitente. É pré-existente e também ocorre em diálogos antigos.
 * Saques, comissão, split e pagamentos **não foram alterados**. A demonstração continua isolada. Nenhum professor fictício foi criado fora do banco de testes.

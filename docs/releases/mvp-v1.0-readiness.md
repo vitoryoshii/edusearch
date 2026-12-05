@@ -77,7 +77,7 @@ Colunas de evidência: **Código** = arquivos; **Testes** = suíte que cobre (re
 | Funcionalidade | Estado | Código | Testes | Produção | Problema | Prior. | Critério de aceite | Dependências |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Autenticação + RBAC | IMPLEMENTED_NOT_VALIDATED | `20261125010000_admin_rbac.sql`, `routers/admin.py` | `admin.e2e.mjs`, `test_admin_*` | Release gate PR #58 | — | P1 | — | — |
-| Dashboard real por ambiente | IMPLEMENTED_NOT_VALIDATED | `admin_dashboard_v2` | `test_admin_release_gate_db.py` | Migration `20261202100000` **não instalada** em produção (gate) | Sem ela a API responde 503 `admin_schema_update_required` | P0 (ordem de deploy) | Aplicar migration → API → Admin conforme gate | Operador Supabase |
+| Dashboard real por ambiente | IMPLEMENTED_NOT_VALIDATED | `admin_dashboard_v2` | `test_admin_release_gate_db.py` | Migration `20261202100000` **aplicada** em produção (informado em 05/12) | Gate do schema atendido | — | Conferir o dashboard com dados reais | — |
 | Gestão de alunos | PARTIAL | `/admin/students` (leitura) | admin E2E | — | Sem suspensão de aluno | P1 | — | — |
 | Gestão de professores / suspensão | IMPLEMENTED_NOT_VALIDATED | `admin_transition_teacher` | `test_admin_db.py` | — | — | P1 | — | — |
 | Credenciamento | IMPLEMENTED_NOT_VALIDATED | `apps/admin/src/credentialing.tsx`, `/admin/trust/queue`, `/review`, `/evidence`, `/approve` … | `admin.e2e.mjs`, `test_trust_v2_db.py` | Não publicado | Central de credenciamento com evidência humana fundamentada, acesso a documento por link de 60 s auditado, decisões com trava de duplo envio | P0 (deploy) | Deploy na ordem Supabase → API → Admin | Trust V2 |
@@ -130,7 +130,8 @@ Nada foi recriado nem alterado.
 | Domínio `mail.edusearch.com.br` no Resend | ✅ verificado | ✅ | ❌ sem entrega real conferida |
 | Pagamentos: API `production` / PWA `sandbox` | ✅ | ✅ | ❌ split e Pix real pendentes |
 | 7 documentos jurídicos V1.0 | ✅ como `candidate` | ✅ no Supabase | ❌ sem vigência |
-| Trust V2 (migration, API, Admin) | ✅ no código | ❌ | ❌ |
+| Admin V2.1 (migration `20261202100000`) | ✅ | ✅ aplicada | — |
+| Trust V2 (migration `20261205090000`, API, Admin) | ✅ no código (PR #60) | ❌ pendente de aprovação | ❌ |
 
 ## 3. Backlog definitivo do MVP
 
@@ -138,7 +139,7 @@ Nada foi recriado nem alterado.
 
 1. **Credenciamento: deploy da Trust V2.** ~~Sem caminho de aprovação~~: **resolvido em código** pela revisão humana
    auditável ([teacher-trust-v2.md](teacher-trust-v2.md)). Falta aplicar a migration `20261205090000` (após
-   `20261202100000`), publicar API e Admin e habilitar revisores. Até lá: zero professores publicados ⇒
+   `20261202100000`, já aplicada), publicar API e Admin e habilitar revisores. Até lá: zero professores publicados ⇒
    busca, Smart Match, agenda e checkout vazios.
 2. **Documentos jurídicos sem vigência.** Bloqueia estágio `production` de login, persistência, agenda e
    pagamentos no frontend. Requer dados cadastrais e verificações de `checklist-publicacao.md`, depois a
@@ -150,8 +151,8 @@ Nada foi recriado nem alterado.
 5. **Admissão de contas indefinida.** Hook de allowlist desligado enquanto a API trata `testing` como "contas
    autorizadas". Ligar o hook para o beta fechado (e cadastrar testadores) **ou** abrir o cadastro após o
    item 2.
-6. **Ordem de deploy do Admin V2.1.** Migration `20261202100000` pendente em produção; seguir o gate
-   (Supabase → API → Admin) antes de usar o Admin novo.
+6. ~~**Ordem de deploy do Admin V2.1.**~~ Migration `20261202100000` **aplicada em produção** (informado em
+   05/12). Item encerrado do lado do banco.
 
 ### P1 — Experiência essencial
 
@@ -186,8 +187,8 @@ Nenhuma migration, flag, secret, comissão, dado de produção ou deploy foi alt
 
 | Item | Situação |
 | --- | --- |
-| `20261202100000_admin_stabilization_reads.sql` | No repositório; **não instalada** em produção (gate Admin V2.1). **Aplicar antes da Trust V2** |
-| `20261205090000_trust_v2_human_review.sql` | No repositório (branch Trust V2); **não aplicada**. Aditiva, rollback compensatório em `supabase/rollback/20261205_trust_v2_human_review_down.sql` |
+| `20261202100000_admin_stabilization_reads.sql` | **Aplicada em produção** (informado em 05/12; não reverificado, sem credenciais) |
+| `20261205090000_trust_v2_human_review.sql` | No repositório (PR #60); **pendente até a aprovação final**, não aplicada. Aditiva, rollback compensatório em `supabase/rollback/20261205_trust_v2_human_review_down.sql` |
 | `supabase/pending/legal_v1_0_current.sql` | Preparada; só entra em `migrations/` com autorização jurídica |
 | Migrations `20261128*`/`20261129*`/`20261201*` | Status em produção não comprovado nesta auditoria — conferir `supabase migration list` com operador |
 | API (Vercel) | `API_SCHEDULING_STAGE`, `API_PAYMENTS_STAGE`, `API_PAYMENTS_PRODUCTION_APPROVED`, `API_ABACATEPAY_SPLIT_ENABLED`, `API_ABACATEPAY_API_KEY`, `API_ABACATEPAY_WEBHOOK_SECRET`, `API_ABACATEPAY_WEBHOOK_PUBLIC_KEY`, `API_SUBACCOUNT_WITHDRAWALS_ENABLED` (manter `false`), `API_NOTIFICATIONS_STAGE`, `API_RESEND_API_KEY`, `API_RESEND_FROM`, `API_NOTIFICATIONS_DISPATCH_SECRET`, `API_TRUST_DISPATCH_SECRET`, `API_LESSON_PROTECTION_SWEEP_SECRET`, `API_CORS_ORIGINS` (incluir Admin) |
@@ -234,7 +235,7 @@ eles rodam no Backend CI da PR.
 
 | Suíte | Resultado | Análise |
 | --- | --- | --- |
-| Admin E2E (`admin.e2e.mjs`) | ⚠️ intermitente: 3 execuções → 211/212, 212/212, 210/212 | Falha só no axe `color-contrast` do diálogo de confirmação no quadro 25 da animação, em estados/temas diferentes a cada execução. Cores medidas (`#556b7d` sobre `#b6bfc6`) são intermediárias da `transition` de 150 ms do botão; os valores computados finais passam. O código do Admin executado é idêntico à base `1a828f0` (esta PR só adiciona `public/_headers`, que o servidor Vite não aplica). **Pré-existente, não é regressão.** Registrado como P1 de estabilidade de teste |
+| Admin E2E (`admin.e2e.mjs`) | ✅ **Corrigido na PR #60** (antes: intermitente) | Causa raiz comprovada: a troca de tema alterava `data-theme` com as `transition` de cor de 150 ms dos botões ainda ativas, e o axe media cores interpoladas entre os dois temas (ex.: `#adb8c3` sobre `#596e7e`, 2.63:1). `applyTheme` agora troca o tema de uma vez (`data-theme-switching` desliga as transições só durante a troca). O E2E prova que nenhuma cor fica interpolando, inclusive pelo botão real de tema. Sem desligar regras do axe nem usar retries |
 
 ### Não executados localmente (bloqueados por ambiente)
 
