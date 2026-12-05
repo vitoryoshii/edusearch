@@ -1,5 +1,8 @@
 # Arquitetura — EduSearch
 
+> Estado atual consolidado do MVP: [releases/mvp-v1.0-readiness.md](releases/mvp-v1.0-readiness.md).
+> A API roda na Vercel (Python); o empacotamento Cloudflare Workers é mantido e testado no CI.
+
 Visão breve da arquitetura aprovada. Princípio central: **custo fixo inicial de R$ 0**, usando apenas planos gratuitos e serviços open source.
 
 ```text
@@ -15,8 +18,8 @@ Visão breve da arquitetura aprovada. Princípio central: **custo fixo inicial d
                                               └─┬──────┬──────┬────┘
                          ┌──────────────────────┘      │      └───────────────────┐
                 ┌────────▼─────────┐  ┌────────────────▼───┐  ┌──────────────────▼──┐
-                │ Supabase         │  │ Google Gemini API  │  │ Google Calendar/Meet│
-                │ PostgreSQL+Auth  │  │ (matching)         │  │ (agenda e aulas)    │
+                │ Supabase         │  │ Smart Match (SQL)  │  │ Google Calendar/Meet│
+                │ PostgreSQL+Auth  │  │ determinístico     │  │ (agenda e aulas)    │
                 │ (Google OAuth)   │  └────────────────────┘  └─────────────────────┘
                 └──────────────────┘          ┌────────────────────┐
                                               │ AbacatePay         │
@@ -33,7 +36,7 @@ Visão breve da arquitetura aprovada. Princípio central: **custo fixo inicial d
 | API                   | Python 3.13+, FastAPI, Pydantic       | Regras de negócio, orquestração das integrações, validação de dados |
 | Banco de dados        | Supabase PostgreSQL                   | Usuários, professores, aulas, pagamentos                            |
 | Autenticação          | Supabase Auth + Google OAuth          | Login com Google; a API valida o JWT emitido pelo Supabase          |
-| Matching pedagógico   | Google Gemini API                     | Interpretar o objetivo do aluno e ranquear professores compatíveis  |
+| Matching pedagógico   | Smart Match determinístico (API + SQL) | Regras fixas e explicadas; sem IA generativa (Gemini removido)      |
 | Agenda e aulas        | Google Calendar + Google Meet         | Criação de eventos e links de aula                                  |
 | Pagamentos            | AbacatePay (Pix)                      | Cobrança, split da comissão e repasse aos professores               |
 
@@ -60,7 +63,7 @@ Segredos de integrações ficam **somente na API** (variáveis de ambiente); o f
 
 - Aplicação controlada das migrations no Supabase e ativação do hook de admissão (com aprovação).
 - Hospedagem da API e contratos de onboarding (`/v1/me/roles`, perfis de aluno e professor).
-- Integração Gemini para o matching pedagógico.
+- ~~Integração Gemini~~ — descartada: o Smart Match é determinístico e sem IA generativa paga.
 - Google Calendar/Meet para agendamento e aulas.
 - AbacatePay para Pix, split e repasse.
 - Hospedagem da API: Cloudflare Python Workers + Hyperdrive (Fase 2.6C) — ver [deployment-workers.md](deployment-workers.md).

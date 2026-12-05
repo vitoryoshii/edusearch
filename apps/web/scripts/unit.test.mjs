@@ -953,3 +953,26 @@ describe("catálogo acadêmico: seletor de disciplinas", () => {
     assert.deepEqual(g.bySubject.map((x) => x.subject), ["ingles", "matematica"]);
   });
 });
+
+describe("títulos das páginas (WCAG 2.4.2)", async () => {
+  const { titleFor } = await import("../src/lib/routeTitles.ts");
+  const NOT_FOUND = "Página não encontrada";
+
+  test("toda rota real da conta tem título próprio (nunca 'Página não encontrada')", () => {
+    const real = [
+      "/conta", "/conta/perfil", "/conta/configuracoes", "/conta/boas-vindas", "/conta/cadastro/aluno",
+      "/conta/cadastro/professor", "/conta/agenda", "/conta/agenda/google/retorno", "/conta/explorar",
+      "/conta/recomendacoes", "/conta/professores/3f1c", "/conta/aulas", "/conta/aulas/abc",
+      "/conta/estudos", "/conta/pagamentos", "/conta/pagamentos/xyz", "/conta/perfil-profissional",
+      "/conta/credenciamento",
+    ];
+    for (const path of real) assert.notEqual(titleFor(path), NOT_FOUND, path);
+  });
+
+  test("barra final não muda o título; rota inexistente continua sinalizada", () => {
+    assert.equal(titleFor("/conta/agenda/"), titleFor("/conta/agenda"));
+    assert.equal(titleFor("/"), "Entrar");
+    assert.equal(titleFor("/nao-existe"), NOT_FOUND);
+    assert.equal(titleFor("/conta/professores/a/b"), NOT_FOUND);
+  });
+});

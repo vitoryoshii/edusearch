@@ -1,0 +1,236 @@
+# EduSearch MVP V1.0 — Matriz de prontidão
+
+| Campo | Valor |
+| --- | --- |
+| Commit base auditado | `1a828f0` (`main` = `origin/main`, 2026-12-05) |
+| Branch | `feat/mvp-readiness-stabilization-v1` |
+| Escopo | `apps/api`, `apps/web`, `apps/website`, `apps/admin`, `packages/ui`, `supabase/`, `workers/`, `.github/workflows`, `docs/` |
+| Acesso a produção nesta auditoria | **Nenhum.** Sem credenciais de Supabase, Vercel, Cloudflare, Google, AbacatePay ou Resend. Toda "evidência de produção" abaixo vem dos registros de release existentes no repositório, não de verificação nova |
+| Conclusão | **Não pronto para beta com alunos e professores reais.** O código cobre quase toda a jornada, mas cinco bloqueadores P0 de operação/negócio impedem que um aluno real contrate e pague uma aula real (ver §3) |
+
+## 1. Legenda
+
+| Estado | Significado nesta matriz |
+| --- | --- |
+| `READY` | Código + testes automatizados aprovados + funcionamento em produção registrado |
+| `IMPLEMENTED_NOT_VALIDATED` | Código e testes aprovados; sem comprovação em produção (ou desligado por flag) |
+| `PARTIAL` | Parte da funcionalidade existe; lacuna funcional conhecida |
+| `BLOCKED` | Código existe, mas depende de decisão/integração/operação externa para funcionar |
+| `NOT_IMPLEMENTED` | Não existe código |
+| `DEFERRED` | Fora do MVP por decisão |
+
+Colunas de evidência: **Código** = arquivos; **Testes** = suíte que cobre (resultado desta auditoria em §6);
+**Produção** = registro existente em `docs/` (não reverificado).
+
+## 2. Matriz por módulo
+
+### 2.1 Jornada do aluno
+
+| Funcionalidade | Estado | Código | Testes | Produção | Problema | Prior. | Critério de aceite | Dependências |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Login Google | IMPLEMENTED_NOT_VALIDATED | `apps/web/src/lib/auth/*`, `components/GoogleSignIn.tsx` | `auth.mjs` (GIS/Supabase falsos), unit | Config. de produção preparada, **não aplicada** (`production-environment-cleanup.md`) | Estágio `production` exige links jurídicos vigentes | P0 | Login real em produção com `VITE_STAGE_GOOGLE_AUTH=production` | Legal vigente, Cloudflare Pages env |
+| Controle de admissão | BLOCKED | `20261119120200_signup_admission_hook.sql` | `test_rls.py` (banco) | Hook **desligado** | Comentário da API diz que "admissão já restringe quem entra" em `testing`, mas o hook está desligado: qualquer conta Google entra | P0 | Decisão: beta fechado com allowlist ligada **ou** cadastro aberto com legal vigente | Supabase Auth Hooks |
+| Cadastro/onboarding | IMPLEMENTED_NOT_VALIDATED | `pages/account/*Onboarding.tsx`, `routers/onboarding.py` | `persistence.mjs`, `test_onboarding_*` | Persistência em `testing` (auditoria 30/11) | — | P1 | Onboarding real em produção | Persistência `production` |
+| Perfil acadêmico | IMPLEMENTED_NOT_VALIDATED | `StudentOnboarding.tsx`, `/v1/me/student-profile` | `persistence.mjs`, `test_onboarding_db.py` | idem | — | P1 | idem | idem |
+| Catálogo acadêmico | READY | `catalog.py`, `SubjectCombobox` | `test_academic_catalog*`, CI | ✅ `academic-catalog-v1.1.md` | — | — | — | — |
+| Pesquisa de professores | BLOCKED | `/v1/teachers`, `Explore.tsx` | `agenda.mjs`, `test_scheduling_db.py` | Sem professores publicados | Só lista **publicados**; nenhum professor pode ser aprovado (ver Trust Engine) | P0 | ≥ 1 professor credenciado visível | Trust Engine |
+| Filtros e recomendações / Smart Match | IMPLEMENTED_NOT_VALIDATED | `matching.py`, `20261129100000_*` | `matching.mjs`, `test_matching*` | Determinístico, sem IA | Sem candidatos (mesma causa) | P0 (via Trust) | Recomendação com professor real | Trust Engine |
+| Perfil público do professor | IMPLEMENTED_NOT_VALIDATED | `TeacherDetails.tsx`, `/v1/teachers/{id}` | `agenda.mjs` | — | — | P1 | — | Trust Engine |
+| Disponibilidade e agendamento | BLOCKED | `services/scheduling.py`, `BookingPanel.tsx` | `agenda.mjs`, `test_scheduling_db.py` | API em `testing` | `API_SCHEDULING_STAGE` aceita só `off`/`testing`: **não existe estágio de produção** na API | P0 | Estágio `production` na API, condicionado a legal vigente | Decisão de produto + PR de API |
+| Checkout Pix | BLOCKED | `services/payments.py`, `Payment.tsx` | `payments.mjs`, `test_payments*` | Sandbox apenas | Produção exige `abc_prod_`, split confirmado e aprovação formal | P0 | Pix real de baixo valor conciliado (`payments-homologation.md`) | AbacatePay (split), homologação financeira |
+| Confirmação de pagamento | IMPLEMENTED_NOT_VALIDATED | webhook HMAC + reconciliação por polling | `test_payments_db.py` (idempotência, assinatura) | Sandbox | — | P0 (com checkout) | Webhook de produção validado | idem |
+| Google Calendar / Meet | IMPLEMENTED_NOT_VALIDATED | `google_calendar.py`, `services/scheduling.py` | `test_scheduling_units.py`, `agenda.mjs` | `testing` | Verificação OAuth do Google para escopo de Calendar não comprovada no repositório | P1 | Evento + Meet criados para professor real | Google Cloud (consent screen) |
+| Cancelamento | IMPLEMENTED_NOT_VALIDATED | `/v1/lessons/{id}/cancel` | `test_scheduling_db.py`, `test_payments_db.py` | — | — | P1 | — | — |
+| Reembolso | PARTIAL | `refund_requests`; `AbacatePayClient.refund()` **sem chamador** | `test_payments_db.py` | — | Reembolso vira **solicitação**; não há tela/endpoint que execute o estorno no gateway | P1 | Runbook manual aprovado **ou** ação de Admin auditada | Homologação financeira |
+| Conclusão de aulas (Proteção de Aula) | IMPLEMENTED_NOT_VALIDATED | `lesson_protection.py`, migrations `20261128*` | `lessonProtection.mjs`, `test_lesson_protection*` | Cron **não implantado** | Sem `lesson-protection-cron`, transições por tempo não ocorrem | P1 | Cron implantado com segredo próprio | Cloudflare Workers |
+| Avaliação de professores | NOT_IMPLEMENTED | — | — | — | Não há tabela, endpoint ou tela de avaliação | P2 | — | — |
+| Histórico de aulas | IMPLEMENTED_NOT_VALIDATED | `/v1/me/lessons`, `Lessons.tsx` | `agenda.mjs` | — | — | P1 | — | — |
+| Learning Space | IMPLEMENTED_NOT_VALIDATED | `learning.py`, `Learning.tsx` | `learning.mjs`, `test_learning*` | — | Sem IA generativa (conforme restrição) | P2 | — | — |
+| Notificações | BLOCKED | `notifications.py`, outbox, `workers/notifications-cron` | `test_notifications*` | `API_NOTIFICATIONS_STAGE=off` | Domínio Resend/DNS não homologado; cron sem `package.json`/testes e fora do CI | P1 | E-mail transacional real entregue | Resend, Cloudflare DNS |
+| Responsividade | IMPLEMENTED_NOT_VALIDATED | Tailwind + `packages/ui` | capturas 320–1440 px em todos os E2E | — | — | — | — | — |
+| Títulos das páginas (a11y) | **Corrigido nesta PR** | `lib/routeTitles.ts` | unit | — | Rotas reais da conta exibiam "Página não encontrada" na aba | P1 | Unit test cobre todas as rotas `/conta` | — |
+
+### 2.2 Jornada do professor
+
+| Funcionalidade | Estado | Código | Testes | Produção | Problema | Prior. | Critério de aceite | Dependências |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Login/onboarding | IMPLEMENTED_NOT_VALIDATED | `TeacherOnboarding.tsx` | `persistence.mjs` | `testing` | — | P1 | — | Legal vigente |
+| Perfil profissional, disciplinas, formação | IMPLEMENTED_NOT_VALIDATED | `/v1/me/teacher-profile` | `test_onboarding_*` | — | — | P1 | — | — |
+| Upload de documentos / Storage privado | IMPLEMENTED_NOT_VALIDATED | `Credentialing.tsx`, `trust/inspection.py` | `credentialing.mjs`, `test_trust_engine*` | — | Upload pelo titular, SHA-256, limite 10 MiB, PDF sem scripts | P1 | — | Bucket privado + policies conferidos em produção |
+| Trust Engine / credenciamento | **BLOCKED** | `app/trust/*` | `test_trust_engine*` | Cron não comprovado | Provedores `identity`/`academic` só aceitam `none` → **nenhum professor pode ser aprovado**; humano não aprova por desenho | **P0** | Decisão de produto: provedor externo **ou** regra de revisão humana auditada (nova versão de regras) | Produto, jurídico |
+| Elegibilidade comercial | IMPLEMENTED_NOT_VALIDATED | `20261201100000_*` (gatilho) | `test_*_db.py` | — | Correta; depende do credenciamento | — | — | Trust Engine |
+| Preços | IMPLEMENTED_NOT_VALIDATED | perfil + `payment_create_hold` | `test_payments_db.py` | — | — | P1 | — | — |
+| Disponibilidade recorrente / agenda | IMPLEMENTED_NOT_VALIDATED | `/v1/me/availability`, `Agenda.tsx` | `agenda.mjs` | `testing` | — | P1 | — | Estágio de agenda |
+| Google Calendar / Meet | IMPLEMENTED_NOT_VALIDATED | ver aluno | — | — | — | P1 | — | Google |
+| Conclusão e comprovação | IMPLEMENTED_NOT_VALIDATED | check-in, relatório, confirmação | `lessonProtection.mjs` | — | Cron pendente | P1 | — | Cron |
+| Dashboard financeiro | IMPLEMENTED_NOT_VALIDATED | `TeacherFinancePanel.tsx`, `/v1/me/teacher-finance` | `payments.mjs` | Sandbox | Texto "valores simulados" fixo — **corrigido nesta PR** (depende do estágio) | P2 | — | — |
+| Comissão vigente (15 %) | READY (regra) | `commission_policies` v1, `commission.ts` | unit + banco | Política v1 ativa (registro) | Não alterada | — | — | — |
+| Split financeiro | BLOCKED | `API_ABACATEPAY_SPLIT_ENABLED` | `test_payments_db.py` | `false` | Suporte do provedor não confirmado | P0 | Split conciliado em Pix real | AbacatePay |
+| Retenção/liberação de valores | IMPLEMENTED_NOT_VALIDATED | `lesson-earnings`, Proteção de Aula | `test_lesson_protection_db.py` | — | — | P1 | — | Cron |
+| Conta de recebimento (subconta) | IMPLEMENTED_NOT_VALIDATED | `/v1/me/payout-account` | `test_payments_db.py` | Sandbox | — | P0 (com checkout) | Subconta de produção validada | AbacatePay |
+| Saques | BLOCKED (deliberado) | `/v1/me/withdrawals` | `test_payments_db.py` | `API_SUBACCOUNT_WITHDRAWALS_ENABLED=false` | Exige homologação financeira | P1 | — | Homologação |
+| Notificações | BLOCKED | ver aluno | — | off | — | P1 | — | Resend |
+
+### 2.3 Administração (Admin V2.1)
+
+| Funcionalidade | Estado | Código | Testes | Produção | Problema | Prior. | Critério de aceite | Dependências |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Autenticação + RBAC | IMPLEMENTED_NOT_VALIDATED | `20261125010000_admin_rbac.sql`, `routers/admin.py` | `admin.e2e.mjs`, `test_admin_*` | Release gate PR #58 | — | P1 | — | — |
+| Dashboard real por ambiente | IMPLEMENTED_NOT_VALIDATED | `admin_dashboard_v2` | `test_admin_release_gate_db.py` | Migration `20261202100000` **não instalada** em produção (gate) | Sem ela a API responde 503 `admin_schema_update_required` | P0 (ordem de deploy) | Aplicar migration → API → Admin conforme gate | Operador Supabase |
+| Gestão de alunos | PARTIAL | `/admin/students` (leitura) | admin E2E | — | Sem suspensão de aluno | P1 | — | — |
+| Gestão de professores / suspensão | IMPLEMENTED_NOT_VALIDATED | `admin_transition_teacher` | `test_admin_db.py` | — | — | P1 | — | — |
+| Credenciamento | BLOCKED | `/admin/trust/*` | idem | — | Admin não pode aprovar (decisão) — ver Trust Engine | P0 | — | Produto |
+| Catálogo | READY | `/admin/catalog/*` | CI | ✅ | — | — | — | — |
+| Aulas, disputas, resolução | IMPLEMENTED_NOT_VALIDATED | `/admin/lessons/*` | `test_admin_*` | — | — | P1 | — | — |
+| Financeiro sandbox × produção | IMPLEMENTED_NOT_VALIDATED | `admin_financial_list_v2` | gate | — | — | P1 | — | Migration |
+| Reembolso executado pelo Admin | NOT_IMPLEMENTED | — | — | — | Só `refund_due` registrado | P1 | — | Homologação |
+| Denúncias de usuários (fora de aula) | NOT_IMPLEMENTED | — | — | — | Só contestação de aula | P2 | — | — |
+| Auditoria | IMPLEMENTED_NOT_VALIDATED | `admin_audit_log` | `test_admin_db.py` | — | — | — | — | — |
+| Headers de segurança do Admin | **Corrigido nesta PR** | `apps/admin/public/_headers` | build | — | Admin não tinha `_headers` (sem anti-clickjacking/nosniff) | P1 | Headers presentes no deploy | Cloudflare Pages |
+| Responsividade/a11y | IMPLEMENTED_NOT_VALIDATED | — | admin E2E + axe (dois temas) | — | — | — | — | — |
+
+### 2.4 Jurídico, plataforma e integrações
+
+| Item | Estado | Evidência | Problema | Prior. | Dependências |
+| --- | --- | --- | --- | --- | --- |
+| Documentos jurídicos V1.0 | BLOCKED | 7 documentos `final`; `supabase/pending/legal_v1_0_current.sql` | Sem vigência: razão social/endereço e verificações obrigatórias pendentes (`checklist-publicacao.md`) | **P0** | Jurídico, comprovante cadastral |
+| Aceite versionado | IMPLEMENTED_NOT_VALIDATED | `20261129130000`, guarda de reserva `20261201090000` | Sem versão vigente nada é exigido | P0 (com legal) | idem |
+| Website público | READY (conteúdo) | `check:legal`, `legal-browser.mjs` | Copy não promete IA nem recurso inexistente | — | — |
+| Demonstração HackBrasil | READY (isolamento) | `VITE_DEMO_MODE`, `no-demo.mjs`, guarda no CI | Isolada da produção | — | — |
+| Supabase Auth/Postgres/RLS | IMPLEMENTED_NOT_VALIDATED | CI banco + Security Advisor | Testes de banco **não rodaram localmente** (sem Docker) — dependem do CI | — | — |
+| Supabase Storage | IMPLEMENTED_NOT_VALIDATED | policies de bucket privado | Conferir em produção | P1 | — |
+| Google OAuth / Calendar / Meet | IMPLEMENTED_NOT_VALIDATED | — | Verificação do app OAuth não registrada | P1 | Google |
+| AbacatePay | BLOCKED | sandbox | Split/produção | P0 | Provedor |
+| Resend | BLOCKED | `resend-integration.md` | DNS/domínio | P1 | Resend, Cloudflare |
+| Firecrawl | NOT_IMPLEMENTED no código | nenhuma referência no repositório | Restrição "preservar Firecrawl": nada a preservar no código; se existir uso operacional fora do repo, documentar | P2 | — |
+| Cloudflare (Pages + Workers cron) | PARTIAL | `wrangler*.jsonc` | Crons Trust/Proteção/Notificações sem implantação comprovada | P1 | Autorização |
+| Vercel (API) | IMPLEMENTED_NOT_VALIDATED | config. e docs | Não migrar nesta implantação | — | — |
+| Health/readiness | PARTIAL | `GET /health` (sem banco) | Não existe readiness com banco/JWKS | P2 | — |
+| Rate limiting | PARTIAL | só catálogo e cliente | Sem limite por usuário em checkout/escrita | P1 | Vercel/Cloudflare WAF |
+| CORS | READY (código) | allowlist exata, sem credenciais | Incluir domínio do Admin antes de publicar | — | — |
+| Endpoints internos (Cron) | **Corrigido nesta PR** | `app/auth/service.py` | Credencial com caractere não ASCII gerava 500 em vez de 401 | P1 | — |
+| Webhook AbacatePay | READY (código) | segredo + HMAC em tempo constante, limite de corpo | — | — | — |
+| Logs | READY (código) | só classes de exceção e IDs; nenhum e-mail/token | — | — | — |
+| Dependências | READY | `pnpm audit --prod` e `pip-audit` sem vulnerabilidades conhecidas (2026-12-05) | — | — | — |
+| Arquitetura documentada | **Corrigido nesta PR** | `docs/architecture.md` | Ainda citava Gemini para matching | P2 | — |
+
+## 3. Backlog definitivo do MVP
+
+### P0 — Bloqueadores de lançamento
+
+1. **Credenciamento sem caminho de aprovação.** Provedores externos só aceitam `none` e o humano não aprova
+   por desenho ⇒ zero professores publicados ⇒ busca, Smart Match, agenda e checkout vazios.
+   *Decisão de produto necessária:* (a) integrar provedor homologado; ou (b) nova versão de regras que aceite
+   revisão humana documentada com dupla checagem e auditoria. Implantação própria (migration + Trust Engine).
+2. **Documentos jurídicos sem vigência.** Bloqueia estágio `production` de login, persistência, agenda e
+   pagamentos no frontend. Requer dados cadastrais e verificações de `checklist-publicacao.md`, depois a
+   migration `legal_v1_0_current` renderizada com data efetiva.
+3. **Agenda sem estágio de produção na API.** `API_SCHEDULING_STAGE ∈ {off, testing}`. Adicionar
+   `production` condicionado a legal vigente e a admissão definida (PR específica de API).
+4. **Pagamentos reais.** Split AbacatePay, chave `abc_prod_`, webhook de produção e Pix de baixo valor
+   conciliado (`payments-homologation.md`). Sem isso não há operação comercial.
+5. **Admissão de contas indefinida.** Hook de allowlist desligado enquanto a API trata `testing` como "contas
+   autorizadas". Ligar o hook para o beta fechado (e cadastrar testadores) **ou** abrir o cadastro após o
+   item 2.
+6. **Ordem de deploy do Admin V2.1.** Migration `20261202100000` pendente em produção; seguir o gate
+   (Supabase → API → Admin) antes de usar o Admin novo.
+
+### P1 — Experiência essencial
+
+1. Implantar os crons `trust-cron` e `lesson-protection-cron` (segredos próprios) — sem eles a fila do
+   Trust Engine e as transições da Proteção de Aula não andam.
+2. Reembolso operacional: runbook manual aprovado ou ação de Admin auditada que chame o estorno do gateway.
+3. Notificações transacionais (Resend + DNS + `notifications-cron` com `package.json`, testes e CI).
+4. Rate limiting por usuário em escrita/checkout (WAF Cloudflare/Vercel ou limite na API).
+5. Suspensão de aluno no Admin.
+6. Verificação do app OAuth do Google para o escopo de Calendar; conferir bucket privado em produção.
+7. Aplicar `production-environment-cleanup.md` no Cloudflare Pages após os P0 1–2.
+8. Saques: manter desligados até homologação financeira explícita.
+
+### P2 — Pós-MVP
+
+Avaliação de professores; denúncias fora de aula; readiness com banco/JWKS; HSTS/CSP completas nos
+Pages; foto de perfil personalizada; Firecrawl (sem uso no código atual).
+
+## 4. Correções desta implantação
+
+| Correção | Arquivos | Teste |
+| --- | --- | --- |
+| Títulos das rotas reais da conta (antes "Página não encontrada") | `apps/web/src/lib/routeTitles.ts`, `apps/web/src/app/router.tsx` | `scripts/unit.test.mjs` (2 testes) |
+| Endpoints internos: credencial não ASCII → 401 (antes 500) | `apps/api/app/auth/service.py`, 3 routers | `tests/test_internal_secrets.py` (4 testes; falham sem a correção) |
+| Headers de segurança do Admin | `apps/admin/public/_headers` | build |
+| Texto financeiro coerente com o estágio | `apps/web/src/pages/account/Dashboard.tsx` | `payments.mjs` |
+| Documentação de arquitetura sem Gemini | `docs/architecture.md` | — |
+
+Nenhuma migration, flag, secret, comissão, dado de produção ou deploy foi alterado.
+
+## 5. Migrations e configurações pendentes (sem valores)
+
+| Item | Situação |
+| --- | --- |
+| `20261202100000_admin_stabilization_reads.sql` | No repositório; **não instalada** em produção (gate Admin V2.1) |
+| `supabase/pending/legal_v1_0_current.sql` | Preparada; só entra em `migrations/` com autorização jurídica |
+| Migrations `20261128*`/`20261129*`/`20261201*` | Status em produção não comprovado nesta auditoria — conferir `supabase migration list` com operador |
+| API (Vercel) | `API_SCHEDULING_STAGE`, `API_PAYMENTS_STAGE`, `API_PAYMENTS_PRODUCTION_APPROVED`, `API_ABACATEPAY_SPLIT_ENABLED`, `API_ABACATEPAY_API_KEY`, `API_ABACATEPAY_WEBHOOK_SECRET`, `API_ABACATEPAY_WEBHOOK_PUBLIC_KEY`, `API_SUBACCOUNT_WITHDRAWALS_ENABLED` (manter `false`), `API_NOTIFICATIONS_STAGE`, `API_RESEND_API_KEY`, `API_RESEND_FROM`, `API_NOTIFICATIONS_DISPATCH_SECRET`, `API_TRUST_DISPATCH_SECRET`, `API_LESSON_PROTECTION_SWEEP_SECRET`, `API_CORS_ORIGINS` (incluir Admin) |
+| Web (Cloudflare Pages) | `VITE_STAGE_*`, `VITE_DEMO_MODE=off`, `VITE_LEGAL_TERMS_URL`, `VITE_LEGAL_PRIVACY_URL` (ver `production-environment-cleanup.md`) |
+| Workers | `TRUST_DISPATCH_SECRET`, `LESSON_SWEEP_SECRET`, `NOTIFICATIONS_DISPATCH_SECRET` (nomes conforme cada `README.md`) |
+| Supabase | Hook *Before User Created* (decisão P0-5) |
+
+## 6. Resultado dos testes (execução local, 2026-12-05)
+
+Ambiente: Windows 11, Node 26.14, pnpm 10.34.9 (via npx), Python 3.15.2, Chrome 158 headless.
+Sem Docker/Supabase CLI ⇒ testes PostgreSQL e o e2e do Worker (workerd) **não executados localmente**;
+eles rodam no Backend CI da PR.
+
+### Aprovados
+
+| Suíte | Comando | Resultado |
+| --- | --- | --- |
+| Typecheck (todos os pacotes) | `pnpm -r typecheck` | ✅ |
+| Lint web / Admin | `pnpm --filter @edusearch/web lint`, `... admin lint` | ✅ / ✅ |
+| Lint e formatação API | `ruff check .`, `ruff format --check .` | ✅ (118 arquivos) |
+| Build (website, web, admin, ui) | `pnpm -r build` | ✅; bundles sem segredos; build de produção sem demonstração |
+| Unitários web | `test:unit` | ✅ 105/105 (2 novos) |
+| Unitários Admin | `test:auth` | ✅ 6/6 |
+| Jurídico website | `test:legal`, `check:legal` | ✅ 25/25; ✅ |
+| API sem banco | `pytest -q` | ✅ 325 aprovados (4 novos) |
+| Workers cron | `node --test` trust-cron / lesson-protection-cron | ✅ 7/7; ✅ 7/7 |
+| Smoke | `smoke.mjs` | ✅ 36 rotas |
+| Acessibilidade (axe + teclado) | `a11y.mjs` | ✅ |
+| Login/onboarding | `auth.mjs` | ✅ 194 verificações |
+| Persistência | `persistence.mjs` | ✅ 81 |
+| Agenda/marketplace | `agenda.mjs` | ✅ 110 |
+| Checkout Pix sandbox | `payments.mjs` | ✅ 55 |
+| Credenciamento | `credentialing.mjs` | ✅ 26 |
+| Proteção de Aula | `lessonProtection.mjs` | ✅ 32 |
+| Smart Match | `matching.mjs` | ✅ 17 |
+| Learning Space | `learning.mjs` | ✅ 19 |
+| Aceite jurídico | `legal.mjs` | ✅ 31 |
+| Produção sem demonstração | `no-demo.mjs` | ✅ 17 |
+| Páginas jurídicas (navegador) | `legal-browser.mjs` | ✅ 108 |
+| Jornada completa (regressão) | `journey.mjs` | ✅ 41/41 etapas |
+| Dependências | `pnpm audit --prod`, `pip-audit -r constraints.txt` | ✅ nenhuma vulnerabilidade conhecida |
+
+### Reprovados / instáveis
+
+| Suíte | Resultado | Análise |
+| --- | --- | --- |
+| Admin E2E (`admin.e2e.mjs`) | ⚠️ intermitente: 3 execuções → 211/212, 212/212, 210/212 | Falha só no axe `color-contrast` do diálogo de confirmação no quadro 25 da animação, em estados/temas diferentes a cada execução. Cores medidas (`#556b7d` sobre `#b6bfc6`) são intermediárias da `transition` de 150 ms do botão; os valores computados finais passam. O código do Admin executado é idêntico à base `1a828f0` (esta PR só adiciona `public/_headers`, que o servidor Vite não aplica). **Pré-existente, não é regressão.** Registrado como P1 de estabilidade de teste |
+
+### Não executados localmente (bloqueados por ambiente)
+
+| Suíte | Motivo | Onde roda |
+| --- | --- | --- |
+| PostgreSQL (`pytest tests/db`, 277 testes), lint plpgsql, Security Advisor, reset | Sem Docker/Supabase CLI nesta máquina | Backend CI → job "database" da PR |
+| E2E da API no workerd (`worker/e2e.py`) | Sem Docker/uv | Backend CI → job "worker" |
+| Verificações em produção | Sem credenciais (por decisão desta implantação) | Operador autorizado |
+
+### Limitações do ambiente
+
+Node local 26 (CI usa 22); Python 3.15 (CI usa 3.13); Chrome 158 headless. Os servidores Vite precisam
+subir em sequência (subir todos juntos corrompe o cache `.vite` e gera "Invalid hook call" — artefato do
+ambiente, observado e descartado nesta auditoria).
+
+### Regressões identificadas
+
+Nenhuma regressão funcional introduzida pelas últimas implantações foi encontrada nas suítes executadas.

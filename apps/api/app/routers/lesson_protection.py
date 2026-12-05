@@ -1,12 +1,12 @@
 """Proteção de Aula EduSearch (participantes autenticados; regras no banco)."""
 
-import hmac
 from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Header, Request
 
 from app.auth.dependencies import CurrentUser, get_database
+from app.auth.service import service_secret_matches
 from app.db import BaseDatabase
 from app.errors import unauthorized
 from app.schemas.common import ErrorResponse
@@ -106,7 +106,6 @@ def protection_sweep(
 ) -> dict[str, int]:
     """Máquina-a-máquina (Cron): aplica transições por tempo. Só contadores, nenhum dado de aula."""
     settings = request.app.state.settings
-    expected = settings.lesson_protection_sweep_secret
-    if expected is None or not hmac.compare_digest(secret or "", expected.get_secret_value()):
+    if not service_secret_matches(secret, settings.lesson_protection_sweep_secret):
         raise unauthorized("invalid_sweep_credentials", "Credencial de serviço inválida.")
     return sweep(database, settings.lesson_protection_sweep_batch)
