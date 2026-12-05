@@ -77,7 +77,14 @@ const session = () => {
 };
 
 const NOW = new Date().toISOString();
-const state = { dossier: null, documents: [], phase: "none", contestation: null };
+const state = { dossier: null, documents: [], phase: "none", contestation: null, profile: null, storageFail: false, registerFail: false };
+/* Cadastro de professor já salvo (GET /v1/me/teacher-profile) — usado na etapa 5 do onboarding. */
+const PROFILE = {
+  headline: null, bio: "Professora de matemática há oito anos, com foco em ENEM e reforço escolar.", subjects: ["matematica"], subject_levels: {},
+  specialty_slugs: [], specialties: null, academic_background: "Licenciatura em Matemática", experience: "5-mais", teaching_methods: ["exercicios"],
+  methodology: null, price_cents: 8000, lesson_durations_minutes: [60], lesson_duration_minutes: 60, modality: "online", available_weekdays: ["ter"],
+  available_periods: ["tarde"], verification_status: "pending", is_published: false, published_at: null, created_at: NOW, updated_at: NOW,
+};
 const EVIDENCE = (identity) => [
   { validator: "registration_validator", requirement: "registration.terms_current", mandatory: true, result: "passed", source: "self_declared", reason_code: "registration.terms_accepted", observed_at: NOW },
   { validator: "document_validator", requirement: "document.identity_valid", mandatory: true, result: "passed", source: "file_analysis", reason_code: "document.content_verified", observed_at: NOW },
@@ -111,6 +118,12 @@ function api(method, path, sub, body) {
     return [200, { id: T.id, email: T.email, display_name: T.name, avatar_url: "https://lh3.googleusercontent.com/a/foto-ficticia=s96-c", status: "active", roles: ["teacher"],
       onboarding: { student: null, teacher: { status: "completed", verification_status: state.phase === "approved" ? "approved" : "pending", is_published: state.phase === "approved" } }, created_at: NOW, updated_at: NOW }];
   if (path === "/v1/scheduling/status") return [200, { stage: "testing", calendar_configured: true, payments_enabled: false, commercial_lessons_enabled: false }];
+  if (path === "/v1/me/teacher-profile" && method === "GET") return state.profile ? [200, state.profile] : err(404, "teacher_profile_not_found", "Cadastro ainda não salvo.");
+  if (path === "/v1/me/teacher-profile" && method === "PUT") {
+    if ("verification_status" in body || "is_published" in body) return err(422, "validation_error", "Campo não permitido.");
+    state.profile = { ...PROFILE, ...body };
+    return [200, state.profile];
+  }
   if (path === "/v1/me/teacher-verification" && method === "GET") return state.dossier ? [200, verificationOut()] : err(404, "teacher_verification_not_found", "Dossiê de credenciamento ainda não iniciado.");
   if (path === "/v1/me/teacher-verification" && method === "PUT") {
     if ("status" in body || "is_published" in body || "teacher_id" in body) return err(422, "validation_error", "Campo não permitido.");
@@ -120,6 +133,10 @@ function api(method, path, sub, body) {
   if (path === "/v1/me/teacher-verification/progress") return state.dossier ? [200, progressOut()] : err(404, "teacher_verification_not_found", "Dossiê ainda não iniciado.");
   if (path === "/v1/me/teacher-verification/documents" && method === "POST") {
     if (!body.storage_path.startsWith(`${T.id}/`)) return err(422, "invalid_document_path", "Caminho de documento inválido.");
+    if (state.registerFail) {
+      state.registerFail = false;
+      return err(422, "document_content_rejected", "O PDF contém scripts ou anexos e não pode ser aceito.");
+    }
     const version = state.documents.filter((d) => d.kind === body.document_kind).length + 1;
     const doc = { kind: body.document_kind, version, status: "quarantined", uploaded_at: NOW };
     state.documents.push(doc);
@@ -190,6 +207,10 @@ b.on(async (m) => {
   // Storage privado (fictício): só registra o caminho e o dono do token.
   const storage = url.pathname.match(/^\/storage\/v1\/object\/teacher-verification\/(.+)$/);
   if (storage && request.method === "POST") {
+    if (state.storageFail) {
+      state.storageFail = false;
+      return reply(500, { statusCode: "500", error: "internal", message: "falha simulada" });
+    }
     uploads.push({ path: decodeURIComponent(storage[1]), sub: claims?.sub ?? null });
     return reply(200, { Key: `teacher-verification/${storage[1]}`, Id: crypto.randomUUID() });
   }
@@ -328,6 +349,123 @@ await reload();
 await check(await waitFor(text("Suspenso")), "credenciamento suspenso exibido");
 await check(await waitFor(text("não recebe novas reservas")), "suspensão explica o efeito sem expor a análise interna");
 await axe("credenciamento — suspenso");
+
+/* ------------- Cadastro do professor: etapa 5 "Verificação de formação" (mesmo fluxo) ------------- */
+const stepIs = (id) => `document.querySelector('section[data-step]')?.dataset.step === ${JSON.stringify(id)}`;
+const continueStep = () =>
+  act("Continuar", `(() => { const x = [...document.querySelectorAll('section[data-step] button')].find((y) => y.textContent.trim() === 'Continuar'); if (!x) return false; x.click(); return true; })()`);
+const verificationState = `document.querySelector('[data-testid=academic-verification]')?.dataset.state`;
+const docState = (kind) => `document.querySelector('[data-testid=academic-verification] [data-kind=${kind}]')?.dataset.state`;
+const docText = (kind) => `(document.querySelector('[data-testid=academic-verification] [data-kind=${kind}]')?.innerText ?? '')`;
+async function toStep5() {
+  await b.go(base + "/conta/cadastro/professor", 1500);
+  await waitFor(stepIs("voce"));
+  for (let i = 0; i < 4; i++) await continueStep();
+  return waitFor(`${stepIs("documentos")} && !!${verificationState} && !document.querySelector('[data-testid=academic-verification] [aria-busy=true]')`);
+}
+const chooseBigFile = (kind) =>
+  act(`arquivo grande ${kind}`, `(() => {
+    const input = document.querySelector('[data-testid="upload-${kind}"]');
+    if (!input) return false;
+    const dt = new DataTransfer();
+    dt.items.add(new File([new Uint8Array(10 * 1024 * 1024 + 1)], 'grande.pdf', { type: 'application/pdf' }));
+    input.files = dt.files;
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+    return true; })()`);
+const registrationCount = () => apiLog.filter((r) => r.method === "POST" && r.path === "/v1/me/teacher-verification/documents").length;
+let registrationBase = 0;
+const registrations = () => registrationCount() - registrationBase;
+
+Object.assign(state, { dossier: null, documents: [], phase: "none", contestation: null, profile: PROFILE });
+uploads.length = 0;
+registrationBase = registrationCount();
+await b.viewport(1440, { dark: false });
+await check(await toStep5(), "cadastro salvo: as quatro primeiras etapas levam à Verificação de formação");
+await check(await b.evaluate(`${text("Verificação de formação")} && !${text("Etapa futura")} && !${text("Não envie documentos agora")}`), "etapa 5 ativa (sem o aviso de etapa futura)");
+await check(await waitFor(`${verificationState} === 'none' && !!document.querySelector('[data-testid=academic-verification] [data-testid=dossier-form]')`), "sem dossiê: estado \"Não iniciado\" e formulário de dados");
+await check(await b.evaluate(`!!document.querySelector('[data-testid=documents-privacy]') && ${text("acesso restrito")} && ${text("Nenhum documento é enviado a serviços de inteligência artificial")}`), "finalidade, acesso restrito e tratamento explicados com o texto da política vigente");
+await axe("cadastro — verificação de formação sem documento");
+if (shots) await b.screenshot(join(shots, "cadastro-verificacao-sem-documento.png"));
+
+await setField("Data de nascimento", "1990-01-02");
+await setField("Instituição de ensino", "Universidade Fictícia");
+await setField("Curso / titulação", "Licenciatura em Matemática");
+await setField("Experiência profissional", "Oito anos de aulas particulares e reforço escolar para o ensino médio.");
+await setField("Resumo do currículo", "Planejamento didático, listas comentadas e acompanhamento de aprendizagem.");
+await setField("Últimos 4 dígitos", "4321");
+await act("aceite dos termos", `(() => { const c = document.querySelector('[data-testid=dossier-form] input[type=checkbox]'); if (!c) return false; c.click(); return c.checked; })()`);
+await clickButton("Salvar dados");
+await check(await waitFor(`${docState("identity")} === 'missing' && ${docText("identity")}.includes('Não enviado')`), "documentos liberados: identidade \"Não enviado\"");
+await check(await b.evaluate(`${docState("academic_proof")} === 'missing'`), "comprovante acadêmico \"Não enviado\"");
+
+await chooseFile("identity", "virus.exe", "application/x-msdownload", "MZ");
+await check(await waitFor(`document.querySelector('[data-testid=upload-error-identity][role=alert]')?.textContent.includes('Envie PDF, PNG ou JPEG.')`), "tipo inválido: erro acessível ao lado do documento (role=alert)");
+await chooseBigFile("identity");
+await check(await waitFor(`document.querySelector('[data-testid=upload-error-identity]')?.textContent.includes('excede 10 MiB')`), "tamanho acima de 10 MiB recusado antes do envio");
+await check(uploads.length === 0 && registrations() === 0, "arquivos inválidos não chegam ao Storage nem à API");
+
+state.storageFail = true;
+await chooseFile("identity", "rg.pdf", "application/pdf", "%PDF-1.7\n% rg\n%%EOF");
+await check(await waitFor(`document.querySelector('[data-testid=upload-error-identity]')?.textContent.includes('Não foi possível enviar o arquivo')`), "falha no Storage: mensagem clara, nada registrado");
+await check(registrations() === 0, "falha no Storage não registra documento");
+state.registerFail = true;
+await chooseFile("identity", "rg.pdf", "application/pdf", "%PDF-1.7\n% rg\n%%EOF");
+await check(await waitFor(`document.querySelector('[data-testid=upload-error-identity]')?.textContent.includes('scripts ou anexos')`), "recusa do servidor (inspeção do conteúdo) exibida ao professor");
+await check(await b.evaluate(`${docState("identity")} === 'missing'`), "documento recusado pelo servidor continua \"Não enviado\"");
+await axe("cadastro — verificação de formação com erro de envio");
+
+await chooseFile("identity", "rg.pdf", "application/pdf", "%PDF-1.7\n% rg ok\n%%EOF");
+await check(await waitFor(`${docText("identity")}.includes('Arquivo recebido (v1)') && !document.querySelector('[data-testid=upload-error-identity]')`), "upload válido: \"Arquivo recebido (v1)\" e erro anterior limpo");
+await chooseFile("academic_proof", "diploma.pdf", "application/pdf", "%PDF-1.7\n% diploma\n%%EOF");
+await check(await waitFor(`${docText("academic_proof")}.includes('Arquivo recebido (v1)')`), "comprovante acadêmico recebido");
+await chooseFile("identity", "rg-novo.pdf", "application/pdf", "%PDF-1.7\n% rg novo\n%%EOF");
+await check(await waitFor(`${docText("identity")}.includes('Arquivo recebido (v2)') && !${docText("identity")}.includes('(v1)')`), "reenvio: só a versão nova (v2) aparece como vigente");
+await check(await b.evaluate(`(() => { const t = document.querySelector('[data-testid=academic-verification]').innerText; return !/\\bverificad[oa]\\b/i.test(t) && !t.includes('Aceito (v'); })()`), "upload não aparece como verificado nem aceito");
+// 4 objetos: o recusado pela inspeção do servidor chegou ao Storage (sem UPDATE/DELETE por desenho), mas não foi registrado.
+await check(uploads.length === 4 && registrations() === 4 && uploads.every((u) => u.sub === T.id && u.path.startsWith(`${T.id}/`) && /^[^/]+\/[0-9a-f-]{36}\.pdf$/.test(u.path)), "arquivos só na pasta do próprio professor, com nome aleatório (sem nome original)");
+await check(await b.evaluate(`!/teacher-verification\\/|storage\\/v1|token=/.test(document.body.innerHTML)`), "nenhum caminho interno, URL do Storage ou credencial no navegador");
+await axe("cadastro — verificação de formação com documentos recebidos");
+if (shots) await b.screenshot(join(shots, "cadastro-verificacao-recebidos.png"));
+
+await clickButton("Enviar para validação");
+await check(await waitFor(`${verificationState} === 'submitted' && ${text("Em validação")}`), "envio para validação mostra o estado real");
+await continueStep();
+await check(await waitFor(`${stepIs("revisao")} && ${text("Em validação")}`), "revisão do cadastro mostra o estado do credenciamento");
+
+state.phase = "pending_external";
+state.dossier.status = "pending_external";
+await check(await toStep5(), "reabrir o cadastro durante a análise");
+await check(await waitFor(`${verificationState} === 'pending_external' && ${text("Aguardando análise")}`), "aguardando análise exibido na etapa 5");
+await check(await b.evaluate(`!document.querySelector('[data-testid=academic-verification] input[type=file]') && !document.querySelector('[data-testid=academic-verification] [data-testid=dossier-form]')`), "durante a análise não há envio nem edição");
+await check(await b.evaluate(`[...document.querySelectorAll('[data-testid=academic-verification] a')].some((a) => a.getAttribute('href') === '/conta/credenciamento')`), "link para resultados e contestação em Minha conta");
+await axe("cadastro — verificação de formação aguardando análise");
+if (shots) await b.screenshot(join(shots, "cadastro-verificacao-aguardando.png"));
+
+state.phase = "changes_requested";
+state.dossier.status = "changes_requested";
+state.dossier.submitted_at = null;
+state.documents = state.documents.map((d) => (d.kind === "identity" && d.version === 2 ? { ...d, status: "rejected", review_reason: "document.identity_unreadable" } : d));
+await check(await toStep5(), "reabrir o cadastro com correção solicitada");
+await check(await waitFor(`${verificationState} === 'changes_requested' && ${text("Correção necessária")}`), "correção solicitada exibida na etapa 5");
+await check(await waitFor(`${docState("identity")} === 'rejected' && ${docText("identity")}.includes('Envie uma nova foto ou PDF do documento de identidade')`), "professor vê exatamente o que corrigir no documento");
+await check(await b.evaluate(`!/revisor|analista|justificativa interna/i.test(document.querySelector('[data-testid=academic-verification]').innerText)`), "sem dados de revisor ou justificativa interna");
+await axe("cadastro — verificação de formação com correção solicitada");
+if (shots) await b.screenshot(join(shots, "cadastro-verificacao-correcao.png"));
+await chooseFile("identity", "rg-legivel.pdf", "application/pdf", "%PDF-1.7\n% rg legivel\n%%EOF");
+await check(await waitFor(`${docState("identity")} === 'quarantined' && ${docText("identity")}.includes('Arquivo recebido (v3)') && !${docText("identity")}.includes('Recusado')`), "reenvio após correção: v3 recebida, recusa anterior deixa de valer");
+
+state.phase = "approved";
+state.dossier.status = "approved";
+state.dossier.submitted_at = NOW;
+await check(await toStep5(), "reabrir o cadastro aprovado");
+await check(await waitFor(`${verificationState} === 'approved' && ${text("Credenciado")}`), "aprovado exibido somente com a decisão do servidor");
+for (const [width, dark] of [[390, true], [320, false]]) {
+  await b.viewport(width, { dark });
+  await toStep5();
+  await check(await b.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth"), `etapa 5 sem overflow horizontal em ${width}px`);
+  if (shots) await b.screenshot(join(shots, `cadastro-verificacao-aprovado-${width}.png`));
+}
+await axe("cadastro — verificação de formação aprovada");
 
 /* ------------------------------ Resultado ------------------------------ */
 const errs = b.errors.filter((e) => !/status of (401|403|404|409|422|503)|ERR_FAILED|supabase\.co|edusearch-ci\.test|googleusercontent/.test(e));

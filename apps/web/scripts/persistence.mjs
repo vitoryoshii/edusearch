@@ -529,9 +529,26 @@ await continueStep();
 await clickChip("Dias", "Ter");
 await clickChip("Períodos", "Tarde");
 await continueStep();
-await check(await waitFor(stepIs("documentos")) && !(await b.evaluate(`!!document.querySelector('input[type=file]')`)), "verificação de formação sem upload de documentos");
+// Etapa 5 conectada ao credenciamento (Trust V2): o dossiê exige o cadastro salvo no servidor.
+await check(
+  await waitFor(`${stepIs("documentos")} && document.querySelector('[data-testid=academic-verification]')?.dataset.state === 'profile-unsaved'`) &&
+    !(await b.evaluate(`!!document.querySelector('input[type=file]')`)),
+  "verificação de formação: nenhum envio antes de o cadastro existir no servidor",
+);
+await check(await b.evaluate(`!!document.querySelector('[data-testid=documents-privacy]') && ${text("acesso restrito")} && ${text("Política de Privacidade")}`), "finalidade, acesso restrito e aviso jurídico exibidos antes do envio");
+await axe("cadastro do professor — verificação de formação (cadastro ainda não salvo)");
+await shot("persist-professor-verificacao", [320, 1440]);
+const putsBefore = apiLog.filter((r) => r.method === "PUT" && r.path === "/v1/me/teacher-profile").length;
+await clickButton("Salvar cadastro e enviar documentos");
+await check(
+  await waitFor(`${stepIs("documentos")} && document.querySelector('[data-testid=academic-verification]')?.dataset.state === 'none' && !!document.querySelector('[data-testid=dossier-form]')`),
+  "salvar na etapa 5 libera o dossiê de credenciamento sem sair do cadastro",
+);
+await check(apiLog.filter((r) => r.method === "PUT" && r.path === "/v1/me/teacher-profile" && r.status === 200).length === putsBefore + 1, "cadastro salvo uma vez (PUT) antes do envio de documentos");
+await check(await b.evaluate(`(() => { const t = document.querySelector('[data-testid=academic-verification]').innerText; return t.includes('Não iniciado') && !/verificad[oa]/i.test(t); })()`), "estado real: credenciamento não iniciado, nada marcado como verificado");
+await axe("cadastro do professor — verificação de formação (dossiê)");
 await continueStep();
-await check(await waitFor(`${stepIs("revisao")} && ${text("Pendente")}`), "revisão do professor: verificação pendente");
+await check(await waitFor(`${stepIs("revisao")} && ${text("Documentos não enviados")}`), "revisão do professor: documentos não enviados (estado do servidor)");
 await clickButton("Salvar perfil");
 await check(await waitFor(`location.pathname === '/conta' && document.querySelector('[data-testid=teacher-status]')?.dataset.status === 'completed'`), "5. cadastro de professor salvo");
 await check(await b.evaluate(`Object.keys(sessionStorage).filter((k) => k.startsWith('edusearch-catalog-draft:')).length === 0`), "rascunho do catálogo do professor apagado ao salvar");

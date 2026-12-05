@@ -1,9 +1,18 @@
 import { useEffect, useState } from "react";
-import { Navigate, useNavigate } from "react-router";
-import { ErrorState, Input, LoadingState, ShieldIcon, Textarea, useToast } from "@edusearch/ui";
+import { Link, Navigate, useNavigate } from "react-router";
+import { AlertIcon, Button, ErrorState, Input, LoadingState, Textarea, useToast } from "@edusearch/ui";
 import { hasRole, useAccount, useDisplayProfile, useServerMe } from "../../app/account";
 import { useOnboardingLoad, type Option } from "../../app/onboarding-data";
 import { ProfileSummary } from "../../components/AccountProfile";
+import {
+  CredentialStatusCard,
+  DocumentPrivacyNotice,
+  DocumentsCard,
+  DossierForm,
+  SubmitCard,
+  useCredentialing,
+} from "../../components/CredentialingFlow";
+import { canEdit, credentialSummary, hasRequiredDocuments } from "../../lib/credentialing";
 import { ChipGroup, OnboardingFlow, PreviewNotice, ReviewList, SaveBlocked, SaveNotice, SaveProfile, type FlowStep } from "../../components/Onboarding";
 import { SubjectPicker } from "../../components/SubjectPicker";
 import { accountApi } from "../../lib/api/account";
@@ -45,7 +54,9 @@ const list = (values: Array<string | number>, label: (v: string | number) => str
  * - Modo servidor: carrega (GET) e salva ao final (PUT /v1/me/teacher-profile). Salvar NÃO
  *   aprova nem publica: a verificação continua pendente e é feita pelo servidor/equipe.
  * - Modo prévia: nada é enviado nem salvo.
- * Sem upload de documentos e sem selo de "verificado" nesta fase.
+ * - Etapa "Verificação de formação": o MESMO fluxo de credenciamento da Trust V2 (dossiê, envio ao
+ *   bucket privado, inspeção no servidor, revisão humana). Exige o cadastro salvo, porque o
+ *   servidor só aceita dossiê de quem já tem perfil de professor. Upload não é verificação.
  */
 export default function TeacherOnboarding() {
   const account = useAccount();
@@ -69,23 +80,18 @@ function TeacherLoader({ server }: { server: boolean }) {
       server={server}
       subjects={load.subjects}
       initial={load.initial ? teacherPayloadToDraft(load.initial) : null}
-      verification={load.initial?.verification_status ?? null}
     />
   );
 }
-
-const VERIFICATION_LABEL = { pending: "Pendente (análise pela equipe)", approved: "Aprovada", rejected: "Não aprovada" } as const;
 
 function TeacherForm({
   server,
   subjects,
   initial,
-  verification,
 }: {
   server: boolean;
   subjects: Option[];
   initial: TeacherDraft | null;
-  verification: keyof typeof VERIFICATION_LABEL | null;
 }) {
   const profile = useDisplayProfile();
   const account = useAccount();
@@ -105,12 +111,16 @@ function TeacherForm({
   }, [server, uid, d.subjects, d.subjectLevels, d.specialtySlugs]);
   // Mesma consulta do seletor (cache compartilhado): nomes das especialidades na revisão.
   const specialties = useSpecialtiesQuery(d.subjects, CATALOG_FROM_API);
+  // O dossiê de credenciamento só existe depois que o cadastro de professor foi salvo no servidor.
+  const [saved, setSaved] = useState(initial !== null);
+  const credential = useCredentialing(uid, server && saved);
   if (!profile) return null;
   const specialtyName = (slug: string) => specialties.data?.items.find((s) => s.slug === slug)?.name ?? slug;
   const subjectName = (slug: string) => subjects.find((s) => s.value === slug)?.label ?? slug;
-  const notice = server ? <SaveNotice saved={initial !== null} /> : <PreviewNotice />;
+  const notice = server ? <SaveNotice saved={saved} /> : <PreviewNotice />;
 
-  const save = async () => {
+  /** Salva o cadastro (PUT). Não aprova nem publica: a visibilidade depende do credenciamento. */
+  const persist = async () => {
     const pending = firstIncomplete(TEACHER_STEPS, d, teacherStepIssue);
     if (pending) throw new Error(teacherStepIssue(pending, d) ?? "Complete todas as etapas.");
     await accountApi.saveTeacherProfile(teacherDraftToPayload(d));
@@ -123,6 +133,10 @@ function TeacherForm({
         account.reload();
       }
     }
+    setSaved(true);
+  };
+  const save = async () => {
+    await persist();
     toast({
       tone: "success",
       title: "Cadastro de professor salvo",
@@ -177,7 +191,7 @@ function TeacherForm({
           />
           <Input
             label="Formação acadêmica"
-            hint="Ex.: Licenciatura em Matemática — UFMG. A comprovação será pedida em etapa futura."
+            hint="Ex.: Licenciatura em Matemática — UFMG. A comprovação é feita na etapa Verificação de formação."
             maxLength={LIMITS.education.max}
             value={d.education}
             onChange={(e) => set("education", e.target.value)}
@@ -247,19 +261,20 @@ function TeacherForm({
     },
     documentos: {
       title: "Verificação de formação",
-      description: "Etapa futura.",
+      description: server
+        ? "Envie os documentos para a equipe de credenciamento confirmar sua identidade e sua formação. Você pode concluir o cadastro e enviar depois."
+        : "Na prévia, nenhum documento é enviado.",
       content: (
-        <div className="flex items-start gap-3 rounded-card border border-line bg-surface p-5 text-sm" data-testid="documents-future">
-          <ShieldIcon className="mt-0.5 h-5 w-5 shrink-0 text-link" />
-          <div className="space-y-2 leading-relaxed text-fg">
-            <p className="font-semibold text-fg-strong">Não envie documentos agora.</p>
-            <p>
-              O envio de diplomas e certificados será liberado quando houver armazenamento privado e um fluxo de tratamento de
-              dados aprovado. A análise será feita por pessoas — não há aprovação automática.
-            </p>
-            <p>Enquanto isso, seu perfil não exibirá selo de professor verificado.</p>
-          </div>
-        </div>
+        <AcademicVerification
+          server={server}
+          saved={saved}
+          uid={uid}
+          credential={credential}
+          missing={TEACHER_STEPS.slice(0, TEACHER_STEPS.indexOf("documentos"))
+            .map((step) => teacherStepIssue(step, d))
+            .find(Boolean) ?? null}
+          onSaveProfile={persist}
+        />
       ),
     },
     revisao: {
@@ -290,7 +305,16 @@ function TeacherForm({
               { label: "Duração", value: list(d.durations, (v) => `${v} min`) },
               { label: "Modalidade", value: d.modality ? MODALITY_LABELS[d.modality] : "" },
               { label: "Disponibilidade", value: [list(d.days, weekday), list(d.periods, (v) => PERIOD_LABELS[v as DayPeriod])].filter(Boolean).join(" · ") },
-              { label: "Verificação", value: verification ? VERIFICATION_LABEL[verification] : "Pendente (etapa futura)" },
+              {
+                label: "Verificação de formação",
+                value: !server
+                  ? "Indisponível na prévia"
+                  : !saved
+                    ? "Documentos não enviados"
+                    : credential.verification.isLoading || credential.progress.isLoading
+                      ? "Carregando…"
+                      : credentialSummary(credential.status, credential.documents),
+              },
             ]}
           />
           {notice}
@@ -308,5 +332,95 @@ function TeacherForm({
       backTo={{ to: server ? "/conta" : WELCOME_PATH, label: server ? "Minha conta" : "Trocar perfil" }}
       finish={server ? <SaveProfile onSave={save} legal="teacher" /> : <SaveBlocked />}
     />
+  );
+}
+
+type Credential = ReturnType<typeof useCredentialing>;
+
+/**
+ * Etapa 5: conecta o cadastro ao credenciamento existente. Sem caminho paralelo: os mesmos
+ * componentes e rotas de /conta/credenciamento. O estado exibido vem sempre do servidor.
+ */
+function AcademicVerification({
+  server,
+  saved,
+  uid,
+  credential,
+  missing,
+  onSaveProfile,
+}: {
+  server: boolean;
+  saved: boolean;
+  uid: string;
+  credential: Credential;
+  missing: string | null;
+  onSaveProfile: () => Promise<void>;
+}) {
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  if (!server) {
+    return (
+      <div className="space-y-4" data-testid="academic-verification" data-state="preview">
+        <PreviewNotice />
+        <DocumentPrivacyNotice />
+      </div>
+    );
+  }
+  if (!saved) {
+    const run = async () => {
+      if (saving) return;
+      setError(null);
+      if (missing) return setError(missing);
+      setSaving(true);
+      try {
+        await onSaveProfile();
+      } catch (e) {
+        setError(describeError(e));
+      } finally {
+        setSaving(false);
+      }
+    };
+    return (
+      <div className="space-y-4" data-testid="academic-verification" data-state="profile-unsaved">
+        <DocumentPrivacyNotice />
+        <div className="rounded-card border border-line bg-surface p-5 text-sm">
+          <p className="font-semibold text-fg-strong">Salve seu cadastro para liberar o envio</p>
+          <p className="mt-1 leading-relaxed text-fg">
+            Os documentos ficam vinculados ao seu cadastro de professor. Salvar não publica o perfil: ele continua fora das buscas até o
+            credenciamento ser aprovado.
+          </p>
+          {error && (
+            <p role="alert" className="mt-3 flex items-start gap-2 text-danger-text" data-testid="verification-save-error">
+              <AlertIcon className="mt-0.5 h-4 w-4 shrink-0" />
+              {error}
+            </p>
+          )}
+          <Button className="mt-4" variant="secondary" loading={saving} onClick={() => void run()} data-testid="save-before-documents">
+            Salvar cadastro e enviar documentos
+          </Button>
+        </div>
+      </div>
+    );
+  }
+  const { verification, progress, status, documents } = credential;
+  if (verification.isLoading || progress.isLoading) return <LoadingState label="Carregando seu credenciamento…" className="py-8" />;
+  if (verification.isError)
+    return <ErrorState title="Não foi possível carregar seu credenciamento" description={describeError(verification.error)} onRetry={() => void verification.refetch()} />;
+  const editable = canEdit(status);
+  return (
+    <div className="space-y-6" data-testid="academic-verification" data-state={status ?? "none"}>
+      <CredentialStatusCard status={status} progress={progress.data} />
+      {editable && <DocumentPrivacyNotice />}
+      {editable && <DossierForm initial={verification.data ?? null} uid={uid} />}
+      {editable && status !== null && <DocumentsCard uid={uid} documents={documents} />}
+      {editable && status !== null && <SubmitCard uid={uid} ready={hasRequiredDocuments(documents)} />}
+      <p className="text-sm text-fg-muted">
+        Resultados, motivos e contestação ficam em{" "}
+        <Link to="/conta/credenciamento" className="font-semibold text-link underline underline-offset-4">
+          Minha conta › Credenciamento
+        </Link>
+        .
+      </p>
+    </div>
   );
 }
