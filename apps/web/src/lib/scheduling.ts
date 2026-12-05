@@ -125,3 +125,74 @@ export function parseCalendarReturn(search: string): CalendarReturn {
 
 /** Só abre o Google se a URL de autorização for mesmo do Google (defesa contra resposta adulterada). */
 export const isGoogleAuthorizationUrl = (url: string) => /^https:\/\/accounts\.google\.com\/o\/oauth2\/v2\/auth\?/.test(url);
+
+/* --------------------------- horários extras e bloqueios (professor) --------------------------- */
+
+export type ExceptionKind = "blocked" | "extra";
+export type ExceptionDraft = { kind: ExceptionKind; startDate: string; startTime: string; endDate: string; endTime: string };
+
+export const EXCEPTION_KIND_LABEL: Record<ExceptionKind, string> = { blocked: "Bloqueio", extra: "Horário extra" };
+
+/**
+ * "2026-12-20" + "08:00" no horário de Brasília → ISO com fuso. O Brasil não tem horário de verão
+ * desde 2019, então -03:00 equivale a America/Sao_Paulo (mesma regra da API).
+ */
+export function saoPauloIso(date: string, time: string): string {
+  return `${date}T${time === "24:00" ? "23:59" : time}:00-03:00`;
+}
+
+const MAX_BLOCK_MS = 31 * 86_400_000;
+const MAX_EXTRA_MS = 12 * 3_600_000;
+const MAX_AHEAD_MS = 120 * 86_400_000;
+
+/** Mesmas regras da API e do banco; null = pode enviar. */
+export function exceptionIssue(d: ExceptionDraft, now: Date = new Date()): string | null {
+  const endDate = d.kind === "extra" ? d.startDate : d.endDate;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d.startDate) || !/^\d{4}-\d{2}-\d{2}$/.test(endDate)) return "Informe a data.";
+  const s = minutesOf(d.startTime);
+  const e = minutesOf(d.endTime);
+  if (s === null || e === null) return "Informe os horários.";
+  if (s % 15 || e % 15) return "Use horários de 15 em 15 minutos.";
+  const start = new Date(saoPauloIso(d.startDate, d.startTime)).getTime();
+  const end = new Date(saoPauloIso(endDate, d.endTime)).getTime();
+  if (Number.isNaN(start) || Number.isNaN(end)) return "Data inválida.";
+  if (end <= start) return "O fim precisa ser depois do início.";
+  if (end <= now.getTime()) return "Escolha um período futuro.";
+  if (start > now.getTime() + MAX_AHEAD_MS) return "Use datas dentro dos próximos 120 dias.";
+  if (d.kind === "extra" && end - start > MAX_EXTRA_MS) return "Um horário extra pode ter até 12 horas.";
+  if (d.kind === "blocked" && end - start > MAX_BLOCK_MS) return "Um bloqueio pode ter até 31 dias.";
+  return null;
+}
+
+/** Corpo do POST /v1/me/availability/exceptions a partir do formulário. */
+export function exceptionBody(d: ExceptionDraft, note: string) {
+  const endDate = d.kind === "extra" ? d.startDate : d.endDate;
+  const trimmed = note.trim();
+  return {
+    kind: d.kind,
+    starts_at: saoPauloIso(d.startDate, d.startTime),
+    ends_at: saoPauloIso(endDate, d.endTime),
+    note: trimmed ? trimmed.slice(0, 120) : null,
+  };
+}
+
+const shortDateFmt = new Intl.DateTimeFormat("pt-BR", { timeZone: PLATFORM_TZ, day: "2-digit", month: "2-digit" });
+
+/** "sábado, 20 de dezembro · 08:00–12:00" ou, em dias diferentes, "20/12 08:00 → 23/12 18:00". */
+export function exceptionWhen(startIso: string, endIso: string): string {
+  if (dayKeyOf(startIso) === dayKeyOf(new Date(new Date(endIso).getTime() - 1).toISOString())) return lessonWhen(startIso, endIso);
+  const short = (iso: string) => `${shortDateFmt.format(new Date(iso))} ${timeOf(iso)}`;
+  return `${short(startIso)} → ${short(endIso)}`;
+}
+
+/* --------------------------------- formação verificada (público) --------------------------------- */
+
+export type CredentialKind = "graduated" | "specialist" | "university_student" | "tutor";
+
+/** Rótulo público da categoria do credenciamento aprovado. Formação em andamento nunca vira concluída. */
+export const CREDENTIAL_LABEL: Record<CredentialKind, string> = {
+  graduated: "Graduação concluída · verificada",
+  specialist: "Especialização · verificada",
+  university_student: "Graduação em andamento · verificada",
+  tutor: "Tutor(a) · experiência verificada",
+};

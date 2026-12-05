@@ -4,7 +4,7 @@ import { academicApi } from "../api/academic";
 import { accountApi } from "../api/account";
 import { paymentsApi, type CheckoutRequest, type Payment, type TeacherFinancePeriod } from "../api/payments";
 import { pollDelay } from "../payments";
-import { schedulingApi, type CalendarConnection, type CatalogQuery, type Lesson, type LessonRequest } from "../api/scheduling";
+import { schedulingApi, type AvailabilityExceptionInput, type CalendarConnection, type CatalogQuery, type Lesson, type LessonRequest } from "../api/scheduling";
 import type { AsyncState } from "../hooks/useAsync";
 import type { AvailabilityWindow } from "../scheduling";
 import { queryKeys } from "./keys";
@@ -114,6 +114,52 @@ export function useAvailabilityQuery(enabled = true) {
     queryFn: ({ signal }) => schedulingApi.availability(signal),
     staleTime: STALE_MS.availability,
     enabled: enabled && !!uid,
+  });
+}
+
+/** Estado da agenda para esta conta (beta fechado, interruptor, documentos). */
+export function useSchedulingStatusQuery(enabled = true) {
+  const uid = useAccountUid();
+  return useQuery({
+    queryKey: queryKeys.schedulingStatus(uid),
+    queryFn: ({ signal }) => schedulingApi.status(signal),
+    staleTime: STALE_MS.schedulingStatus,
+    enabled: enabled && !!uid,
+  });
+}
+
+/** Horários extras e bloqueios do próprio professor. */
+export function useAvailabilityExceptionsQuery(enabled = true) {
+  const uid = useAccountUid();
+  return useQuery({
+    queryKey: queryKeys.availabilityExceptions(uid),
+    queryFn: ({ signal }) => schedulingApi.exceptions(signal),
+    staleTime: STALE_MS.availabilityExceptions,
+    enabled: enabled && !!uid,
+  });
+}
+
+export function useAddAvailabilityExceptionMutation() {
+  const qc = useQueryClient();
+  const uid = useAccountUid();
+  return useMutation({
+    mutationFn: (body: AvailabilityExceptionInput) => schedulingApi.addException(body),
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: queryKeys.availabilityExceptions(uid) });
+      void qc.invalidateQueries({ queryKey: queryKeys.slotsAll(uid) });
+    },
+  });
+}
+
+export function useDeleteAvailabilityExceptionMutation() {
+  const qc = useQueryClient();
+  const uid = useAccountUid();
+  return useMutation({
+    mutationFn: (id: string) => schedulingApi.deleteException(id),
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: queryKeys.availabilityExceptions(uid) });
+      void qc.invalidateQueries({ queryKey: queryKeys.slotsAll(uid) });
+    },
   });
 }
 

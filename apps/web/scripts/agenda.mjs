@@ -108,6 +108,9 @@ const state = {
   issuedState: null,
   windows: [{ weekday: "seg", start: "09:00", end: "12:00" }],
   lessons: [], // { id, key, sub, starts_at, status }
+  exceptions: [], // { id, kind, starts_at, ends_at, note }
+  exceptionFail: null, // [status, code, detail] da próxima criação de exceção
+  status: {}, // sobrescreve /v1/scheduling/status (interruptor, beta fechado)
   forceConflict: false,
   delay: {}, // caminho → ms
   fail: {}, // caminho → status
@@ -123,7 +126,7 @@ const lessonOut = (l, sub) => ({
 });
 /* Catálogo falso: T (real, logável) + Física + 14 extras, todos PUBLICADOS (o RLS real é testado no backend). */
 const CATALOG = [
-  { id: USERS.T.id, display_name: USERS.T.name, avatar_url: null, headline: "Matemática para ENEM com listas comentadas", subjects: ["matematica"], lesson_durations_minutes: [60, 45], modality: "online", experience: "3-5" },
+  { id: USERS.T.id, display_name: USERS.T.name, avatar_url: null, headline: "Matemática para ENEM com listas comentadas", subjects: ["matematica"], lesson_durations_minutes: [60, 45], modality: "online", experience: "3-5", price_cents: 8000, credential: "university_student" },
   { id: "00000000-0000-4000-8000-0000000000f1", display_name: "Bruno Física", avatar_url: null, headline: "Física do básico ao vestibular", subjects: ["fisica"], lesson_durations_minutes: [60], modality: "presencial", experience: "1-3" },
   ...Array.from({ length: 14 }, (_, n) => ({ id: "00000000-0000-4000-8000-0000000001" + String(n).padStart(2, "0"), display_name: "Professora Extra " + String(n).padStart(2, "0"), avatar_url: null, headline: null, subjects: ["matematica"], lesson_durations_minutes: [60], modality: "hibrido", experience: null })),
 ].sort((a, b) => a.display_name.localeCompare(b.display_name));
@@ -149,8 +152,9 @@ function api(method, path, sub, body, query = new URLSearchParams()) {
     }];
   if (path === "/v1/me/student-profile" && method === "GET" && user.roles.includes("student"))
     return [200, { learning_goal: "ENEM", education_level: "medio", subjects: ["fisica", "matematica"], difficulty_areas: [], preferred_weekdays: ["seg"], preferred_periods: ["noite"], preferred_modality: "online", budget_min_cents: 5000, budget_max_cents: 8000, created_at: NOW, updated_at: NOW }];
-  if (path === "/v1/scheduling/status") return [200, { stage: "testing", calendar_configured: true, payments_enabled: false, commercial_lessons_enabled: false }];
-  if (path.startsWith("/v1/me/google-calendar") || path === "/v1/me/availability") {
+  if (path === "/v1/scheduling/status")
+    return [200, { stage: "testing", calendar_configured: true, bookings_paused: false, bookings_open: true, test_lessons_enabled: true, admitted: true, blocked_reason: null, payments_enabled: false, commercial_lessons_enabled: false, ...state.status }];
+  if (path.startsWith("/v1/me/google-calendar") || path.startsWith("/v1/me/availability")) {
     if (!teacher) return err(403, "role_required", "Disponível apenas para contas de professor.");
   }
   if (path === "/v1/me/google-calendar" && method === "GET") return [200, { status: state.calendar, connected_at: null, revoked_at: null }];
@@ -171,6 +175,24 @@ function api(method, path, sub, body, query = new URLSearchParams()) {
   if (path === "/v1/me/availability" && method === "PUT") {
     state.windows = body.windows;
     return [200, { timezone: "America/Sao_Paulo", windows: state.windows }];
+  }
+  if (path === "/v1/me/availability/exceptions" && method === "GET") return [200, { timezone: "America/Sao_Paulo", exceptions: state.exceptions }];
+  if (path === "/v1/me/availability/exceptions" && method === "POST") {
+    if (state.exceptionFail) {
+      const [st, code, detail] = state.exceptionFail;
+      state.exceptionFail = null;
+      return err(st, code, detail);
+    }
+    const x = { id: crypto.randomUUID(), kind: body.kind, starts_at: new Date(body.starts_at).toISOString(), ends_at: new Date(body.ends_at).toISOString(), note: body.note ?? null };
+    state.exceptions.push(x);
+    state.exceptions.sort((a, b) => a.starts_at.localeCompare(b.starts_at));
+    return [201, x];
+  }
+  const exc = path.match(/^\/v1\/me\/availability\/exceptions\/([^/]+)$/);
+  if (exc && method === "DELETE") {
+    const before = state.exceptions.length;
+    state.exceptions = state.exceptions.filter((x) => x.id !== exc[1]);
+    return state.exceptions.length < before ? [204, ""] : err(404, "availability_exception_not_found", "Horário não encontrado.");
   }
   if (path === "/v1/teachers" && method === "GET") {
     if (!user.roles.includes("student")) return err(403, "role_required", "Disponível apenas para contas de aluno.");
@@ -331,7 +353,7 @@ const calendarStatus = `document.querySelector('[data-testid=calendar-status]')?
  * rolagem": um campo pode vazar do cartão sem chegar à borda da tela). Com `stress`, simula o
  * controle nativo de horário largo do Chrome em inglês ("09:00 AM", CI Linux) em qualquer máquina.
  */
-const CARDS = ["calendar-card", "availability-card", "real-calendar", "booking-card", "lesson-list", "teacher-profile", "catalog-filters", "catalog-results"];
+const CARDS = ["calendar-card", "availability-card", "exceptions-card", "real-calendar", "booking-card", "lesson-list", "teacher-profile", "catalog-filters", "catalog-results"];
 async function fitsInCards(label, { stress = false, widths = [320, 360, 390, 430, 768, 1440] } = {}) {
   if (stress) await b.evaluate(`(() => { const s = document.createElement('style'); s.id = 'stress-time'; s.textContent = 'input[type=time]{min-width:9.5rem}'; document.head.append(s); return true; })()`);
   const bad = [];
@@ -428,6 +450,36 @@ await sleep(300);
 const afterRemove = apiLog.filter((r) => r.method === "PUT" && r.path === "/v1/me/availability").at(-1);
 await check(afterRemove?.body?.windows?.length === 1 && afterRemove.body.windows[0].weekday === "seg", "remoção salva (PUT com uma janela)");
 
+/* Bloqueios e horários extras */
+const spDay = (days) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit" }).format(Date.now() + days * 86400000);
+const setField = (label, value) =>
+  act(`campo ${label} = ${value}`, `(() => { const card = document.querySelector('[data-testid=exceptions-card]'); const l = [...card.querySelectorAll('label')].find((x) => x.textContent.trim() === ${JSON.stringify(label)}); const el = l && (document.getElementById(l.htmlFor) || l.parentElement.querySelector('input,select')); if (!el) return false; const proto = el.tagName === 'SELECT' ? HTMLSelectElement.prototype : HTMLInputElement.prototype; Object.getOwnPropertyDescriptor(proto, 'value').set.call(el, ${JSON.stringify(value)}); el.dispatchEvent(new Event(el.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true })); return true; })()`);
+const exceptionPosts = () => apiLog.filter((r) => r.method === "POST" && r.path === "/v1/me/availability/exceptions");
+await check(await waitFor(`!!document.querySelector('[data-testid=exceptions-card]') && ${text("Nenhum bloqueio ou horário extra")}`), "bloqueios e extras: estado vazio explica que vale só a rotina semanal");
+const blockDay = spDay(5);
+await setField("Data de início", blockDay);
+await setField("Data de fim", blockDay);
+await setField("Observação (opcional)", "Consulta médica");
+await act("salvar bloqueio", `(() => { const x = document.querySelector('[data-testid=exception-save]'); if (!x || x.disabled) return false; x.click(); return true; })()`);
+await check(await waitFor(`document.querySelectorAll('[data-testid=exception-item][data-kind=blocked]').length === 1`), "bloqueio aparece na lista após salvar");
+const blockPost = exceptionPosts().at(-1)?.body;
+await check(blockPost?.kind === "blocked" && blockPost.starts_at === `${blockDay}T08:00:00-03:00` && blockPost.ends_at === `${blockDay}T12:00:00-03:00` && blockPost.note === "Consulta médica", "bloqueio enviado em horário de Brasília (fuso explícito) com a observação");
+await setField("Tipo", "extra");
+await check(await waitFor(`![...document.querySelectorAll('[data-testid=exceptions-card] label')].some((l) => l.textContent.trim() === 'Data de fim')`), "horário extra é de um único dia (sem data de fim)");
+await setField("Data", spDay(6));
+await setField("Fim", "07:00");
+await check(await waitFor(text("O fim precisa ser depois do início.")) && (await b.evaluate(`document.querySelector('[data-testid=exception-save]').disabled`)), "validação no formulário: fim antes do início bloqueia o envio");
+await setField("Fim", "11:00");
+state.exceptionFail = [409, "availability_exception_overlap", "Já existe um horário do mesmo tipo nesse período."];
+await act("salvar extra (conflito)", `(() => { const x = document.querySelector('[data-testid=exception-save]'); if (!x || x.disabled) return false; x.click(); return true; })()`);
+await check(await waitFor(text("Já existe um horário do mesmo tipo nesse período.")), "recusa do servidor aparece com a mensagem da API");
+await act("salvar extra", `(() => { const x = document.querySelector('[data-testid=exception-save]'); if (!x || x.disabled) return false; x.click(); return true; })()`);
+await check(await waitFor(`document.querySelectorAll('[data-testid=exception-item]').length === 2 && !!document.querySelector('[data-testid=exception-item][data-kind=extra]')`), "horário extra salvo e listado junto do bloqueio");
+await axe("bloqueios e horários extras");
+await fitsInCards("agenda com bloqueios e extras");
+await act("remover o bloqueio", `(() => { const x = document.querySelector('[data-testid=exception-item][data-kind=blocked] button'); if (!x) return false; x.click(); return true; })()`);
+await check(await waitFor(`document.querySelectorAll('[data-testid=exception-item]').length === 1`) && apiLog.some((r) => r.method === "DELETE" && r.path.startsWith("/v1/me/availability/exceptions/")), "lixeira remove o bloqueio (DELETE na API)");
+
 /* Desconectar */
 await clickButton("Desconectar", "[data-testid=calendar-card]");
 await clickButton("Confirmar desconexão", "[data-testid=calendar-card]");
@@ -496,6 +548,12 @@ await fitsInCards("explorar");
 await act("abrir perfil", "(() => { document.querySelector('[data-testid=teacher-result] h2 a').click(); return true; })()");
 await check(await waitFor(`location.pathname === '/conta/professores/${USERS.T.id}' && !!document.querySelector('[data-testid=teacher-profile]')`), "perfil público do professor");
 await check((await waitFor(text("Licenciatura em Matemática"))) && (await b.evaluate(text("Aulas com listas comentadas."))), "perfil mostra formação e metodologia do cadastro real");
+await check(
+  (await b.evaluate(`document.querySelector('[data-testid=teacher-credential]')?.dataset.credential === 'university_student' && document.querySelector('[data-testid=teacher-credential]').textContent.includes('Graduação em andamento')`)) &&
+    !(await b.evaluate(text("Graduação concluída"))),
+  "formação em andamento aparece como em andamento (nunca como concluída)",
+);
+await check(!(await b.evaluate(`!!document.querySelector('[data-testid=teacher-price]') || ${text("R$")}`)), "sem pagamentos, aula de teste não mostra preço");
 await check(await waitFor("document.querySelectorAll('[data-testid=slot-list] button').length === 3"), "horários livres no perfil");
 await act("escolher 09:00", "(() => { const x = [...document.querySelectorAll('[data-testid=slot-list] button')].find((y) => y.textContent.trim() === '09:00'); x.click(); return true; })()");
 await act("reservar (clique duplo)", "(() => { const x = document.querySelector('[data-testid=book-lesson]'); x.click(); x.click(); return true; })()");
@@ -542,6 +600,18 @@ await clickButton("Cancelar", "[data-testid=lesson-list]");
 await clickButton("Confirmar cancelamento", "[data-testid=lesson-list]");
 await check(await waitFor("document.querySelector('[data-testid=lesson-row]')?.dataset.status === 'cancelled'"), "cancelamento em dois passos marca a aula como cancelada");
 await check(!(await b.evaluate("[...document.querySelectorAll('[data-testid=lesson-row] a')].some((a) => a.href.includes('meet.google.com'))")), "aula cancelada sem link do Meet");
+
+/* Interruptor de emergência e beta fechado: a reserva fica indisponível com o motivo */
+state.status = { bookings_paused: true, bookings_open: false, test_lessons_enabled: false, blocked_reason: "bookings_paused" };
+await b.go(base + `/conta/professores/${USERS.T.id}`, 1500);
+await check(await waitFor(`!!document.querySelector('[data-testid=booking-blocked]') && ${text("Novas reservas estão temporariamente pausadas.")}`), "interruptor: reserva pausada com aviso claro");
+await act("escolher horário com reservas pausadas", "(() => { const x = document.querySelector('[data-testid=slot-list] button'); if (!x) return false; x.click(); return true; })()");
+await check(await b.evaluate(`document.querySelector('[data-testid=book-lesson]').disabled`), "interruptor: botão de reservar desabilitado");
+await axe("reserva pausada");
+state.status = { bookings_open: false, test_lessons_enabled: false, admitted: false, blocked_reason: "not_admitted" };
+await b.go(base + `/conta/professores/${USERS.T.id}`, 1500);
+await check(await waitFor(text("beta fechado")), "beta fechado: conta não admitida vê o motivo, sem reservar");
+state.status = {};
 
 /* Início da aluna com a aula reservada (antes do cancelamento acima, a aula existia) */
 /* Persistência após novo login */

@@ -1026,3 +1026,40 @@ describe("títulos das páginas (WCAG 2.4.2)", async () => {
     assert.equal(titleFor("/conta/professores/a/b"), NOT_FOUND);
   });
 });
+
+import { CREDENTIAL_LABEL, exceptionBody, exceptionIssue, exceptionWhen, saoPauloIso } from "../src/lib/scheduling.ts";
+
+describe("agenda: horários extras e bloqueios", () => {
+  const now = new Date("2026-12-05T12:00:00Z"); // 09:00 em Brasília
+  const draft = (patch = {}) => ({ kind: "blocked", startDate: "2026-12-20", startTime: "08:00", endDate: "2026-12-20", endTime: "12:00", ...patch });
+  test("data e hora de Brasília viram ISO com fuso -03:00", () => {
+    assert.equal(saoPauloIso("2026-12-20", "08:00"), "2026-12-20T08:00:00-03:00");
+    assert.equal(new Date(saoPauloIso("2026-12-20", "08:00")).toISOString(), "2026-12-20T11:00:00.000Z");
+  });
+  test("mesmas regras da API: futuro, 15 min, limites por tipo", () => {
+    assert.equal(exceptionIssue(draft(), now), null);
+    assert.match(exceptionIssue(draft({ startTime: "08:10" }), now), /15 em 15/);
+    assert.match(exceptionIssue(draft({ endTime: "07:00" }), now), /depois do início/);
+    assert.match(exceptionIssue(draft({ startDate: "2026-12-01", endDate: "2026-12-01" }), now), /futuro/);
+    assert.match(exceptionIssue(draft({ startDate: "2027-06-01", endDate: "2027-06-01" }), now), /120 dias/);
+    assert.match(exceptionIssue(draft({ endDate: "2027-01-30" }), now), /31 dias/);
+    assert.equal(exceptionIssue(draft({ endDate: "2026-12-27" }), now), null); // férias de uma semana
+    assert.match(exceptionIssue(draft({ kind: "extra", startTime: "06:00", endTime: "19:00" }), now), /12 horas/);
+    assert.match(exceptionIssue(draft({ startDate: "" }), now), /data/);
+  });
+  test("horário extra é sempre no mesmo dia; observação vazia vira null", () => {
+    const body = exceptionBody(draft({ kind: "extra", endDate: "2026-12-29" }), "   ");
+    assert.equal(body.ends_at, "2026-12-20T12:00:00-03:00");
+    assert.equal(body.note, null);
+    assert.equal(exceptionBody(draft(), " Consulta ").note, "Consulta");
+  });
+  test("período exibido no fuso da plataforma", () => {
+    assert.match(exceptionWhen("2026-12-20T11:00:00Z", "2026-12-20T15:00:00Z"), /20 de dezembro · 08:00–12:00/);
+    assert.equal(exceptionWhen("2026-12-20T11:00:00Z", "2026-12-23T21:00:00Z"), "20/12 08:00 → 23/12 18:00");
+  });
+  test("formação em andamento nunca aparece como concluída", () => {
+    assert.match(CREDENTIAL_LABEL.university_student, /em andamento/);
+    assert.doesNotMatch(CREDENTIAL_LABEL.university_student, /conclu/i);
+    assert.match(CREDENTIAL_LABEL.graduated, /concluída/);
+  });
+});
